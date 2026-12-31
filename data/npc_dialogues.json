@@ -1,0 +1,652 @@
+{
+  "schema_version": 1,
+  "currency": "VND",
+  "locale": "vi-VN",
+  "balance_note": "Lời thoại nguyên bản. probability là trọng số xác suất mỗi lần xét điều kiện một lần, không phải mỗi frame. Không tự trừ tiền/sao; module sở hữu nghiệp vụ quyết định.",
+  "events": [
+    {
+      "id": "restaurant_ready",
+      "context": "restaurant",
+      "trigger_state": "pickup_arrived",
+      "next_state": "collect_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Xong rồi em, kiểm tra mã đơn nghen.",
+        "Món ra đủ rồi, chạy cẩn thận nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "restaurant_rush",
+      "context": "restaurant",
+      "trigger_state": "pickup_ready",
+      "next_state": "collect_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Khách đang đợi á, giao giùm chị sớm nha. Đừng chạy ẩu đó.",
+        "Anh đóng gói rồi, em đi từ từ thôi."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "restaurant_busy",
+      "context": "restaurant",
+      "trigger_state": "pickup_waiting",
+      "next_state": "wait_restaurant",
+      "probability": 0.25,
+      "delay_game_minutes": 12,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Đông quá em ơi, chờ chị thêm chút nghen.",
+        "Bếp đang làm món cuối, anh báo khách giúp em nha."
+      ],
+      "source_ids": [
+        "grab_terms"
+      ]
+    },
+    {
+      "id": "restaurant_liquid",
+      "context": "restaurant",
+      "trigger_state": "pickup_liquid",
+      "next_state": "collect_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Có ly trà với hộp canh, để đứng giùm cô nha.",
+        "Nước chấm ở bên hông, đồ dễ đổ lắm em."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_on_time",
+      "context": "customer",
+      "trigger_state": "delivery_on_time",
+      "next_state": "complete_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Đúng giờ quá, cảm ơn anh nha.",
+        "Chị nhận đủ rồi em, đi đường cẩn thận."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_tip",
+      "context": "customer",
+      "trigger_state": "delivery_good_quality",
+      "next_state": "complete_order",
+      "probability": 0.2,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Mưa mà giao tới được, em gửi thêm chút tiền cà phê nghen.",
+        "Cảm ơn anh nhiều, em tip trên app nha."
+      ],
+      "source_ids": [
+        "tip_2026",
+        "tip_rain"
+      ]
+    },
+    {
+      "id": "customer_late",
+      "context": "customer",
+      "trigger_state": "delivery_late",
+      "next_state": "review_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Ủa em, chị đợi lâu quá rồi nè.",
+        "Lần sau báo trước giúp anh nếu tới trễ nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_damaged",
+      "context": "customer",
+      "trigger_state": "delivery_damaged",
+      "next_state": "review_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Hộp đồ ăn bị móp rồi anh ơi, mình kiểm tra lại nha.",
+        "Nước đổ ra hết rồi, em nhờ hỗ trợ xử lý giúp chị."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_no_answer",
+      "context": "customer",
+      "trigger_state": "delivery_unreachable",
+      "next_state": "contact_support",
+      "probability": 0.12,
+      "delay_game_minutes": 8,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Thuê bao hiện không liên lạc được.",
+        "Em bấm chuông mấy lần rồi, chắc mình báo hỗ trợ thôi."
+      ],
+      "source_ids": [
+        "boom_2025"
+      ]
+    },
+    {
+      "id": "customer_refuse",
+      "context": "customer",
+      "trigger_state": "delivery_refused",
+      "next_state": "return_order",
+      "probability": 0.1,
+      "delay_game_minutes": 10,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Thôi chị không nhận đơn này nữa em ơi.",
+        "Anh đặt nhầm, nhờ em báo bên hỗ trợ giúp anh."
+      ],
+      "source_ids": [
+        "boom_2025"
+      ]
+    },
+    {
+      "id": "customer_reschedule",
+      "context": "customer",
+      "trigger_state": "delivery_reschedule",
+      "next_state": "reschedule_order",
+      "probability": 0.15,
+      "delay_game_minutes": 10,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Chị đi ra ngoài mất rồi, chiều quay lại được không em?",
+        "Anh chưa có nhà, nhờ app hẹn lại giùm anh nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_address_change",
+      "context": "customer",
+      "trigger_state": "address_change_requested",
+      "next_state": "confirm_reroute",
+      "probability": 0.18,
+      "delay_game_minutes": 8,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Em ơi chị đang ở đầu hẻm sau, nhờ cập nhật địa chỉ giúp chị.",
+        "Anh ghim nhầm chỗ rồi, để anh sửa lại trên app."
+      ],
+      "source_ids": [
+        "boom_2025"
+      ]
+    },
+    {
+      "id": "road_cutoff",
+      "context": "road_user",
+      "trigger_state": "near_miss",
+      "next_state": "yield_and_resume",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 0.6,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Ê, coi chừng xe bên trái kìa!",
+        "Khoan anh ơi, để người ta qua rồi chạy."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "road_hard_brake",
+      "context": "road_user",
+      "trigger_state": "hard_brake",
+      "next_state": "check_cargo",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 8,
+      "stop_required": false,
+      "lines": [
+        "Thắng gấp quá, coi chừng ly nước đổ!",
+        "Từ từ em, giữ khoảng cách chút."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "road_minor_collision",
+      "context": "road_user",
+      "trigger_state": "collision_light",
+      "next_state": "check_damage",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Anh có sao không? Mình coi xe trầy chỗ nào nha.",
+        "Dừng lại kiểm tra chút đi anh, đừng cãi giữa đường."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "road_medium_collision",
+      "context": "road_user",
+      "trigger_state": "collision_medium",
+      "next_state": "report_collision",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Có ai bị đau không? Mình báo hỗ trợ đi.",
+        "Giữ bình tĩnh, để cơ quan chức năng tới xử lý."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "road_severe_collision",
+      "context": "road_user",
+      "trigger_state": "collision_severe",
+      "next_state": "emergency_response",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Có người bị thương rồi, gọi cấp cứu với công an đi!",
+        "Dừng giao hàng nha, ưu tiên hỗ trợ người bị nạn trước."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "police_warning",
+      "context": "police",
+      "trigger_state": "preventive_check",
+      "next_state": "resume_legal_route",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Anh chú ý vạch đường, đi đúng làn giúp tôi.",
+        "Đường đông, anh giảm tốc và quan sát kỹ nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "police_record",
+      "context": "police",
+      "trigger_state": "violation_confirmed",
+      "next_state": "record_violation",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Anh cho kiểm tra giấy tờ. Chúng tôi lập biên bản theo quy định.",
+        "Anh đọc lại nội dung biên bản, nếu có ý kiến thì trình bày rõ nhé."
+      ],
+      "source_ids": [
+        "law_168",
+        "law_238"
+      ]
+    },
+    {
+      "id": "police_red_light",
+      "context": "police",
+      "trigger_state": "red_light_confirmed",
+      "next_state": "record_violation",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Anh đã không chấp hành đèn tín hiệu. Mời anh phối hợp kiểm tra.",
+        "Giao hàng gấp cũng phải tuân thủ đèn tín hiệu nha."
+      ],
+      "source_ids": [
+        "law_168"
+      ]
+    },
+    {
+      "id": "police_wrong_way",
+      "context": "police",
+      "trigger_state": "wrong_way_confirmed",
+      "next_state": "record_violation",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Đường này một chiều anh ơi, mời anh dừng xe kiểm tra.",
+        "Anh đi ngược chiều ở đoạn có biển cấm, chúng tôi sẽ xác minh."
+      ],
+      "source_ids": [
+        "law_168"
+      ]
+    },
+    {
+      "id": "police_wrong_lane",
+      "context": "police",
+      "trigger_state": "wrong_lane_confirmed",
+      "next_state": "record_violation",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Anh đi sai làn quy định rồi. Mời anh phối hợp làm việc.",
+        "Xe máy đi đúng phần đường nha anh."
+      ],
+      "source_ids": [
+        "law_168"
+      ]
+    },
+    {
+      "id": "police_no_helmet",
+      "context": "police",
+      "trigger_state": "no_helmet_confirmed",
+      "next_state": "record_violation",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Anh đội mũ và cài quai đúng cách giúp tôi. Mời anh dừng xe kiểm tra."
+      ],
+      "source_ids": [
+        "law_168"
+      ]
+    },
+    {
+      "id": "police_collision",
+      "context": "police",
+      "trigger_state": "collision_reported",
+      "next_state": "investigate_collision",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Anh trình bày lại sự việc, chúng tôi kiểm tra hiện trường trước.",
+        "Ai bị thương thì báo ngay nhé. Trách nhiệm sẽ xác định theo quy định."
+      ],
+      "source_ids": [
+        "law_168"
+      ]
+    },
+    {
+      "id": "police_impound_review",
+      "context": "police",
+      "trigger_state": "repeat_review",
+      "next_state": "review_legal_grounds",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Chúng tôi kiểm tra hồ sơ và căn cứ xử lý. Nếu có quyết định tạm giữ sẽ thông báo rõ."
+      ],
+      "source_ids": [
+        "law_168",
+        "law_238"
+      ]
+    },
+    {
+      "id": "environment_traffic",
+      "context": "environment",
+      "trigger_state": "rush_hour_congestion",
+      "next_state": "wait_or_reroute",
+      "probability": 0.3,
+      "delay_game_minutes": 10,
+      "speed_multiplier": 0.5,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Kẹt cứng đầu đường rồi, báo khách trễ chút nha.",
+        "Đường đông quá, đi theo tuyến hợp lệ khác nếu có."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "environment_rain",
+      "context": "environment",
+      "trigger_state": "heavy_rain",
+      "next_state": "slow_down_or_shelter",
+      "probability": 0.35,
+      "delay_game_minutes": 8,
+      "speed_multiplier": 0.62,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Mưa lớn quá, tấp vào chỗ an toàn đợi bớt nha.",
+        "Đường trơn, giao chậm chút còn hơn té xe."
+      ],
+      "source_ids": [
+        "tip_rain",
+        "grab_terms"
+      ]
+    },
+    {
+      "id": "environment_flood",
+      "context": "environment",
+      "trigger_state": "flooded_route",
+      "next_state": "stop_and_reroute",
+      "probability": 0.25,
+      "delay_game_minutes": 20,
+      "speed_multiplier": 0.3,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Hẻm ngập sâu rồi em, quay lại đường khác đi.",
+        "Xe có dấu hiệu chết máy, tắt máy và gọi hỗ trợ nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "environment_breakdown",
+      "context": "environment",
+      "trigger_state": "vehicle_breakdown",
+      "next_state": "request_repair",
+      "probability": 1,
+      "delay_game_minutes": 20,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Xe bị hụt ga rồi, tấp chỗ an toàn kiểm tra thôi.",
+        "Báo khách xin lùi giờ, rồi gọi tiệm sửa xe nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_tire_warn",
+      "context": "mechanic",
+      "trigger_state": "tires_below_40",
+      "next_state": "seek_service",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Vỏ mòn rồi đó em, thay sớm cho an toàn."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_flat_tire",
+      "context": "mechanic",
+      "trigger_state": "tires_failure",
+      "next_state": "request_repair",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Lốp xẹp rồi, đừng cố chạy. Để anh kiểm tra xem vá được không."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_brake_warn",
+      "context": "mechanic",
+      "trigger_state": "brakes_below_40",
+      "next_state": "seek_service",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Bố thắng mòn rồi, đem kiểm tra nghen."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_brake_fail",
+      "context": "mechanic",
+      "trigger_state": "brakes_failure",
+      "next_state": "request_repair",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Thắng yếu quá, dừng xe an toàn rồi gọi cứu hộ em ơi."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_engine_warn",
+      "context": "mechanic",
+      "trigger_state": "engine_below_40",
+      "next_state": "seek_service",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Máy ì với nóng bất thường đó, kiểm tra nhớt và máy đi em."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_engine_stall",
+      "context": "mechanic",
+      "trigger_state": "engine_failure",
+      "next_state": "request_repair",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Máy tắt rồi, đừng cố đề liên tục. Để thợ kiểm tra."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_box_warn",
+      "context": "mechanic",
+      "trigger_state": "box_below_40",
+      "next_state": "seek_service",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Cái khóa thùng lỏng rồi, siết lại nghen em."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "mechanic_box_broken",
+      "context": "mechanic",
+      "trigger_state": "box_failure",
+      "next_state": "secure_cargo",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 10,
+      "stop_required": true,
+      "lines": [
+        "Dây thùng đứt rồi, dừng lại giữ hàng cho chắc nha."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "cod_reconcile",
+      "context": "customer",
+      "trigger_state": "shift_end_cod",
+      "next_state": "reconcile_cod",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Em rà lại tiền thu hộ với mã đơn trước khi bàn giao nha.",
+        "Đơn hoàn để riêng, mình đối soát cho đủ."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "cargo_phone_offer",
+      "context": "customer",
+      "trigger_state": "cargo_offer_received",
+      "next_state": "review_offer",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": false,
+      "lines": [
+        "Alo, anh có mấy thùng hàng cần chở qua bên kia quận. Em xem tải trọng giúp anh.",
+        "Mình chốt địa chỉ với giá trước rồi hãy nhận kèo nha."
+      ],
+      "source_ids": []
+    }
+  ]
+}
