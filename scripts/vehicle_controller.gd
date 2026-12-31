@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## -Z là hướng tiến. CollisionShape không nghiêng, chỉ nghiêng và diễn hoạt Visual.
 signal hard_brake(strength: float)
 signal strong_impact(strength: float)
+signal collision_impact(impact_speed: float, collider: Object, is_ai_vehicle: bool)
 
 const PropAssets := preload("res://scripts/prop_assets.gd")
 const PLAYER_BIKE_GLB := "res://assets/props/player_bike.glb"
@@ -27,16 +28,22 @@ var speed := 0.0
 var play_limit := 0.0
 var _braking := false
 var _impact_cooldown := 0.0
+var _collision_cooldown := 0.0
+var _wear_km_accum := 0.0
 var _anim_time := 0.0
 var _wheel_spin := 0.0
 var _jolt := 0.0
 var _interact_wave := 0.0
 var _brake_dive := 0.0
 var _headlight_fx: Node3D
+var _smoke_fx: Node3D
+var _smoke_puffs: Array[MeshInstance3D] = []
+var _smoke_mat: StandardMaterial3D
 
 func _ready() -> void:
 	_apply_lowpoly_meshes()
 	_build_headlight_fx()
+	_build_exhaust_smoke_fx()
 	restore_pose()
 	hard_brake.connect(_on_shock)
 	strong_impact.connect(_on_shock)
@@ -105,6 +112,35 @@ func set_headlight_enabled(enabled: bool) -> void:
 	if _headlight_fx != null:
 		_headlight_fx.visible = enabled
 
+func _build_exhaust_smoke_fx() -> void:
+	if visual == null:
+		return
+	var fx := Node3D.new()
+	fx.name = "ExhaustSmoke"
+	fx.position = Vector3(0.24, 0.34, 0.92)
+	fx.visible = false
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.62, 0.64, 0.68, 0.42)
+	_smoke_mat = mat
+	var puff_mesh := SphereMesh.new()
+	puff_mesh.radius = 0.11
+	puff_mesh.height = 0.22
+	puff_mesh.radial_segments = 6
+	puff_mesh.rings = 3
+	_smoke_puffs.clear()
+	for i in 3:
+		var p := MeshInstance3D.new()
+		p.name = "Puff_%d" % i
+		p.mesh = puff_mesh
+		p.material_override = mat
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fx.add_child(p)
+		_smoke_puffs.append(p)
+	visual.add_child(fx)
+	_smoke_fx = fx
+
 func restore_pose() -> void:
 	var pose: Array = GameState.bike_pose
 	position = Vector3(float(pose[0]), 0.05, float(pose[1]))
@@ -149,8 +185,11 @@ func _physics_process(delta: float) -> void:
 		brake_input = maxf(brake_input, gas)
 	var v := Config.VEHICLE
 	var dry_max := float(v.max_speed)
+	var tire_mult := lerpf(1.0, GameState.part_multiplier("tires"), 0.45)
+	var brake_mult := lerpf(1.0, GameState.part_multiplier("brake_pads"), 0.55)
+	var engine_mult := lerpf(1.0, GameState.part_multiplier("engine"), 0.55)
 	var grip := int(GameState.upgrades.grip_tires) * float(Config.UPGRADES.grip_tires.effect_per_level)
-	var rain_factor := minf(1.0, float(v.rain_speed_factor) + grip) if GameState.rain else 1.0
+	var rain_factor := minf(1.0, (float(v.rain_speed_factor) + grip) * tire_mult) if GameState.rain else 1.0
 	var condition_factor := lerpf(0.6, 1.0, GameState.stamina / 100.0)
 	var max_forward := dry_max * rain_factor * condition_factor
 	if not active:
@@ -158,11 +197,11 @@ func _physics_process(delta: float) -> void:
 	elif brake_input > 0.0:
 		if not _braking and absf(speed) >= float(v.hard_brake_threshold):
 			hard_brake.emit(absf(speed) / dry_max)
-		speed = move_toward(speed, 0.0, float(v.brake) * brake_input * delta)
+		speed = move_toward(speed, 0.0, float(v.brake) * brake_mult * brake_input * delta)
 	elif gas > 0.0 and GameState.fuel > 0.0:
-		speed = move_toward(speed, max_forward, float(v.accel) * gas * delta)
+		speed = move_toward(speed, max_forward, float(v.accel) * engine_mult * gas * delta)
 	elif reverse_input > 0.0 and GameState.fuel > 0.0:
-		speed = move_toward(speed, -float(v.reverse_speed), float(v.accel) * reverse_input * delta)
+		speed = move_toward(speed, -float(v.reverse_speed), float(v.accel) * engine_mult * reverse_input * delta)
 	else:
 		speed = move_toward(speed, 0.0, float(v.drag) * delta)
 	_braking = brake_input > 0.0
@@ -174,7 +213,7 @@ func _physics_process(delta: float) -> void:
 	var direction_sign := signf(speed)
 	if is_zero_approx(speed) and brake_input == 0.0 and GameState.fuel > 0.0:
 		direction_sign = signf(gas - reverse_input)
-	rotation.y -= steer * float(v.turn_rate) * lerpf(1.0, 0.52, speed_ratio) * turn_scale * direction_sign * delta
+	rotation.y -= steer * float(v.turn_rate) * tire_mult * lerpf(1.0, 0.52, speed_ratio) * turn_scale * direction_sign * delta
 	visual.rotation.z = lerp_angle(visual.rotation.z, -steer * deg_to_rad(float(v.lean_degrees)) * speed_ratio, minf(delta * 8.0, 1.0))
 	var direction := -transform.basis.z
 	velocity.x = direction.x * speed
@@ -184,10 +223,17 @@ func _physics_process(delta: float) -> void:
 	var start := position
 	move_and_slide()
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
+	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	for i in get_slide_collision_count():
-		var normal := get_slide_collision(i).get_normal()
+		var col := get_slide_collision(i)
+		var normal := col.get_normal()
 		if absf(normal.y) > 0.5: continue
 		var impact := maxf(0.0, -before.dot(normal))
+		var collider := col.get_collider()
+		var is_ai := collider is AnimatableBody3D and String(collider.name).contains("_AI_")
+		if active and impact >= 2.2 and _collision_cooldown <= 0.0:
+			collision_impact.emit(impact, collider, is_ai)
+			_collision_cooldown = 0.9
 		if active and impact >= float(v.impact_threshold) and _impact_cooldown <= 0.0:
 			strong_impact.emit(impact / float(v.impact_threshold))
 			_impact_cooldown = 0.7
@@ -203,6 +249,10 @@ func _physics_process(delta: float) -> void:
 		if GameState.bike_is_worn():
 			burn *= float(Config.SERVICES.repair.worn_fuel_mult)
 		GameState.fuel = maxf(0.0, GameState.fuel - distance * burn)
+		_wear_km_accum += distance / float(Config.CITY.world_meters_per_km)
+		if _wear_km_accum >= 0.05:
+			GameState.apply_distance_wear(_wear_km_accum)
+			_wear_km_accum = 0.0
 		GameState.bike_pose = [position.x, position.z, rotation.y]
 
 	_animate_visuals(delta, gas, brake_input, steer, speed_ratio)
@@ -235,13 +285,31 @@ func _animate_visuals(delta: float, gas: float, brake_input: float, steer: float
 		if tail_mat != null:
 			tail_mat.albedo_color = Color(1.0, 0.24, 0.20) if brake_input > 0.05 else Color(0.68, 0.12, 0.12)
 
-	# Rung nhẹ thùng hàng giữ nhiệt khi qua ổ gà / phanh gấp.
+	# Khói pô nhẹ khi máy mòn (<40%), tối màu hơn khi <15% (0 draw call khi xe khỏe).
+	if _smoke_fx != null:
+		var eng_cond := GameState.part_condition("engine")
+		var show_smoke := eng_cond < 40.0
+		_smoke_fx.visible = show_smoke
+		if show_smoke:
+			var heavy := eng_cond < 15.0
+			if _smoke_mat != null:
+				_smoke_mat.albedo_color = Color(0.32, 0.34, 0.38, 0.56) if heavy else Color(0.62, 0.64, 0.68, 0.40)
+			for idx in _smoke_puffs.size():
+				var phase := fposmod(_anim_time * (1.6 if heavy else 1.1) + float(idx) * 0.33, 1.0)
+				var p := _smoke_puffs[idx]
+				p.position = Vector3(sin(phase * TAU + float(idx)) * 0.05, phase * 0.48, phase * (0.65 + speed_ratio * 0.5))
+				var sc := lerpf(0.55, 1.35 if heavy else 1.05, phase)
+				p.scale = Vector3.ONE * sc
+
+	# Rung nhẹ thùng hàng giữ nhiệt khi qua ổ gà / phanh gấp (lắc hơn khi thùng mòn <40%).
 	if cargo_mesh != null:
 		var has_delivery := str(GameState.order.get("stage", "")) == "delivery"
-		var road_hum := sin(_anim_time * 9.0) * 0.008 * speed_ratio
+		var box_worn := GameState.part_condition("cargo_box") < 40.0
+		var road_hum := sin(_anim_time * 9.0) * (0.015 if box_worn else 0.008) * speed_ratio
 		var shock_bob := absf(sin(_jolt * 18.0)) * _jolt * 0.09
+		var worn_tilt := (0.055 if box_worn else 0.0)
 		cargo_mesh.position.y = 1.05 + road_hum + shock_bob
-		cargo_mesh.rotation.z = sin(_jolt * 16.0) * _jolt * 0.14
+		cargo_mesh.rotation.z = sin(_jolt * 16.0) * _jolt * 0.14 + worn_tilt
 		cargo_mesh.scale = Vector3.ONE * (1.04 if has_delivery else 0.98)
 
 	# Hoạt ảnh nhân vật shipper: thở nhịp idle, chống chân trái khi dừng, cúi người & nghiêng đầu khi ôm cua, gật chào khi nhận/giao.
