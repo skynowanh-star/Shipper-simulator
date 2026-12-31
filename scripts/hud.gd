@@ -34,6 +34,7 @@ var morale_val: Label
 var fuel_bar: ProgressBar
 var fuel_val: Label
 var fuel_fill_style: StyleBoxFlat
+var vehicle_status_label: Label
 
 # Career selection popup inside SafeArea
 var job_popup: Control
@@ -238,10 +239,13 @@ func _build_top_left_status() -> void:
 	fuel_val = m_fuel[1]
 	fuel_fill_style = m_fuel[2]
 
+	vehicle_status_label = _make_label(vbox, "Xe 100% (Lốp 100 • Phanh 100 • Máy 100 • Thùng 100)  •  GPLX 12/12", 11, COL_MUTED)
+	vehicle_status_label.name = "VehicleStatusLabel"
+
 func _build_order_card() -> void:
 	order_card = PanelContainer.new()
 	order_card.name = "OrderCard"
-	order_card.position = Vector2(0, 84)
+	order_card.position = Vector2(0, 104)
 	order_card.custom_minimum_size = Vector2(348, 0)
 	order_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	order_card_style = _style_box(COL_BG_CARD, 13, 1, COL_BORDER, 13, 10)
@@ -870,7 +874,16 @@ func _room() -> void:
 		jb.name = "RoomJob_%s" % job_id
 		jb.custom_minimum_size.y = 32
 		jb.add_theme_font_size_override("font_size", 12)
-	_make_label(menu_box, "Xe %d%%  •  Cảnh báo CSGT %d/%d" % [roundi(GameState.bike_condition), GameState.traffic_warnings, int(Config.POLICE.warn_limit)], 12, COL_MUTED)
+	var gplx_max := RpgData.license_points_max()
+	_make_label(menu_box, "Xe %d%% (Lốp %d • Phanh %d • Máy %d • Thùng %d)  •  GPLX %d/%d  •  CSGT %d/%d" % [
+		roundi(GameState.bike_condition),
+		roundi(GameState.part_condition("tires")),
+		roundi(GameState.part_condition("brake_pads")),
+		roundi(GameState.part_condition("engine")),
+		roundi(GameState.part_condition("cargo_box")),
+		GameState.license_points, gplx_max,
+		GameState.traffic_warnings, int(Config.POLICE.warn_limit)
+	], 12, COL_MUTED)
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
@@ -895,7 +908,8 @@ func _room() -> void:
 		btn.custom_minimum_size.y = 38
 		btn.add_theme_font_size_override("font_size", 14)
 
-	var refuel_btn := _button_in(left_col, "Đổ đầy bình (%dk/L)" % (int(Config.LIVING.fuel_per_liter) / 1000), GameState.refuel, false, GameState.fuel >= cap - 0.01)
+	var fuel_price_k := roundi(float(RpgData.fuel_price_per_liter()) / 1000.0)
+	var refuel_btn := _button_in(left_col, "Đổ đầy bình (%dk/L)" % fuel_price_k, GameState.refuel, false, GameState.fuel >= cap - 0.01)
 	refuel_btn.custom_minimum_size.y = 38
 	refuel_btn.add_theme_font_size_override("font_size", 14)
 
@@ -962,6 +976,24 @@ func _update_work() -> void:
 	fuel_val.text = "%.1fL" % GameState.fuel
 	if fuel_fill_style != null:
 		fuel_fill_style.bg_color = COL_CORAL if GameState.fuel < 0.55 else Color("#f59e0b")
+
+	if is_instance_valid(vehicle_status_label):
+		var t_c := GameState.part_condition("tires")
+		var b_c := GameState.part_condition("brake_pads")
+		var e_c := GameState.part_condition("engine")
+		var x_c := GameState.part_condition("cargo_box")
+		var min_part := minf(minf(t_c, b_c), minf(e_c, x_c))
+		var g_max := RpgData.license_points_max()
+		vehicle_status_label.text = "Xe %d%% (Lốp %d • Phanh %d • Máy %d • Thùng %d)  •  GPLX %d/%d" % [
+			roundi(GameState.bike_condition), roundi(t_c), roundi(b_c), roundi(e_c), roundi(x_c),
+			GameState.license_points, g_max
+		]
+		var st_col := COL_MUTED
+		if min_part < 15.0 or GameState.license_points == 0:
+			st_col = Color("#fca5a5")
+		elif min_part < 40.0 or GameState.license_points <= 6:
+			st_col = Color("#fde68a")
+		vehicle_status_label.add_theme_color_override("font_color", st_col)
 
 	var kmh := roundi(absf(float(player.get("speed"))) * 3.6)
 	speed_label.text = "%d km/h%s" % [kmh, " • Đường trơn" if GameState.rain else ""]

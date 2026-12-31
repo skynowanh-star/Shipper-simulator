@@ -104,7 +104,11 @@ class TestRpgData(unittest.TestCase):
         self.assertEqual(date.fromisoformat(value).isoformat(), value)
 
     def test_01_utf8_json_and_isolation(self):
-        self.assertTrue((DATA / ".gdignore").is_file())
+        self.assertFalse((DATA / ".gdignore").exists(),
+                         "Phase 4A requires removing data/.gdignore so Godot exports data/*.json")
+        presets = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
+        self.assertIn('include_filter="data/*.json"', presets)
+        self.assertIn('data/README.md', presets)
         self.assertEqual({p.name for p in DATA.glob("*.json")},
                          {f"{name}.json" for name in FILES})
         for name, doc in self.data.items():

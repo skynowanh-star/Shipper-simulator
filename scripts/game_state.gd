@@ -30,11 +30,19 @@ var next_offer := float(Config.WORK_START)
 var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "completed": 0, "failed": 0}
 var bike_pose := [0.0, 0.0, 0.0] # x, z, yaw
 var traffic_warnings := 0 # cảnh báo CSGT (0..warn_limit-1); đạt warn_limit -> phạt tiền
-var bike_condition := 100.0 # độ bền xe 0..100, giảm khi va chạm mạnh, sửa ở tiệm
+var traffic_record_count := 0 # số biên bản vi phạm đã xác nhận (để mở review tái phạm, không tự tạm giữ)
+var license_points := 12 # điểm GPLX (0..12), tách riêng khỏi sao uy tín
+var bike_condition := 100.0 # độ bền xe tổng hợp 0..100 (trung bình 4 bộ phận), sửa ở tiệm
+var part_conditions := {"tires": 100.0, "brake_pads": 100.0, "engine": 100.0, "cargo_box": 100.0}
+var part_warned := {"tires": false, "brake_pads": false, "engine": false, "cargo_box": false}
+var part_failed := {"tires": false, "brake_pads": false, "engine": false, "cargo_box": false}
 var running := false
 var _autosave := 0.0
+var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	_rng.randomize()
+	license_points = RpgData.license_points_max()
 	load_game()
 
 func has_character() -> bool:
@@ -172,34 +180,282 @@ func set_job(id: String, from_popup: bool = false) -> bool:
 	notice.emit("Đã chuyển sang: %s." % Config.JOBS[id].label)
 	return true
 
-## CSGT: `witnessed` = có chốt thấy. Không thấy -> +1 cảnh báo; đủ warn_limit hoặc bị thấy -> phạt.
-func traffic_violation(witnessed: bool) -> Dictionary:
+## CSGT: `witnessed` = có chốt thấy. Không thấy -> +1 cảnh báo; đủ warn_limit hoặc bị thấy -> phạt + trừ điểm GPLX.
+func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> Dictionary:
 	if not running or phase != "work":
 		return {}
 	var cfg := Config.POLICE
+	var v_data := RpgData.violation(violation_id)
+	var legal: Dictionary = v_data.get("legal", {}) if not v_data.is_empty() else {}
+	var game_v: Dictionary = v_data.get("gameplay", {}) if not v_data.is_empty() else {}
 	var fined := witnessed or traffic_warnings + 1 >= int(cfg.warn_limit)
 	var fine := 0
+	var pts_deducted := 0
+	var repeat_review := false
+	var legal_min := int((legal.get("fine_vnd", {}) as Dictionary).get("min", 0))
+	var legal_max := int((legal.get("fine_vnd", {}) as Dictionary).get("max", 0))
+	var article := str(legal.get("article", ""))
 	if fined:
-		fine = int(cfg.fine_red_light)
+		# Giữ nguyên Config.POLICE.fine_red_light cho red_light (balance game & tương thích test Phase 2);
+		# các lỗi khác quy đổi theo thang game mà vẫn giữ nguyên khung luật tham chiếu trong RpgData.
+		if violation_id == "red_light":
+			fine = int(cfg.fine_red_light)
+		elif legal_min > 0:
+			fine = maxi(50000, roundi(float(legal_min) * 0.025))
+		else:
+			fine = int(cfg.fine_red_light)
 		money -= fine
 		ledger.penalty += fine
-		stars = maxf(0.0, stars - float(cfg.fine_stars))
+		var rep_loss := float(game_v.get("reputation_loss_stars", float(cfg.fine_stars)))
+		stars = maxf(0.0, stars - rep_loss)
+		pts_deducted = int(legal.get("license_points_deducted", 0))
+		if pts_deducted > 0:
+			license_points = clampi(license_points - pts_deducted, 0, RpgData.license_points_max())
 		traffic_warnings = 0
-		notice.emit("CSGT phạt vượt đèn đỏ -%s, giảm uy tín." % Config.money_text(fine))
+		traffic_record_count += 1
+		repeat_review = traffic_record_count >= 2
+		var label := str(v_data.get("label", "Vượt đèn đỏ"))
+		var pts_txt := (" • -%dđ GPLX (%d/%d)" % [pts_deducted, license_points, RpgData.license_points_max()]) if pts_deducted > 0 else ""
+		var review_txt := " • Mở kiểm tra tái phạm" if repeat_review else ""
+		notice.emit("CSGT lập biên bản (%s): -%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt])
+		if license_points == 0:
+			notice.emit("⚠ GPLX còn 0/%d điểm — cần kiểm tra/phục hồi điểm, chạy thật cẩn thận!" % RpgData.license_points_max())
 	else:
 		traffic_warnings += 1
-		notice.emit("Vượt đèn đỏ! Cảnh báo CSGT %d/%d — vi phạm nữa sẽ bị phạt." % [traffic_warnings, int(cfg.warn_limit)])
+		var warn_line := RpgData.dialogue_line(str(RpgData.police_policy.get("warning_event_id", "police_warning")))
+		if not warn_line.is_empty():
+			notice.emit("Cảnh báo CSGT %d/%d: %s" % [traffic_warnings, int(cfg.warn_limit), warn_line])
+		else:
+			notice.emit("Vượt đèn đỏ! Cảnh báo CSGT %d/%d — vi phạm nữa sẽ bị phạt." % [traffic_warnings, int(cfg.warn_limit)])
 	save_game()
 	changed.emit()
-	return {"fined": fined, "fine": fine, "warnings": traffic_warnings}
+	return {
+		"fined": fined, "fine": fine, "warnings": traffic_warnings,
+		"violation_id": violation_id, "points_deducted": pts_deducted,
+		"license_points": license_points, "repeat_review": repeat_review,
+		"legal_fine_min": legal_min, "legal_fine_max": legal_max, "article": article,
+	}
+
+## Xử lý va chạm thật (impact_score > 0 trong [0..100]) theo bảng traffic_fines.json -> accidents[].
+## Ghi nhận hư hàng đúng 1 lần (không cộng trùng), áp hao mòn 4 bộ phận và nối CSGT theo police_trigger.
+func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool) -> Dictionary:
+	if not running or phase != "work" or impact_score <= 0.0:
+		return {}
+	var score := clampf(impact_score, 0.0, 100.0)
+	var acc := RpgData.accident_for_score(score)
+	if acc.is_empty():
+		wear_bike(float(Config.SERVICES.repair.wear_per_impact) * clampf(score / 40.0, 0.5, 2.0))
+		return {"level": "fallback", "impact_score": score}
+
+	var level_id := str(acc.get("id", "collision_light"))
+	var label := str(acc.get("label", "Va chạm"))
+	var lo := float(acc["impact_score"]["min"])
+	var hi := float(acc["impact_score"]["max"])
+	var t := clampf((score - lo) / maxf(1.0, hi - lo), 0.0, 1.0)
+
+	# 1. Hao mòn 4 bộ phận theo tỷ lệ lực va chạm.
+	apply_impact_wear(lerpf(0.55, 1.85, score / 100.0))
+
+	# 2. Hư hàng 1 lần duy nhất nếu đang giao đơn.
+	var cargo_dmg := 0.0
+	if not order.is_empty() and str(order.get("stage", "")) == "delivery":
+		var dmg_min := float(acc["cargo_damage_pct"]["min"])
+		var dmg_max := float(acc["cargo_damage_pct"]["max"])
+		var base_dmg := lerpf(dmg_min, dmg_max, t)
+		var damping := 1.0 - int(upgrades.suspension) * float(Config.UPGRADES.suspension.effect_per_level)
+		var box_mult := maxf(0.4, part_multiplier("cargo_box"))
+		var box_factor := clampf(1.0 / box_mult, 1.0, 1.8)
+		cargo_dmg = base_dmg * damping * box_factor * float(Config.job_value(job, "damage_mult", 1.0))
+		order.integrity = maxf(0.0, float(order.integrity) - cargo_dmg)
+
+	# 3. Uy tín & bồi thường gameplay (chỉ tính bồi thường khi đụng xe AI hoặc tai nạn nặng).
+	var rep_loss := float(acc.get("reputation_loss_stars", 0.0))
+	if not is_ai_vehicle and level_id == "collision_light":
+		rep_loss *= 0.5
+	stars = maxf(0.0, stars - rep_loss)
+
+	var compensation := 0
+	if is_ai_vehicle or level_id == "collision_severe":
+		var comp_min := float(acc["gameplay_compensation_vnd"]["min"])
+		var comp_max := float(acc["gameplay_compensation_vnd"]["max"])
+		# Thang bồi thường gameplay nhẹ tay hơn mức tối đa để không phá vỡ vòng lặp 1 ca.
+		var scale := 0.35 if is_ai_vehicle else 0.15
+		compensation = roundi(lerpf(comp_min, comp_max, t * 0.5) * scale)
+		if compensation > 0:
+			money -= compensation
+			ledger.penalty += compensation
+
+	# 4. Nối CSGT / điểm GPLX theo police_trigger (không tự áp phạt lỗi gây tai nạn chỉ vì có va chạm).
+	var police_trigger := str(acc.get("police_trigger", "report_or_dispute"))
+	var police_called := false
+	var pts_deducted := 0
+	if police_trigger == "always":
+		police_called = true
+		if is_ai_vehicle and witnessed:
+			var v_gap := RpgData.violation("unsafe_gap_collision")
+			var g_pts := int((v_gap.get("legal", {}) as Dictionary).get("license_points_deducted", 0))
+			pts_deducted = g_pts
+			traffic_record_count += 1
+		else:
+			traffic_warnings = mini(int(Config.POLICE.warn_limit) - 1, traffic_warnings + 1)
+	elif police_trigger == "report_or_injury_or_dispute" and is_ai_vehicle and witnessed:
+		police_called = true
+		traffic_warnings = mini(int(Config.POLICE.warn_limit) - 1, traffic_warnings + 1)
+	elif police_trigger == "report_or_dispute" and is_ai_vehicle and witnessed:
+		traffic_warnings = mini(int(Config.POLICE.warn_limit) - 1, traffic_warnings + 1)
+
+	if pts_deducted > 0:
+		license_points = clampi(license_points - pts_deducted, 0, RpgData.license_points_max())
+
+	var stop_delivery := bool(acc.get("stop_delivery", false))
+	var line := RpgData.dialogue_line(str(acc.get("event_id", "")))
+	var parts_msg: Array[String] = ["%s (%s)" % [label, "xe AI" if is_ai_vehicle else "vật cản"]]
+	if compensation > 0:
+		parts_msg.append("-%s" % Config.money_text(compensation))
+	if cargo_dmg >= 1.0:
+		parts_msg.append("hàng -%d%%" % roundi(cargo_dmg))
+	if police_called:
+		parts_msg.append("CSGT ghi nhận")
+	if not line.is_empty():
+		notice.emit("%s • %s" % [" • ".join(parts_msg), line])
+	else:
+		notice.emit(" • ".join(parts_msg))
+
+	# Nếu tai nạn nặng làm hư sạch hàng (integrity == 0) -> hủy đơn đang giao.
+	if stop_delivery and not order.is_empty() and str(order.get("stage", "")) == "delivery" and float(order.integrity) <= 0.0:
+		fail_order("Tai nạn làm hỏng toàn bộ hàng.", false)
+
+	save_game()
+	changed.emit()
+	return {
+		"level": level_id, "impact_score": score, "is_ai_vehicle": is_ai_vehicle,
+		"cargo_damage_pct": cargo_dmg, "compensation": compensation,
+		"reputation_loss": rep_loss, "police_called": police_called,
+		"stop_delivery": stop_delivery, "license_points": license_points,
+	}
+
+func _recalc_bike_condition() -> void:
+	var sum := 0.0
+	for pid: String in RpgData.PART_IDS:
+		sum += clampf(float(part_conditions.get(pid, 100.0)), 0.0, 100.0)
+	bike_condition = clampf(sum / float(RpgData.PART_IDS.size()), 0.0, 100.0)
+
+func part_condition(part_id: String) -> float:
+	return clampf(float(part_conditions.get(part_id, bike_condition)), 0.0, 100.0)
+
+func part_multiplier(part_id: String) -> float:
+	return RpgData.part_multiplier(part_id, part_condition(part_id))
+
+func _check_part_thresholds(part_id: String, km_delta: float = 0.0) -> void:
+	var cond := part_condition(part_id)
+	var th := RpgData.part_threshold(part_id, cond)
+	if th.is_empty():
+		return
+	var below := float(th.get("below_pct", 0.0))
+	var fail_p := float(th.get("failure_probability_per_km", 0.0))
+	var ev_id := str(th.get("event_id", ""))
+	if fail_p <= 0.0:
+		if not bool(part_warned.get(part_id, false)):
+			part_warned[part_id] = true
+			var line := RpgData.dialogue_line(ev_id)
+			var msg := "🔧 %s <%d%%: %s" % [RpgData.part_label(part_id), roundi(below), line if not line.is_empty() else "cần ghé tiệm sửa xe."]
+			notice.emit(msg)
+	elif km_delta > 0.0 and not bool(part_failed.get(part_id, false)):
+		var p_step := 1.0 - pow(1.0 - clampf(fail_p, 0.0, 1.0), km_delta)
+		if _rng.randf() < p_step:
+			part_failed[part_id] = true
+			part_warned[part_id] = true
+			var ev := RpgData.dialogue_event(ev_id)
+			var line := RpgData.dialogue_line(ev_id)
+			var ev_dmg := float(ev.get("cargo_damage_pct", 0.0))
+			if ev_dmg > 0.0 and not order.is_empty() and str(order.get("stage", "")) == "delivery":
+				order.integrity = maxf(0.0, float(order.integrity) - ev_dmg)
+			notice.emit("⚠ Sự cố %s: %s" % [RpgData.part_label(part_id), line if not line.is_empty() else "Ghé TIỆM SỬA XE ngay!"])
+
+## Áp hao mòn 4 bộ phận theo quãng đường game (km), gọi theo đợt chứ không gọi mỗi frame.
+func apply_distance_wear(km: float) -> void:
+	if km <= 0.0:
+		return
+	for pid: String in RpgData.PART_IDS:
+		var w := RpgData.part_wear_per_km(pid) * km
+		part_conditions[pid] = clampf(float(part_conditions.get(pid, 100.0)) - w, 0.0, 100.0)
+		_check_part_thresholds(pid, km)
+	_recalc_bike_condition()
+
+## Áp hao mòn 4 bộ phận khi có va chạm thật.
+func apply_impact_wear(scale: float = 1.0) -> void:
+	var s := clampf(scale, 0.25, 2.5)
+	for pid: String in RpgData.PART_IDS:
+		var w := RpgData.part_wear_per_impact(pid) * s
+		part_conditions[pid] = clampf(float(part_conditions.get(pid, 100.0)) - w, 0.0, 100.0)
+		_check_part_thresholds(pid, 0.0)
+	_recalc_bike_condition()
 
 func wear_bike(amount: float) -> void:
-	bike_condition = clampf(bike_condition - amount, 0.0, 100.0)
+	if amount <= 0.0:
+		return
+	for pid: String in RpgData.PART_IDS:
+		part_conditions[pid] = clampf(float(part_conditions.get(pid, 100.0)) - amount, 0.0, 100.0)
+		_check_part_thresholds(pid, 0.0)
+	_recalc_bike_condition()
 
 func bike_is_worn() -> bool:
-	return bike_condition < float(Config.SERVICES.repair.worn_below)
+	return bike_condition < float(Config.SERVICES.repair.worn_below) or part_condition("engine") < 40.0
+
+## Sửa cụ thể 1 bộ phận theo dịch vụ trong vehicle_wear.json (tôn trọng mode/restore_floor_pct).
+func repair_part(part_id: String, service_id: String = "") -> bool:
+	if not part_conditions.has(part_id):
+		return false
+	var p := RpgData.part_data(part_id)
+	var svc: Dictionary = {}
+	if not service_id.is_empty():
+		svc = RpgData.part_service(part_id, service_id)
+	elif not p.is_empty():
+		var svcs: Array = p.get("services", [])
+		for candidate: Dictionary in svcs:
+			if str(candidate.get("mode", "")) == "replace":
+				svc = candidate
+				break
+		if svc.is_empty() and not svcs.is_empty():
+			svc = svcs[0]
+	if svc.is_empty():
+		return false
+	var mode := str(svc.get("mode", "repair"))
+	var cond := part_condition(part_id)
+	# Thay dầu / bảo dưỡng không sửa được hỏng máy nặng (<15% hoặc đã báo sự cố).
+	if mode == "maintenance" and (cond < 15.0 or bool(part_failed.get(part_id, false))):
+		notice.emit("Hỏng nặng không thể chỉ %s — cần sửa chữa/thay mới." % str(svc.get("label", mode)))
+		return false
+	var floor_pct := float(svc.get("restore_floor_pct", 100.0))
+	if cond >= floor_pct - 0.5:
+		notice.emit("%s hiện còn %d%%, chưa cần %s." % [RpgData.part_label(part_id), roundi(cond), str(svc.get("label", ""))])
+		return false
+	var price := int((svc.get("price_vnd", {}) as Dictionary).get("min", 30000))
+	if not _spend(price):
+		return false
+	part_conditions[part_id] = maxf(cond, floor_pct)
+	if part_conditions[part_id] >= 40.0:
+		part_warned[part_id] = false
+	if part_conditions[part_id] >= 20.0:
+		part_failed[part_id] = false
+	_recalc_bike_condition()
+	var dur := float((svc.get("duration_game_minutes", {}) as Dictionary).get("min", 10))
+	if running and phase == "work" and minute + dur < float(Config.WORK_END):
+		advance_clock(dur)
+	save_game()
+	changed.emit()
+	notice.emit("Đã %s (%s %d%%) • -%s." % [str(svc.get("label", "sửa")), RpgData.part_label(part_id), roundi(part_conditions[part_id]), Config.money_text(price)])
+	return true
 
 func repair_bike() -> bool:
+	# Đồng bộ nếu test hoặc caller bên ngoài gán trực tiếp bike_condition thấp hơn trung bình 4 bộ phận.
+	var avg := 0.0
+	for pid: String in RpgData.PART_IDS:
+		avg += float(part_conditions.get(pid, 100.0))
+	avg /= float(RpgData.PART_IDS.size())
+	if bike_condition < avg - 0.5:
+		for pid: String in RpgData.PART_IDS:
+			part_conditions[pid] = minf(float(part_conditions.get(pid, 100.0)), bike_condition)
 	var missing := 100.0 - bike_condition
 	if missing < 0.5:
 		notice.emit("Xe còn tốt, không cần sửa.")
@@ -211,10 +467,18 @@ func repair_bike() -> bool:
 		return false
 	var cost := mini(money, ceili(points * rate))
 	money -= cost
-	bike_condition = minf(100.0, bike_condition + points)
+	var ratio := clampf(points / maxf(0.01, missing), 0.0, 1.0)
+	for pid: String in RpgData.PART_IDS:
+		var c := float(part_conditions.get(pid, 100.0))
+		part_conditions[pid] = clampf(c + (100.0 - c) * ratio, 0.0, 100.0)
+		if part_conditions[pid] >= 40.0:
+			part_warned[pid] = false
+		if part_conditions[pid] >= 20.0:
+			part_failed[pid] = false
+	_recalc_bike_condition()
 	save_game()
 	changed.emit()
-	notice.emit("Đã sửa xe còn %d%% • -%s." % [roundi(bike_condition), Config.money_text(cost)])
+	notice.emit("Đã sửa xe còn %d%% (Lốp/Phanh/Máy/Thùng) • -%s." % [roundi(bike_condition), Config.money_text(cost)])
 	return true
 
 ## Nghỉ trưa ở phòng trọ ngay trong ca: tốn phí + 1 giờ game, hồi thể lực. Không khi đang có đơn nhận.
@@ -265,12 +529,13 @@ func living_action(action: String) -> void:
 func refuel() -> void:
 	if phase not in ["morning", "work", "room"]:
 		return
+	var price_per_liter := float(RpgData.fuel_price_per_liter())
 	var missing := Config.fuel_capacity(int(upgrades.fuel_tank)) - fuel
-	var liters := minf(maxf(0.0, missing), float(maxi(0, money)) / float(Config.LIVING.fuel_per_liter))
+	var liters := minf(maxf(0.0, missing), float(maxi(0, money)) / price_per_liter)
 	if liters <= 0.001:
 		notice.emit("Bình đầy hoặc không đủ tiền đổ xăng.")
 		return
-	var cost := mini(money, ceili(liters * float(Config.LIVING.fuel_per_liter)))
+	var cost := mini(money, ceili(liters * price_per_liter))
 	money -= cost
 	fuel += liters
 	save_game()
@@ -314,7 +579,8 @@ func snapshot() -> Dictionary:
 		"day": day, "stars": stars, "stamina": stamina, "morale": morale, "upgrades": upgrades,
 		"job": job, "minute": minute, "phase": phase, "fuel": fuel, "rain": rain,
 		"rain_checked": rain_checked, "order": order, "next_offer": next_offer, "ledger": ledger, "bike_pose": bike_pose,
-		"traffic_warnings": traffic_warnings, "bike_condition": bike_condition}
+		"traffic_warnings": traffic_warnings, "traffic_record_count": traffic_record_count,
+		"license_points": license_points, "bike_condition": bike_condition, "part_conditions": part_conditions}
 
 func save_game() -> bool:
 	if not has_character(): return false
@@ -394,7 +660,17 @@ func load_game() -> bool:
 	var pose: Variant = data.get("bike_pose", [])
 	if pose is Array and pose.size() == 3: bike_pose = pose
 	traffic_warnings = clampi(int(data.get("traffic_warnings", 0)), 0, int(Config.POLICE.warn_limit) - 1)
+	traffic_record_count = maxi(0, int(data.get("traffic_record_count", 0)))
+	license_points = clampi(int(data.get("license_points", RpgData.license_points_max())), 0, RpgData.license_points_max())
 	bike_condition = clampf(float(data.get("bike_condition", 100.0)), 0.0, 100.0)
+	var saved_parts: Variant = data.get("part_conditions", {})
+	for pid: String in RpgData.PART_IDS:
+		var fallback_c := bike_condition
+		var c := clampf(float((saved_parts as Dictionary).get(pid, fallback_c)), 0.0, 100.0) if saved_parts is Dictionary else fallback_c
+		part_conditions[pid] = c
+		part_warned[pid] = c < 40.0
+		part_failed[pid] = false
+	_recalc_bike_condition()
 	return true
 
 func _notification(what: int) -> void:

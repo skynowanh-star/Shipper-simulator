@@ -499,5 +499,32 @@ Tất cả khối hộp nguyên thủy ở phố, phương tiện, cột đèn, 
   - Kiểm tra lại cảm ứng đa chạm (`gas + steer`, `brake`, `reverse`), safe-area/notch và hướng ngang trong LiveContainer sau khi dựng thêm lớp `MultiMesh`.
 - **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33**, `phase3c` **20/20** (`0` failure), cộng **10/10** Python GIS unit tests PASS.
 
+## Phase 4A – Tích hợp Bộ dữ liệu Đời thực `data/*.json` vào Gameplay
+
+### 1. Cách nạp `res://data/*.json` & Fallback an toàn (`scripts/rpg_data.gd`, `project.godot`)
+- Đăng ký autoload `RpgData` (`scripts/rpg_data.gd`) nạp **1 lần duy nhất khi khởi động** (0 I/O theo frame, 0 kết nối mạng) 4 file UTF-8 JSON:
+  - `res://data/vehicle_wear.json` (giá xăng `20.000 đ/L`, 4 bộ phận `tires`, `brake_pads`, `engine`, `cargo_box`, ngưỡng `<40%` / `<15%`, dịch vụ sửa/thay).
+  - `res://data/traffic_fines.json` (khung luật 6 lỗi vi phạm, `police_policy` với `license_points_max = 12` & `automatic_repeat_impound = false`, 3 dải va chạm `collision_light` `[0,25)`, `collision_medium` `[25,65)`, `collision_severe` `[65,100]`).
+  - `res://data/jobs_economy.json` (4 nghề khớp `Config.JOBS`, 3 khung giờ cao điểm `peak_windows_game_minutes`, hệ số cao điểm/mưa kèm trần `combined_multiplier_cap`).
+  - `res://data/npc_dialogues.json` (25+ sự kiện lời thoại tiếng Việt, đánh chỉ mục theo `id` và đối chiếu `event_id`/`event_ids` chéo giữa 4 file).
+- Mọi file được kiểm tra cấu trúc (`schema_version == 1`, `currency == "VND"`, khóa bắt buộc, kiểu số/khoảng hợp lệ). Nếu thiếu file hoặc JSON hỏng khi chạy runtime, `RpgData` ghi cảnh báo debug và tự fallback về `Config`, **không crash**.
+
+### 2. Lưu ý Export Android & iOS / LiveContainer (`export_presets.cfg`, `data/`)
+- Đã **gỡ `data/.gdignore`** để Godot 4 nhận diện thư mục `res://data/` khi đóng gói `.pck` (nếu giữ `.gdignore`, bộ exporter bỏ qua toàn bộ thư mục kể cả khi khai báo `include_filter`).
+- Cả 3 preset (`Android APK`, `Android AAB`, `iOS Xcode`) trong `export_presets.cfg` đều đặt:
+  - `include_filter="data/*.json"` — bảo đảm 4 file JSON được gói vào `.pck` trong gói cài đặt Android/iOS (vì `export_filter="all_resources"` mặc định không đóng gói file `.json` thuần).
+  - `exclude_filter="tests/*,data/README.md"` — loại toàn bộ bộ test và tài liệu khỏi bản build chạy máy thật.
+- **Lưu ý kiểm thử iOS / LiveContainer**:
+  - Sau khi xuất IPA unsigned và mount trong LiveContainer, kiểm tra HUD hiển thị `Xe 100% (...) • GPLX 12/12` và nút đổ xăng Phòng trọ hiển thị `20k/L` (xác nhận `RpgData` đã nạp được `res://data/*.json` từ `.pck`, không rơi vào fallback `23k/L`).
+  - Hiệu ứng khói pô `Player/Visual/ExhaustSmoke` dùng 3 khối low-poly unshaded (0 texture VRAM, tắt `cast_shadow`) và **ẩn hoàn toàn (`0` draw call)** khi máy còn khỏe (`>= 40%`).
+  - Nhãn `VehicleStatusLabel` đặt trong `StatusCard` với `MOUSE_FILTER_IGNORE`, `OrderCard` lùi gọn xuống `y = 104`, tuyệt đối không đè lên `TouchControls` hay làm lệch `InitialJobChoice`, `JobButton`, `JobPopup`.
+
+### 3. Hệ hao mòn 4 bộ phận, va chạm, phạt CSGT & Save migration
+- **Hao mòn 4 bộ phận (`GameState.part_conditions`)**: gom quãng đường chạy theo đợt (`>= 0,05 km` game, không trừ mỗi frame) và va chạm thật; đồng bộ `bike_condition` = trung bình 4 bộ phận. Khi khỏe (`>= 40%`) mọi hệ số đúng `1,0` (giữ nguyên cảm giác lái "tự canh" & `max_speed = 17,0`). Khi `< 40%` / `< 15%`: phanh dài hơn nhẹ, máy ì hơn + bật khói pô nhẹ, thùng hàng dễ móp hơn khi xóc, cảnh báo 1 lần/ngưỡng. Nối thẳng vào `TIỆM SỬA XE` (`repair_bike()` / `repair_part()`) và `TRẠM XĂNG` (`refuel()` dùng giá từ `vehicle_wear.json`).
+- **Va chạm & CSGT (`Main._on_collision_impact` → `GameState.handle_collision`, `GameState.traffic_violation`)**: phân biệt va chạm xe AI (`AnimatableBody3D` tên `*_AI_*`) vs vật cản, tính `impact_score` (`0..100`) vào 3 mức nhẹ/vừa/nặng; ghi nhận hư hàng đúng 1 lần (không cộng trùng `strong_impact`), trừ điểm GPLX (`license_points` `0..12`, tách riêng khỏi `stars`), mở review tái phạm từ biên bản thứ 2 mà **không tự tạm giữ**, thông báo ngắn gọn qua toast `Message`.
+- **Save v1 tương thích ngược**: giữ `SAVE_VERSION = 1`; save cũ thiếu `part_conditions` / `license_points` tự migrate về `bike_condition` hiện có và `12` điểm GPLX.
+- **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33**, `phase3c` **20/20**, `phase4a` **35/35** (`0` failure), cộng **25/25** Python unittest (`tools/tests`) PASS.
+
+
 
 

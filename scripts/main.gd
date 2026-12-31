@@ -15,6 +15,7 @@ extends Node3D
 @onready var services = $Services
 
 const CityScript := preload("res://scripts/city.gd")
+const TrafficScript := preload("res://scripts/traffic.gd")
 
 var _was_raining := false
 var _was_night_lights := false
@@ -33,6 +34,13 @@ static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> 
 	# (Dynamic Island on left), matching both natural left-cutout grip and LiveContainer's Landscape lock.
 	return DisplayServer.SCREEN_REVERSE_LANDSCAPE if os_name == "iOS" else DisplayServer.SCREEN_LANDSCAPE
 
+static func compute_impact_score(impact_speed: float, is_ai_vehicle: bool) -> float:
+	if impact_speed <= 0.0:
+		return 0.0
+	var max_v := maxf(4.0, float(Config.VEHICLE.max_speed))
+	var base := clampf((impact_speed - 1.5) / (max_v - 1.5) * 85.0, 1.0, 95.0)
+	return clampf(base + (15.0 if is_ai_vehicle else 0.0), 1.0, 100.0)
+
 func _enforce_landscape() -> void:
 	if OS.has_feature("mobile"):
 		DisplayServer.screen_set_orientation(preferred_landscape_orientation())
@@ -42,8 +50,7 @@ func _ready() -> void:
 	orders.target_changed.connect(_update_target)
 	orders.message_received.connect(hud.show_message)
 	player.hard_brake.connect(orders.cargo_shock)
-	player.strong_impact.connect(orders.cargo_shock)
-	player.strong_impact.connect(_on_bike_impact)
+	player.collision_impact.connect(_on_collision_impact)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
 	_enforce_landscape()
@@ -95,10 +102,10 @@ func _notification(what: int) -> void:
 		_enforce_landscape()
 		_boot_frames = mini(_boot_frames, 4)
 
-func _on_bike_impact(strength: float) -> void:
-	GameState.wear_bike(float(Config.SERVICES.repair.wear_per_impact) * clampf(strength, 0.5, 2.0))
-	if GameState.bike_is_worn():
-		hud.show_message("Xe hư nặng (%d%%) — hao xăng hơn. Ghé TIỆM SỬA XE." % roundi(GameState.bike_condition))
+func _on_collision_impact(impact_speed: float, _collider: Object, is_ai_vehicle: bool) -> void:
+	var score := compute_impact_score(impact_speed, is_ai_vehicle)
+	var witnessed: bool = traffic != null and bool(traffic.visible) and TrafficScript.police_witness(player.global_position, GameState.traffic_warnings)
+	GameState.handle_collision(score, is_ai_vehicle, witnessed)
 
 ## Cảnh báo cuối đường khi xe tiến sát rào biên.
 func _check_boundary(delta: float) -> void:
