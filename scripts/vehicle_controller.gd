@@ -16,6 +16,7 @@ signal strong_impact(strength: float)
 @onready var left_leg: MeshInstance3D = $Visual/Rider/LeftLeg
 @onready var helmet_mesh: MeshInstance3D = $Visual/Helmet
 
+var touch_controls: Node # HUD/ SafeArea/ WorkUI/ TouchControls (optional)
 var speed := 0.0
 var _braking := false
 var _impact_cooldown := 0.0
@@ -36,6 +37,7 @@ func restore_pose() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO
 	_jolt = 0.0
+	_braking = false
 
 func trigger_interact_anim() -> void:
 	_interact_wave = 1.0
@@ -51,11 +53,24 @@ func apply_shirt_material(mat: StandardMaterial3D) -> void:
 func _on_shock(strength: float) -> void:
 	_jolt = clampf(strength, 0.25, 1.4)
 
+func _action_strength(action: StringName) -> float:
+	# Separate sources: releasing a finger never releases a held physical key.
+	var touch := float(touch_controls.action_strength(action)) if is_instance_valid(touch_controls) else 0.0
+	return maxf(Input.get_action_strength(action), touch)
+
 func _physics_process(delta: float) -> void:
 	var active := GameState.running and GameState.phase == "work"
-	var gas := Input.get_action_strength("gas") if active else 0.0
-	var brake_input := Input.get_action_strength("brake") if active else 0.0
-	var steer := Input.get_axis("steer_left", "steer_right") if active else 0.0
+	var gas := _action_strength("gas") if active else 0.0
+	var brake_input := _action_strength("brake") if active else 0.0
+	var reverse_input := _action_strength("reverse") if active else 0.0
+	var steer := _action_strength("steer_right") - _action_strength("steer_left") if active else 0.0
+	# Conflicting directions stop; a requested direction change first brakes to zero.
+	if gas > 0.0 and reverse_input > 0.0:
+		brake_input = maxf(brake_input, maxf(gas, reverse_input))
+	elif speed > 0.0 and reverse_input > 0.0:
+		brake_input = maxf(brake_input, reverse_input)
+	elif speed < 0.0 and gas > 0.0:
+		brake_input = maxf(brake_input, gas)
 	var v := Config.VEHICLE
 	var dry_max := float(v.max_speed)
 	var grip := int(GameState.upgrades.grip_tires) * float(Config.UPGRADES.grip_tires.effect_per_level)
@@ -65,20 +80,25 @@ func _physics_process(delta: float) -> void:
 	if not active:
 		speed = 0.0
 	elif brake_input > 0.0:
-		if not _braking and speed >= float(v.hard_brake_threshold):
-			hard_brake.emit(speed / dry_max)
-		if speed > 0.05:
-			speed = move_toward(speed, 0.0, float(v.brake) * brake_input * delta)
-		elif gas <= 0.0 and GameState.fuel > 0.0:
-			speed = move_toward(speed, -float(v.reverse_speed), float(v.accel) * brake_input * delta)
+		if not _braking and absf(speed) >= float(v.hard_brake_threshold):
+			hard_brake.emit(absf(speed) / dry_max)
+		speed = move_toward(speed, 0.0, float(v.brake) * brake_input * delta)
 	elif gas > 0.0 and GameState.fuel > 0.0:
 		speed = move_toward(speed, max_forward, float(v.accel) * gas * delta)
+	elif reverse_input > 0.0 and GameState.fuel > 0.0:
+		speed = move_toward(speed, -float(v.reverse_speed), float(v.accel) * reverse_input * delta)
 	else:
 		speed = move_toward(speed, 0.0, float(v.drag) * delta)
 	_braking = brake_input > 0.0
 	var speed_ratio := clampf(absf(speed) / dry_max, 0.0, 1.0)
-	var turn_scale := lerpf(1.0, 0.52, speed_ratio) * minf(absf(speed) / 1.5, 1.0)
-	rotation.y -= steer * float(v.turn_rate) * turn_scale * signf(speed) * delta
+	var turn_scale := minf(absf(speed) / 1.5, 1.0)
+	# Low-speed steering remains useful even if a wall cancels movement each tick.
+	if active and brake_input == 0.0 and GameState.fuel > 0.0 and (gas > 0.0 or reverse_input > 0.0):
+		turn_scale = maxf(turn_scale, float(v.low_speed_turn_scale))
+	var direction_sign := signf(speed)
+	if is_zero_approx(speed) and brake_input == 0.0 and GameState.fuel > 0.0:
+		direction_sign = signf(gas - reverse_input)
+	rotation.y -= steer * float(v.turn_rate) * lerpf(1.0, 0.52, speed_ratio) * turn_scale * direction_sign * delta
 	visual.rotation.z = lerp_angle(visual.rotation.z, -steer * deg_to_rad(float(v.lean_degrees)) * speed_ratio, minf(delta * 8.0, 1.0))
 	var direction := -transform.basis.z
 	velocity.x = direction.x * speed

@@ -27,10 +27,13 @@ Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke te
 │   ├── room.gd                  # dựng phòng trọ 3D, nội thất, quạt xoay, đồ nghề, nhân vật nghỉ
 │   ├── minimap.gd               # minimap radar 2D & chỉ đường theo trục lưới phố
 │   ├── main.gd                  # kết nối signals, camera phố/phòng trọ, mưa MultiMesh, marker
-│   └── hud.gd                   # HUD landscape 4 góc, né safe-area/notch, đa chạm, bảng 2 cột
+│   ├── hud.gd                   # HUD landscape, safe-area, bảng 2 cột
+│   └── touch_controls.gd        # router raw touch theo ngón, hitbox = rect hiển thị
 └── tests/
     ├── smoke.tscn
-    └── smoke.gd                 # 24/24 kiểm thử logic & vật lý headless (user dir riêng)
+    ├── smoke.gd                 # 24 kiểm thử logic & vật lý headless (giữ nguyên)
+    ├── mobile_controls.tscn
+    └── mobile_controls.gd       # regression đa chạm, phanh/lùi, va chạm, safe-area
 ```
 
 Godot tạo thêm file `*.gd.uid` (text, nên giữ trong Git); không commit
@@ -74,15 +77,17 @@ và script là nguồn chính; không sửa cache/import sinh tự động.
   ngoài phố và camera góc 3/4 nhìn vào phòng trọ 3D lúc 18:00, bật hiệu ứng hạt mưa
   nhẹ bằng `MultiMeshInstance3D` (`Camera3D/RainFX`) và mặt đường ướt.
 - **HUD (`hud.gd`) & Minimap (`minimap.gd`)** bố trí chuẩn landscape di động, tự động
-  tính vùng `SafeArea` từ `DisplayServer.get_display_safe_area()` kết hợp nới lề cho
-  màn hình siêu dài (19.5:9 / 20:9):
+  tính vùng `SafeArea` từ `DisplayServer.get_display_safe_area()`, chuyển về tọa độ
+  viewport bằng inverse screen transform và giao với vùng game; fallback lề bảo thủ
+  khi host LiveContainer trả safe-area cũ/sai tỷ lệ hoặc không có notch:
   - Góc trên trái: `StatusCard` (ngày, giờ, thời tiết, sao, ví VND, nút `+ XĂNG` nhanh
     và 3 thanh Sức / Tinh thần / Xăng).
   - Giữa trái: `OrderCard` (trạng thái đơn, lộ trình, giờ hẹn, thanh Độ nóng & Nguyên vẹn).
   - Góc trên phải: `MinimapCard` vẽ lưới phố 2D, ghim điểm nhận/giao, mũi tên hướng xe
     và đường dẫn Manhattan bám theo trục phố kèm chỉ dẫn rẽ & khoảng cách.
-  - Dưới trái / dưới phải: cụm 5 nút `TouchScreenButton` đa chạm độc lập (`steer_left`,
-    `steer_right`, `brake`, `gas`, `interact`) và đồng hồ tốc độ `SpeedPill` ở giữa dưới.
+  - Dưới trái / dưới phải: 6 pad trong `TouchControls` (`steer_left`, `steer_right`,
+    `brake`, `gas`, `reverse`, `interact`), hitbox trùng rect hiển thị;
+    đồng hồ tốc độ `SpeedPill` ở giữa dưới.
   - Giữa trên (dưới thanh trạng thái): thông báo nổi `Message` không chặn cảm ứng.
   - Các màn hình Hồ sơ nhân vật, Chốt sổ 17:00 và Phòng trọ 18:00 dùng bố cục 2 cột gọn
     trong chiều cao landscape; riêng ở Phòng trọ, bảng điều khiển neo sang phải để mở
@@ -134,7 +139,11 @@ Main (Node3D; main.gd)
 ├── OrderManager (Node; order_manager.gd)
 └── HUD (CanvasLayer; hud.gd)
     └── SafeArea (Control, runtime)
-        ├── WorkUI (StatusCard, OrderCard, MinimapCard/Minimap, SpeedPill, 5 TouchScreenButton)
+        ├── WorkUI (StatusCard, OrderCard, MinimapCard/Minimap, SpeedPill)
+        │   └── TouchControls (Control; touch_controls.gd)
+        │       ├── steer_left / steer_right (PanelContainer)
+        │       ├── brake / gas (PanelContainer)
+        │       └── reverse / interact (PanelContainer)
         ├── MenuLayer (Start / CharacterCreator / DaySummary / RoomDashboard 2 cột)
         └── Message (PanelContainer toast, runtime, MOUSE_FILTER_IGNORE)
 ```
@@ -154,7 +163,41 @@ Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 | GameState | `phase_changed(phase)`, `time_advanced(previous,current)`, `changed`, `day_started`, `notice(message)`, `save_failed(message)` |
 | OrderManager | `interact_at(world_position)`, `target_index()`, `cargo_shock(strength)`, `target_changed(index)`, `message_received(message)` |
 | Player | `hard_brake(strength)`, `strong_impact(strength)`, `restore_pose()`, `speed` |
-| InputMap | `gas`, `brake`, `steer_left`, `steer_right`, `interact` |
+| InputMap | `gas`, `brake`, `reverse`, `steer_left`, `steer_right`, `interact` |
+| TouchControls | `register_pad(action, pad)`, `action_strength(action)`, `set_enabled(bool)`, `release_all()`; signals `action_changed(action, pressed)`, `interact_requested` |
+| HUD | `safe_rect_for(view, screen_safe, canvas_to_screen, mobile)` (static), `safe_area_override` test-only |
+
+### Contract điều khiển mobile / LiveContainer (iOS)
+
+- Router `HUD/SafeArea/WorkUI/TouchControls` nhận `InputEventScreenTouch` và
+  `InputEventScreenDrag` ở `_input` trước GUI; các pad không dùng Button mouse
+  focus hay TouchScreenButton shape để tránh lệch hitbox. Mỗi `event.index` sở hữu
+  một action; đa ngón độc lập (kể cả nhiều ngón trên cùng pad). Trượt ngón lái
+  trái ↔ phải để đổi hướng, giữ ngón tại pedal bất kỳ cho đến khi thả/hủy.
+  Touch gameplay riêng với InputMap phím vật lý: Player hợp nhất hai nguồn bằng
+  max; `interact_requested` gọi Main._interact() một lần mỗi lần bắt đầu nhấn.
+  Không tự phát touch giả từ chuột; giữ mouse-from-touch để menu/đổ xăng dùng được.
+- Chỉ bật pad ở phase work; hủy mọi quyền sở hữu khi rời phase, app mất focus,
+  pause, relayout/resize hoặc node bị ẩn. Event canceled/release giải phóng
+  đúng ngón, không gọi Input.action_release() trên phím vật lý.
+- Phanh luôn hãm về 0 dù đang tiến/lùi. Lùi dùng action riêng `reverse` (R hoặc
+  pad LÙI), hãm trước khi đổi chiều; phanh ưu tiên hơn ga/lùi, giữ ga + lùi cũng
+  hãm về 0. `Config.VEHICLE.low_speed_turn_scale` giúp đánh lái khi đề-pa/áp
+  tường mà không đổi max speed, fuel, cargo signals hay va chạm. Không teleport.
+- `project.godot` dùng landscape cố định (`orientation=0`), canvas_items + expand
+  + fractional scale; Main yêu cầu lại landscape khi mở/resume mobile. iOS
+  Xcode lấy orientation từ project; `export_presets.cfg` không cần plist override
+  trùng orientation. Nếu LiveContainer tạm báo window dọc, HUD chuyển sang
+  keep (letterbox 16:9) cho đến khi frame ngang, không kéo giãn UI dọc.
+- Safe area: map rect vật lý về cùng canvas (screen transform, gồm scale/origin),
+  loại rect sai tỷ lệ hoặc cũ nếu giao với viewport dưới 65% một chiều; giao
+  với padding dự phòng (màn hình siêu dài tối đa ngang 88, đáy 40 đơn vị logic).
+  Cập nhật khi resize/resume và mỗi 0,5 s để bắt thay đổi inset không có resize.
+  `safe_area_override` nhận Rect2i screen space chỉ để mô phỏng test.
+- Trước QA iPhone: test giữ GA + TRÁI/PHẢI, PHANH + lái, đổi từ phanh sang LÙI,
+  luân phiên chạm, thả ngoài vùng, mở/đóng host giữa ca, kiểm cả các góc/màn hình
+  khi mount bằng LiveContainer. Host có thể override orientation/insets bên
+  ngoài Godot; phải xác minh trên iPhone thật, không kết luận từ headless.
 
 ## Trạng thái hoàn thiện Visual & Mobile UX (v1.1) và bước tiếp theo
 
@@ -180,7 +223,8 @@ Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 - [x] Sổ ngày, thể lực/tinh thần, chi phí sống, xăng, giá/nâng cấp, rent debt.
 - [x] Offline checkpoint + backup; không yêu cầu tài khoản hay mạng trong game.
 - [x] Export presets, workflow_dispatch, Android ARM64/SDK 36, iOS unsigned.
-- [x] 24/24 Smoke test logic & vật lý headless chạy xanh sạch (`Smoke failures: 0`).
+- [x] 24/24 Smoke test logic & vật lý headless chạy xanh sạch (`Smoke failures: 0`); nguyên bộ test cũ.
+- [x] 28/28 mobile regression headless (Godot 4.8.stable), 0 failure: đa ngón, phanh/lùi, thoát va tường, tương tác, safe-area và lifecycle.
 - [ ] Build APK/AAB thực trên GitHub Actions; xác nhận chữ ký và cài thiết bị.
 - [ ] Build unsigned IPA thực trên macOS runner; ký/phân phối bằng quy trình Apple phù hợp.
 - [ ] QA hiệu năng/touch/notch trên điện thoại Android/iPhone thật trước khi phát hành store.
@@ -234,10 +278,11 @@ Tham chiếu: [Android export](https://docs.godotengine.org/en/stable/tutorials/
 ```bash
 godot --headless --editor --path . --import --quit
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/smoke.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/mobile_controls.tscn
 godot --path .
 ```
 
-Desktop: W/↑ ga, S/↓ phanh và giữ để lùi, A/D hoặc ←/→ lái, E/Space tương tác.
+Desktop: W/↑ ga, S/↓ chỉ phanh, R lùi, A/D hoặc ←/→ lái, E/Space tương tác.
 Điện thoại: các nút ảo đa chạm ở 2 góc dưới; dùng nút `+ XĂNG` trên thanh trạng thái
 hoặc trong Phòng trọ để đổ xăng. Không cần GPS/Internet. Paused app lưu checkpoint;
 test save corrupt/backup, thoát giữa đơn, reload, chốt sổ, nợ tiền trọ, mua cấp tối đa,

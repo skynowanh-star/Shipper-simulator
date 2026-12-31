@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Giao diện di động landscape gọn đẹp: né safe-area/notch, tích hợp minimap chỉ đường, đa chạm và bảng phòng trọ cạnh cảnh 3D.
 
 const MinimapScript := preload("res://scripts/minimap.gd")
+const TouchControlsScript := preload("res://scripts/touch_controls.gd")
 
 const COL_BG_DARK := Color(0.06, 0.13, 0.17, 0.92)
 const COL_BG_CARD := Color(0.09, 0.18, 0.23, 0.94)
@@ -59,7 +60,10 @@ var notification: Label
 # Touch controls
 var action_label: Label
 var _action_rect_style: StyleBoxFlat
-var _touch_buttons: Array[TouchScreenButton] = []
+var touch_controls: Control
+var _touch_buttons: Array[Control] = []
+var _safe_poll := 0.0
+var _last_safe_rect := Rect2()
 
 # Menus (Start / Character / Summary / Room)
 var menu: Control
@@ -69,7 +73,7 @@ var menu_panel: PanelContainer
 var menu_box: VBoxContainer
 
 # Optional test hook for simulating device notch/cutout safe-area insets
-var safe_area_override := Rect2i()
+var safe_area_override := Rect2i() # screen coordinates, for regression tests
 
 var _notice_seconds := 0.0
 var _last_refresh := 0.0
@@ -103,7 +107,7 @@ func configure(bike: CharacterBody3D, manager: Node) -> void:
 	GameState.notice.connect(show_message)
 	GameState.save_failed.connect(show_message)
 	GameState.changed.connect(_refresh)
-	get_viewport().size_changed.connect(_layout_safe)
+	get_viewport().size_changed.connect(_on_viewport_resized)
 	_layout_safe()
 	_start_screen()
 
@@ -307,24 +311,23 @@ func _build_speed_pill() -> void:
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _build_touch_controls() -> void:
+	touch_controls = TouchControlsScript.new()
+	touch_controls.name = "TouchControls"
+	touch_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	work_ui.add_child(touch_controls)
+	touch_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_make_touch("steer_left", "◀  TRÁI", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
 	_make_touch("steer_right", "PHẢI  ▶", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
-	_make_touch("brake", "PHANH / LÙI", Vector2(132, 88), Color(0.24, 0.14, 0.14, 0.92), COL_CORAL)
-	_make_touch("gas", "GA  ▲", Vector2(144, 88), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
-	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(216, 66), COL_AMBER, COL_AMBER_HI, true)
+	_make_touch("brake", "PHANH", Vector2(160, 88), Color(0.24, 0.14, 0.14, 0.92), COL_CORAL)
+	_make_touch("gas", "GA  ▲", Vector2(160, 88), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
+	_make_touch("reverse", "LÙI  ▼", Vector2(160, 68), COL_BG_ELEV, Color("#1f5a68"))
+	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(160, 68), COL_AMBER, COL_AMBER_HI, true)
+	touch_controls.set_enabled(false)
+	player.touch_controls = touch_controls
 
 func _make_touch(action: String, caption: String, btn_size: Vector2, idle_col: Color, active_col: Color, is_action: bool = false) -> Label:
-	var b := TouchScreenButton.new()
-	b.name = action
-	b.action = action
-	b.passby_press = false
-	var shape := RectangleShape2D.new()
-	shape.size = btn_size
-	b.shape = shape
-	b.shape_centered = false
-	work_ui.add_child(b)
-
 	var card := PanelContainer.new()
+	card.name = action
 	card.size = btn_size
 	card.custom_minimum_size = btn_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -333,17 +336,17 @@ func _make_touch(action: String, caption: String, btn_size: Vector2, idle_col: C
 	if is_action:
 		_action_rect_style = normal_style
 	card.add_theme_stylebox_override("panel", normal_style)
-	b.add_child(card)
-
+	touch_controls.add_child(card)
 	var label := _make_label(card, caption, 18, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	b.pressed.connect(func(): card.add_theme_stylebox_override("panel", pressed_style))
-	b.released.connect(func(): card.add_theme_stylebox_override("panel", _action_rect_style if is_action else normal_style))
-	_touch_buttons.append(b)
+	touch_controls.register_pad(StringName(action), card)
+	touch_controls.action_changed.connect(func(changed: StringName, pressed: bool):
+		if changed == StringName(action):
+			card.add_theme_stylebox_override("panel", pressed_style if pressed else normal_style))
+	_touch_buttons.append(card)
 	return label
 
 func _build_menu_layer() -> void:
@@ -383,8 +386,8 @@ func _build_notification_toast() -> void:
 	notification_panel.name = "Message"
 	notification_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	notification_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	notification_panel.offset_left = 40
-	notification_panel.offset_right = 40
+	notification_panel.offset_left = -200
+	notification_panel.offset_right = 200
 	notification_panel.offset_top = 84
 	notification_panel.custom_minimum_size = Vector2(240, 0)
 	notification_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -397,33 +400,57 @@ func _build_notification_toast() -> void:
 	notification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notification.custom_minimum_size.x = 290
 
+# Project the platform safe rectangle into the same logical canvas as the HUD.
+# Intersect before applying insets: a host may already inset/letterbox the game window.
+static func safe_rect_for(view: Rect2, screen_safe: Rect2, canvas_to_screen: Transform2D, mobile: bool) -> Rect2:
+	var aspect := view.size.x / maxf(1.0, view.size.y)
+	# Reliable even when a LiveContainer host reports no cutout, or a stale portrait rect.
+	var wide := clampf((aspect - 1.78) / 0.34, 0.0, 1.0) if mobile else 0.0
+	var horizontal := lerpf(20.0, 88.0, wide)
+	var bottom := lerpf(16.0, 40.0, wide) if mobile else 12.0
+	var padded := Rect2(view.position + Vector2(horizontal, 12.0), view.size - Vector2(horizontal * 2.0, 12.0 + bottom))
+	if screen_safe.has_area() and not is_zero_approx(canvas_to_screen.determinant()):
+		var projected: Rect2 = canvas_to_screen.affine_inverse() * screen_safe
+		var clipped := view.intersection(projected)
+		# Reject portrait/point-vs-pixel/stale coordinates that crop most of the game.
+		if clipped.size.x >= view.size.x * 0.65 and clipped.size.y >= view.size.y * 0.65:
+			return padded.intersection(clipped)
+	return padded
+
+func _on_viewport_resized() -> void:
+	_release_touch()
+	_layout_safe()
+
 func _layout_safe() -> void:
-	var viewport_size := get_viewport().get_visible_rect().size
-	var window_size := Vector2(get_window().size)
-	var offset_min := Vector2.ZERO
-	var offset_max := Vector2.ZERO
-
-	var screen_safe := safe_area_override if safe_area_override.size.x > 0 and safe_area_override.size.y > 0 else DisplayServer.get_display_safe_area()
-	var use_hw_safe := safe_area_override.size.x > 0 or OS.has_feature("mobile")
-	if use_hw_safe and screen_safe.size.x > 0 and screen_safe.size.y > 0 and window_size.x > 0 and window_size.y > 0:
-		var scale_factor := viewport_size / window_size
-		offset_min = Vector2(screen_safe.position) * scale_factor
-		offset_max = (window_size - Vector2(screen_safe.end)) * scale_factor
-
-	# Tự động nới thêm lề ngang trên màn hình siêu dài (19.5:9 / 20:9) để tránh góc bo tròn & camera đục lỗ.
-	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
-	var extra_wide_pad := clampf((aspect - 1.82) * 58.0, 0.0, 44.0)
-	var max_clamp_x := viewport_size.x * 0.16
-	var max_clamp_y := viewport_size.y * 0.14
-
-	safe.offset_left = clampf(maxf(20.0 + extra_wide_pad, offset_min.x), 16.0, max_clamp_x)
-	safe.offset_top = clampf(maxf(12.0, offset_min.y), 10.0, max_clamp_y)
-	safe.offset_right = -clampf(maxf(20.0 + extra_wide_pad, offset_max.x), 16.0, max_clamp_x)
-	safe.offset_bottom = -clampf(maxf(12.0, offset_max.y), 10.0, max_clamp_y)
+	if not is_instance_valid(safe):
+		return
+	var window := get_window()
+	var mobile := OS.has_feature("mobile") or safe_area_override.has_area()
+	# Landscape is requested by the exported app. If the host temporarily remains in
+	# portrait, keep a centered 16:9 frame instead of expanding gameplay vertically.
+	if mobile and window.size.x > 0 and window.size.y > 0:
+		var aspect_mode := Window.CONTENT_SCALE_ASPECT_KEEP if window.size.x < window.size.y else Window.CONTENT_SCALE_ASPECT_EXPAND
+		if window.content_scale_aspect != aspect_mode:
+			window.content_scale_aspect = aspect_mode
+			_layout_safe.call_deferred()
+			return
+	var view := get_viewport().get_visible_rect()
+	if not view.has_area():
+		return
+	var screen_safe := safe_area_override if safe_area_override.has_area() else DisplayServer.get_display_safe_area()
+	var rect := safe_rect_for(view, Rect2(screen_safe) if mobile else Rect2(), get_viewport().get_screen_transform(), mobile)
+	if rect == _last_safe_rect:
+		return
+	_last_safe_rect = rect
+	_release_touch()
+	safe.offset_left = rect.position.x - view.position.x
+	safe.offset_top = rect.position.y - view.position.y
+	safe.offset_right = rect.end.x - view.end.x
+	safe.offset_bottom = rect.end.y - view.end.y
 	_position_controls.call_deferred()
 
 func _position_controls() -> void:
-	if not is_instance_valid(safe) or _touch_buttons.size() != 5:
+	if not is_instance_valid(safe) or _touch_buttons.size() != 6:
 		return
 	var s := safe.size
 	if s.x <= 0.0 or s.y <= 0.0:
@@ -431,9 +458,10 @@ func _position_controls() -> void:
 	var bottom_y := maxf(0.0, s.y - 92.0)
 	_touch_buttons[0].position = Vector2(0.0, bottom_y)
 	_touch_buttons[1].position = Vector2(146.0, bottom_y)
-	_touch_buttons[2].position = Vector2(s.x - 288.0, bottom_y)
-	_touch_buttons[3].position = Vector2(s.x - 144.0, bottom_y)
-	_touch_buttons[4].position = Vector2(s.x - 216.0, bottom_y - 78.0)
+	_touch_buttons[2].position = Vector2(s.x - 332.0, bottom_y)
+	_touch_buttons[3].position = Vector2(s.x - 160.0, bottom_y)
+	_touch_buttons[4].position = Vector2(s.x - 332.0, bottom_y - 80.0)
+	_touch_buttons[5].position = Vector2(s.x - 160.0, bottom_y - 80.0)
 	if is_instance_valid(minimap_card):
 		minimap_card.offset_left = -176
 		minimap_card.offset_right = 0
@@ -505,6 +533,7 @@ func _vnd(amount: int) -> String:
 	return ("-" if neg else "") + out + " đ"
 
 func _start_screen() -> void:
+	touch_controls.set_enabled(false)
 	work_ui.hide()
 	menu.show()
 	_set_menu_dock_right(false, 470.0)
@@ -521,7 +550,7 @@ func _start_screen() -> void:
 		], 15, COL_TEXT)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
-		var tip := _make_label(menu_box, "Lái xe W/A/S/D + E hoặc nút cảm ứng đa chạm.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
+		var tip := _make_label(menu_box, "W/A/S/D lái, R lùi, E tương tác hoặc nút cảm ứng.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
 		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_button_in(menu_box, "TIẾP TỤC CA LÀM" if GameState.has_character() else "BẮT ĐẦU TẠO HỒ SƠ", func():
@@ -583,8 +612,7 @@ func _show_phase(phase: String) -> void:
 	_release_touch()
 	work_ui.visible = phase in ["morning", "work"]
 	menu.visible = phase in ["summary", "room"]
-	for button in _touch_buttons:
-		button.visible = phase == "work"
+	touch_controls.set_enabled(phase == "work")
 	_refresh()
 	if phase == "summary":
 		_summary()
@@ -592,9 +620,8 @@ func _show_phase(phase: String) -> void:
 		_room()
 
 func _release_touch() -> void:
-	for button in _touch_buttons:
-		if button.is_pressed():
-			Input.action_release(button.action)
+	if is_instance_valid(touch_controls):
+		touch_controls.release_all()
 
 func _summary() -> void:
 	_set_menu_dock_right(false, 520.0)
@@ -826,6 +853,10 @@ func show_message(message: String) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(day_clock_label):
 		return
+	_safe_poll += delta
+	if _safe_poll >= 0.5:
+		_safe_poll = 0.0
+		_layout_safe()
 	_last_refresh += delta
 	if _last_refresh > 0.12:
 		_last_refresh = 0.0
@@ -838,5 +869,7 @@ func _process(delta: float) -> void:
 			notification_panel.hide()
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_release_touch()
+	elif what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_layout_safe.call_deferred()

@@ -15,6 +15,7 @@ const VEHICLE := {
 	"brake": 13.0,
 	"drag": 3.0,
 	"turn_rate": 1.75, # rad/s
+	"low_speed_turn_scale": 0.48, # steer khi đang thoát góc tường / đề-pa
 	"lean_degrees": 19.0,
 	"cargo_slosh": 0.85,
 	"hard_brake_threshold": 8.5,

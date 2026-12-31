@@ -26,11 +26,18 @@ func _ready() -> void:
 	player.strong_impact.connect(orders.cargo_shock)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
 	hud.configure(player, orders)
+	hud.touch_controls.interact_requested.connect(_interact)
 	_update_target(orders.target_index())
 	_apply_profile()
 	_sync_environment(true)
 	_snap_camera()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
 
 func _build_rain_layers() -> void:
 	var drop_mat := StandardMaterial3D.new()
@@ -178,6 +185,11 @@ func _process(delta: float) -> void:
 		marker_label.position.y = 6.65 + sin(_pulse_time * 3.2) * 0.22
 
 	if GameState.running and GameState.phase == "work" and Input.is_action_just_pressed("interact"):
-		orders.interact_at(player.position)
-		if player.has_method("trigger_interact_anim"):
-			player.trigger_interact_anim()
+		_interact()
+
+func _interact() -> void:
+	if not GameState.running or GameState.phase != "work":
+		return
+	orders.interact_at(player.position)
+	if player.has_method("trigger_interact_anim"):
+		player.trigger_interact_anim()
