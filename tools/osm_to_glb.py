@@ -834,24 +834,25 @@ def _unique_json(pairs):
     return result
 
 
-def load_zone_profile(path: Path, zone: str) -> dict:
-    """Read only the offline bake contract; never enable or modify a runtime zone."""
-    if zone not in ZONE_IDS:
-        raise ValueError(f"unknown zone {zone!r}")
-    doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json)
-    if not isinstance(doc, dict) or type(doc.get("schema_version")) is not int or doc["schema_version"] != 1:
-        raise ValueError("zones manifest requires schema_version 1")
-    zones = doc.get("zones")
-    if not isinstance(zones, dict) or set(zones) != set(ZONE_IDS):
-        raise ValueError("zones manifest must define city, rural, mountain")
-    item = zones[zone]
+def _reject_json_constant(token):
+    raise ValueError(f"invalid manifest JSON constant: {token}")
+
+
+def _finite_json_float(token):
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite manifest JSON number: {token}")
+    return value
+
+
+def _validate_bake_profile(item, zone):
     if not isinstance(item, dict) or not isinstance(item.get("bake_profile"), dict):
         raise ValueError(f"{zone}: invalid bake_profile")
     profile = item["bake_profile"]
 
     def checked(value, name, lo, hi, integer=False):
-        # bool is not accepted as a numeric option.
-        if type(value) not in ((int,) if integer else (int, float)) or not math.isfinite(value) or not lo <= value <= hi:
+        # Check range before conversion; reject bool, huge ints and nonfinite values.
+        if type(value) not in ((int,) if integer else (int, float)) or not lo <= value <= hi:
             raise ValueError(f"{zone}: invalid {name}; expected {'integer ' if integer else ''}{lo}..{hi}")
         return value
 
@@ -865,6 +866,30 @@ def load_zone_profile(path: Path, zone: str) -> dict:
         "max_glb_bytes": checked(item.get("max_glb_bytes"), "max_glb_bytes", 1, 1500000, True),
         "out_dir": Path("tools/out") / zone,
     }
+
+
+def load_zone_profile(path: Path, zone: str) -> dict:
+    """Validate every offline bake profile; do not enable or modify a runtime zone."""
+    if zone not in ZONE_IDS:
+        raise ValueError(f"unknown zone {zone!r}")
+    doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json,
+                     parse_constant=_reject_json_constant, parse_float=_finite_json_float)
+    if not isinstance(doc, dict) or type(doc.get("schema_version")) is not int or doc["schema_version"] != 1:
+        raise ValueError("zones manifest requires schema_version 1")
+    zones = doc.get("zones")
+    if not isinstance(zones, dict) or set(zones) != set(ZONE_IDS):
+        raise ValueError("zones manifest must define city, rural, mountain")
+    profiles = {name: _validate_bake_profile(zones[name], name) for name in ZONE_IDS}
+    return profiles[zone]
+
+
+def _protect_manifest_from_output(path: Path, out_dir: Path):
+    """Never overwrite the caller's manifest through an output or temp-file alias."""
+    source = path.resolve()
+    for filename in ("map.glb", "map_meta.json", "map.glb.tmp", "map_meta.json.tmp"):
+        output = out_dir / filename
+        if output.resolve() == source or (output.exists() and output.samefile(source)):
+            raise ValueError(f"output would overwrite zones manifest: {path}")
 
 
 def parser(defaults=None):
@@ -897,9 +922,11 @@ def main(argv=None):
         if args.manifest is not None and args.zone is None:
             raise ValueError("--manifest requires --zone")
         if args.zone is not None:
-            profile = load_zone_profile(args.manifest or ZONE_MANIFEST, args.zone)
+            manifest_path = args.manifest or ZONE_MANIFEST
+            profile = load_zone_profile(manifest_path, args.zone)
             # Parse again with zone defaults so explicit flags still take precedence.
             args = parser(profile).parse_args(argv)
+            _protect_manifest_from_output(manifest_path, args.out_dir)
             # Profiles are hard upper limits for geometry, bytes, span and candidates.
             for key in ("max_triangles", "max_glb_bytes", "max_span", "max_points_per_kind"):
                 if getattr(args, key) > profile[key]:
