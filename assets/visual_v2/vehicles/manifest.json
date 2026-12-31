@@ -1,0 +1,1460 @@
+{
+  "pack_name": "Shipper Simulator — Visual V2 Vietnam Vehicles, Shipper & NPC Pack",
+  "version": "2.0.0",
+  "target_engine": "Godot 4.8 Mobile (iPhone 13 Pro Max & low-end Android)",
+  "units": "meters",
+  "coordinate_system": "Right-handed Y-up, forward -Z, ground contact pivot (0, 0, 0)",
+  "shared_textures": [
+    {
+      "path": "textures/vietnam_vehicles_atlas_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR BaseColor atlas (vehicle paints, metals, clothing, fictional Vietnamese plates & cargo graphics)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/vietnam_vehicles_atlas_orm.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR ORM (R=AO, G=Roughness, B=Metallic)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/vietnam_vehicles_atlas_normal.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR tangent-space Normal map",
+      "license": "CC0-1.0"
+    }
+  ],
+  "summary": {
+    "total_assets": 15,
+    "player_vehicles": 2,
+    "ai_vehicles": 4,
+    "npcs": 3,
+    "cargo_props": 2,
+    "lod1_proxies": 4,
+    "total_glb_bytes": 2248340
+  },
+  "assets": [
+    {
+      "id": "ai_delivery_truck_small_lod1",
+      "path": "lod/ai_delivery_truck_small_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 1.95,
+        "y": 2.342,
+        "z": 4.82
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 420,
+      "vertices": 744,
+      "nodes": [
+        {
+          "name": "WheelFL",
+          "local_pivot_godot": [
+            -0.84,
+            0.36,
+            -1.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFR",
+          "local_pivot_godot": [
+            0.84,
+            0.36,
+            -1.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRL",
+          "local_pivot_godot": [
+            -0.84,
+            0.36,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRR",
+          "local_pivot_godot": [
+            0.84,
+            0.36,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AIDeliveryTruckSmall",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 80620,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for ai_delivery_truck_small"
+    },
+    {
+      "id": "ai_sedan_vietnam_lod1",
+      "path": "lod/ai_sedan_vietnam_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 1.878,
+        "y": 1.415,
+        "z": 4.39
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 468,
+      "vertices": 840,
+      "nodes": [
+        {
+          "name": "WheelFL",
+          "local_pivot_godot": [
+            -0.82,
+            0.31,
+            -1.32
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFR",
+          "local_pivot_godot": [
+            0.82,
+            0.31,
+            -1.32
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRL",
+          "local_pivot_godot": [
+            -0.82,
+            0.31,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRR",
+          "local_pivot_godot": [
+            0.82,
+            0.31,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AISedanVietnam",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 84020,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for ai_sedan_vietnam"
+    },
+    {
+      "id": "player_delivery_scooter_lod1",
+      "path": "lod/player_delivery_scooter_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.692,
+        "y": 1.645,
+        "z": 1.825
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1268,
+      "vertices": 2492,
+      "nodes": [
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.14
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.69,
+            -0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.94,
+            -0.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            0.6
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "PlayerDeliveryScooter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 142488,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for player_delivery_scooter"
+    },
+    {
+      "id": "player_underbone_bike_lod1",
+      "path": "lod/player_underbone_bike_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.692,
+        "y": 1.663,
+        "z": 1.885
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1288,
+      "vertices": 2526,
+      "nodes": [
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.8,
+            0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.63,
+            -0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.92,
+            -0.52
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.62
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "PlayerUnderboneBike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 143760,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for player_underbone_bike"
+    },
+    {
+      "id": "npc_pedestrian_non_la",
+      "path": "npc/npc_pedestrian_non_la.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.568,
+        "y": 1.767,
+        "z": 0.489
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 884,
+      "vertices": 1786,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2068,
+            0.47,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2068,
+            0.47,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0893,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0893,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8272,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "NPCPedestrianNonLa",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 116748,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Vietnamese street auntie / market shopper pedestrian wearing conical Nón Lá hat, pastel áo chống nắng jacket & carrying orange market tote bag."
+    },
+    {
+      "id": "npc_pedestrian_office",
+      "path": "npc/npc_pedestrian_office.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.568,
+        "y": 1.76,
+        "z": 0.37
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 896,
+      "vertices": 1844,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.22,
+            0.5,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.22,
+            0.5,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.095,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.095,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.88,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "NPCPedestrianOffice",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 118656,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Vietnamese office worker pedestrian (light blue shirt, dark trousers, leather messenger bag) with separated TorsoRoot, ArmLeft/Right, LegLeft/Right pivots."
+    },
+    {
+      "id": "npc_pedestrian_student",
+      "path": "npc/npc_pedestrian_student.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.562,
+        "y": 1.742,
+        "z": 0.431
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 896,
+      "vertices": 1836,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2178,
+            0.495,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2178,
+            0.495,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.094,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.094,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8712,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "NPCPedestrianStudent",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 118432,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Vietnamese student / young casual pedestrian (terracotta t-shirt, denim jeans, white sneakers, charcoal backpack) with separated limb pivots."
+    },
+    {
+      "id": "player_delivery_scooter",
+      "path": "player/player_delivery_scooter.glb",
+      "category": "player_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.75,
+        "y": 1.653,
+        "z": 1.825
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 2964,
+      "vertices": 5956,
+      "nodes": [
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.14
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.69,
+            -0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.94,
+            -0.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            0.6
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "PlayerDeliveryScooter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [
+        "idle",
+        "ride",
+        "turn_left",
+        "turn_right"
+      ],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_normal_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "veh_atlas_1024",
+          "resolution": "1024x1024",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 347992,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Hero player delivery scooter (Pearl White / Emerald Green) with round spoked wheels, handlebars, mirrors, headlight, handlebar GPS phone mount, helmeted shipper rider, GIAO NHANH 24H thermal cargo box & 4 animations (idle, ride, turn_left, turn_right)."
+    },
+    {
+      "id": "player_underbone_bike",
+      "path": "player/player_underbone_bike.glb",
+      "category": "player_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.75,
+        "y": 1.673,
+        "z": 1.885
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 3048,
+      "vertices": 6118,
+      "nodes": [
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.8,
+            0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.63,
+            -0.16
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.92,
+            -0.52
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.62
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "PlayerUnderboneBike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [
+        "idle",
+        "ride",
+        "turn_left",
+        "turn_right"
+      ],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_normal_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "veh_atlas_1024",
+          "resolution": "1024x1024",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 353732,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Hero player Vietnamese underbone motorbike (xe máy số, Metallic Red / Navy) with round spoked wheels, flared leg wings, mirrors, GPS phone mount, helmeted shipper rider, SHIPPER VIỆT thermal cargo box & 4 animations."
+    },
+    {
+      "id": "cargo_box_thermal_green",
+      "path": "props/cargo_box_thermal_green.glb",
+      "category": "cargo_prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.49,
+        "y": 0.515,
+        "z": 0.47
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 136,
+      "vertices": 288,
+      "nodes": [
+        {
+          "name": "cargo_box_thermal_green",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_normal_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "veh_atlas_1024",
+          "resolution": "1024x1024",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 140284,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Standalone insulated thermal delivery cargo box (GIAO NHANH 24H, fictional branding) with lid, straps & reflective safety band."
+    },
+    {
+      "id": "cargo_box_thermal_orange",
+      "path": "props/cargo_box_thermal_orange.glb",
+      "category": "cargo_prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.49,
+        "y": 0.515,
+        "z": 0.47
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 136,
+      "vertices": 288,
+      "nodes": [
+        {
+          "name": "cargo_box_thermal_orange",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_normal_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "veh_atlas_1024",
+          "resolution": "1024x1024",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 140284,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Standalone insulated thermal delivery cargo box (SHIPPER VIỆT, fictional branding) with lid, straps & reflective safety band."
+    },
+    {
+      "id": "ai_delivery_truck_small",
+      "path": "traffic/ai_delivery_truck_small.glb",
+      "category": "ai_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.1,
+        "y": 2.351,
+        "z": 4.835
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 772,
+      "vertices": 1408,
+      "nodes": [
+        {
+          "name": "WheelFL",
+          "local_pivot_godot": [
+            -0.84,
+            0.36,
+            -1.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFR",
+          "local_pivot_godot": [
+            0.84,
+            0.36,
+            -1.5
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRL",
+          "local_pivot_godot": [
+            -0.84,
+            0.36,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRR",
+          "local_pivot_godot": [
+            0.84,
+            0.36,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AIDeliveryTruckSmall",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_normal_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "veh_atlas_1024",
+          "resolution": "1024x1024",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 181960,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "AI small urban 1.25-ton delivery box truck (VẬN TẢI PHỐ VIỆT) with cab-over cabin, corrugated aluminum box, rear locking rods & 4 separate wheel nodes."
+    },
+    {
+      "id": "ai_hatchback_kaykit_cc0",
+      "path": "traffic/ai_hatchback_kaykit_cc0.glb",
+      "category": "ai_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.037,
+        "y": 1.793,
+        "z": 3.92
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1194,
+      "vertices": 1507,
+      "nodes": [
+        {
+          "name": "car_hatchback",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "car_hatchback_wheel_front_left",
+          "local_pivot_godot": [
+            0.898,
+            0.3516,
+            1.156
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "car_hatchback_wheel_front_right",
+          "local_pivot_godot": [
+            -0.8981,
+            0.3516,
+            1.156
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "car_hatchback_wheel_rear_left",
+          "local_pivot_godot": [
+            0.898,
+            0.3516,
+            -1.2833
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "car_hatchback_wheel_rear_right",
+          "local_pivot_godot": [
+            -0.8981,
+            0.3516,
+            -1.2833
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AIHatchbackKayKitCC0",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "citybits_texture"
+      ],
+      "textures": [
+        {
+          "name": "citybits_texture",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 69500,
+      "source": "KayKit : City Builder Bits (1.0) by Kay Lousberg — https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 (car_hatchback.gltf)",
+      "license": "CC0-1.0",
+      "description": "AI compact urban hatchback adapted from KayKit City Builder Bits 1.0 (rescaled to 3.92 m meters, ground-center pivot, -Z forward, separate wheel pivots, 512 px mobile texture)."
+    },
+    {
+      "id": "ai_motorbike_commuter",
+      "path": "traffic/ai_motorbike_commuter.glb",
+      "category": "ai_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.63,
+        "y": 1.553,
+        "z": 1.72
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 776,
+      "vertices": 1539,
+      "nodes": [
+        {
+          "name": "RiderCommuter",
+          "local_pivot_godot": [
+            0.0,
+            0.76,
+            0.12
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            -0.64
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            0.58
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AIMotorbikeCommuter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 107276,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "AI traffic Vietnamese commuter motorbike (Navy) with helmeted civilian rider and separate WheelFront/WheelRear nodes."
+    },
+    {
+      "id": "ai_sedan_vietnam",
+      "path": "traffic/ai_sedan_vietnam.glb",
+      "category": "ai_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.96,
+        "y": 1.422,
+        "z": 4.39
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 748,
+      "vertices": 1368,
+      "nodes": [
+        {
+          "name": "WheelFL",
+          "local_pivot_godot": [
+            -0.82,
+            0.31,
+            -1.32
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelFR",
+          "local_pivot_godot": [
+            0.82,
+            0.31,
+            -1.32
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRL",
+          "local_pivot_godot": [
+            -0.82,
+            0.31,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "WheelRR",
+          "local_pivot_godot": [
+            0.82,
+            0.31,
+            1.28
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": true
+        },
+        {
+          "name": "AISedanVietnam",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "has_mesh": false
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VietnamVehicles_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "veh_atlas_512",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        },
+        {
+          "name": "vietnam_vehicles_atlas_orm",
+          "resolution": "512x512",
+          "mime_type": "image/jpeg"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 102588,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "AI traffic compact 4-door urban sedan (Metallic Grey) with tinted glass, mirrors, Saigon plate 51D-456.78 & 4 separate wheel nodes."
+    }
+  ]
+}
