@@ -235,6 +235,8 @@ func _notification(what: int) -> void:
 func _on_collision_impact(impact_speed: float, _collider: Object, is_ai_vehicle: bool) -> void:
 	var score := compute_impact_score(impact_speed, is_ai_vehicle)
 	var witnessed: bool = traffic != null and bool(traffic.visible) and TrafficScript.police_witness(player.global_position, GameState.traffic_warnings)
+	if is_instance_valid(graph_traffic):
+		witnessed=graph_traffic.police_witness_at(player.global_position)
 	GameState.handle_collision(score, is_ai_vehicle, witnessed)
 
 ## Cảnh báo cuối đường khi xe tiến sát rào biên.

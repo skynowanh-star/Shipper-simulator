@@ -45,6 +45,26 @@ func _run()->void:
 		var park:Vector3=Config.active_road_graph.point_xz(stop.position_xz)
 		safe_bays=safe_bays and traffic.signal_crossing(anchor,park).is_empty() and traffic.signal_crossing(park,anchor).is_empty()
 	print("All 12 curb bays away from signals: ",safe_bays)
-	var ok:bool=safe_bays and starts.size()>=4 and moving>=4 and overlaps==0 and traffic.approaches.size()>=3 and check_signals==traffic.approaches.size()
+	var police_safe:bool=traffic.officers.size()>=3
+	var models_live:=true
+	for a in traffic.approaches:
+		for k in 3:
+			var bulb:MeshInstance3D=a.bulbs[k]
+			models_live=models_live and str(bulb.name)==["LampRed","LampYellow","LampGreen"][k]
+	traffic._refresh_signals()
+	for a in traffic.approaches:
+		var state:Dictionary=traffic.signal_state_for(a)
+		for k in 3:
+			var lamp:MeshInstance3D=a.bulbs[k]
+			var expected:String=["red","yellow","green"][k] if state.color==["red","yellow","green"][k] else "off"
+			models_live=models_live and lamp.material_override==traffic._signal_mats[expected]
+	for o in traffic.officers:
+		o.node.show()
+	for o in traffic.officers:
+		police_safe=police_safe and traffic._safe_shoulder(o.pos,.45) and traffic.police_witness_at(o.pos)
+	for o in traffic.officers:o.node.hide()
+	for o in traffic.officers:police_safe=police_safe and not traffic.police_witness_at(o.pos)
+	print("Visible safe CSGT: ",traffic.officers.size()," clearance/visibility: ",police_safe," actual lamp state: ",models_live)
+	var ok:bool=police_safe and models_live and safe_bays and starts.size()>=4 and moving>=4 and overlaps==0 and traffic.approaches.size()>=3 and check_signals==traffic.approaches.size()
 	print("OSM traffic pilot ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)

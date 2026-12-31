@@ -19,6 +19,70 @@ var _pole_mesh: Mesh
 var _signal_mats: Dictionary = {}
 const VISUAL_ROOT := "res://assets/runtime_visuals/vehicles/traffic/"
 var _wide_adj: Dictionary = {}
+const ROAD_ROOT := "res://assets/runtime_visuals/road_details/"
+var officers: Array[Dictionary] = []
+var _officer_nodes: Dictionary = {}
+var _visual_scenes: Dictionary = {}
+
+func _visual_model(name: String) -> Node3D:
+	var path := ROAD_ROOT+name+".glb"
+	if not _visual_scenes.has(path):
+		if not ResourceLoader.exists(path):return null
+		_visual_scenes[path]=load(path)
+	var scene:PackedScene=_visual_scenes[path]
+	return scene.instantiate() as Node3D if scene!=null else null
+
+func _outside_footprint(p:Vector3)->bool:
+	for polygon in graph.footprints_near(p,1.0):
+		var poly:=PackedVector2Array()
+		for v in polygon:poly.append(Vector2(float(v[0]),float(v[1])))
+		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),poly):return false
+	return true
+
+func _safe_shoulder(p:Vector3,half:float)->bool:
+	for off in [Vector3.ZERO,Vector3(half,0,half),Vector3(-half,0,half),Vector3(half,0,-half),Vector3(-half,0,-half)]:
+		var q:Vector3=p+off
+		var road:Dictionary=graph.nearest_edge(q)
+		if road.is_empty() or float(road.distance)<float(road.edge.width_m)*.5+.16 or not _outside_footprint(q):return false
+	for stop in graph.stops:
+		if p.distance_to(graph.point_xz(stop.position_xz))<5.0 or p.distance_to(graph.point_xz(stop.anchor_xz))<5.0:return false
+	return true
+
+func _place_officer(plan:Dictionary)->void:
+	var id:int=int(plan.node)
+	if _officer_nodes.has(id):return
+	var line:Vector3=plan.line
+	var dir:Vector3=plan.direction
+	var right:Vector3=plan.right
+	for back in [4.0,6.0,8.0]:
+		for side in [1.0,-1.0]:
+			for margin in [1.25,2.25,3.25]:
+				var pos:Vector3=line-dir*float(back)+right*float(side)*(float(plan.half)+float(margin))
+				if not _safe_shoulder(pos,.45):continue
+				var variants:=["csgt_officer_male_directing","csgt_officer_female_directing","csgt_officer_male_clipboard","csgt_officer_female_standing"]
+				var npc:=_visual_model("csgt/"+variants[officers.size()%variants.size()])
+				if npc==null:return
+				add_child(npc)
+				npc.position=pos+Vector3.UP*.04
+				npc.rotation.y=atan2(right.x*float(side),right.z*float(side))
+				for mi in npc.find_children("*","MeshInstance3D",true,false):mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				officers.append({"node":npc,"junction":id,"pos":pos})
+				_officer_nodes[id]=true
+				return
+
+func police_witness_at(pos:Vector3)->bool:
+	if not is_visible_in_tree():return false
+	for o in officers:
+		var npc:Node3D=o.node
+		var p:Vector3=o.pos
+		if not is_instance_valid(npc) or not npc.is_visible_in_tree() or p.distance_to(pos)>22.0:continue
+		var clear:=true
+		for i in range(1,ceili(p.distance_to(pos)*2.0)):
+			if not _outside_footprint(p.lerp(pos,float(i)/maxf(1.0,ceilf(p.distance_to(pos)*2.0)))):
+				clear=false
+				break
+		if clear:return true
+	return false
 
 func configure(data: RefCounted, rider: CharacterBody3D) -> void:
 	graph=data
@@ -110,11 +174,29 @@ func _make_signal(plan: Dictionary) -> void:
 	marker.position=line+Vector3.UP*0.08
 	marker.rotation.y=atan2(-dir.x,-dir.z)
 	add_child(marker)
+	var stop_model:=_visual_model("traffic/road_marking_stop_line")
+	if stop_model!=null:
+		marker.hide()
+		add_child(stop_model)
+		stop_model.position=marker.position
+		stop_model.rotation=marker.rotation
+		stop_model.scale=Vector3(float(plan.half)*2.0/3.6,1,.48)
+	if float(plan.half)>=2.7:
+		var crossing:=_visual_model("traffic/road_marking_crosswalk")
+		if crossing!=null:
+			add_child(crossing)
+			crossing.position=line+dir*1.9+Vector3.UP*.085
+			crossing.rotation=marker.rotation
+			crossing.scale=Vector3(float(plan.half)*1.85/4.42,1,.7)
 	var pole:=Node3D.new()
 	pole.position=line+right*(float(plan.half)+.25)
 	pole.rotation.y=atan2(-dir.x,-dir.z)
 	add_child(pole)
-	if _pole_mesh != null:
+	var modern:=_visual_model("traffic/traffic_light_pole_vertical")
+	if modern!=null:
+		pole.add_child(modern)
+		modern.rotation.y=PI # exported face -Z, must face oncoming rider
+	if modern==null and _pole_mesh != null:
 		var post:=MeshInstance3D.new()
 		post.mesh=_pole_mesh
 		post.material_override=_mat
@@ -126,15 +208,24 @@ func _make_signal(plan: Dictionary) -> void:
 	bulb_mesh.rings=4
 	var bulbs:Array[MeshInstance3D]=[]
 	for k in 3:
-		var bulb:=MeshInstance3D.new()
-		bulb.mesh=bulb_mesh
-		bulb.position=Vector3(0,3.85-float(k)*.3,.23)
-		pole.add_child(bulb)
+		var bulb:MeshInstance3D=null
+		if modern!=null:bulb=modern.find_child(["LampRed","LampYellow","LampGreen"][k],true,false) as MeshInstance3D
+		if bulb==null:
+			bulb=MeshInstance3D.new()
+			bulb.mesh=bulb_mesh
+			bulb.position=Vector3(0,3.85-float(k)*.3,.23)
+			pole.add_child(bulb)
 		bulbs.append(bulb)
 	plan["bulbs"]=bulbs
 	var label:=Label3D.new()
 	label.name="GraphSignal_%d_%d" %[int(plan.node),approaches.size()]
 	label.position=line+right*(float(plan.half)+0.25)+Vector3.UP*4.28
+	if modern!=null:
+		var countdown:=modern.find_child("Countdown",true,false) as MeshInstance3D
+		if countdown!=null:
+			# Replace the preview's baked static digits with the simulated timer.
+			label.position=to_local(countdown.global_position)+(-dir)*.025
+			countdown.hide()
 	label.font_size=26
 	label.pixel_size=0.007
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -143,6 +234,7 @@ func _make_signal(plan: Dictionary) -> void:
 	add_child(label)
 	plan["label"]=label
 	approaches.append(plan)
+	_place_officer(plan)
 
 func signal_state_for(a: Dictionary) -> Dictionary:
 	return LegacyTraffic.signal_state(int(a.axis),time+float(posmod(int(a.node),7))*2.3)
@@ -186,8 +278,7 @@ func _check_player(prev:Vector3,cur:Vector3,speed:float)->void:
 		_latched_node=int(hit.node)
 		_last_violation=time
 		violations+=1
-		# Pilot has no invisible police witness. Existing warning logic still applies.
-		GameState.traffic_violation(false)
+		GameState.traffic_violation(police_witness_at(cur))
 
 func _walk_cycle(a:int,b:int)->PackedInt32Array:
 	var first:PackedInt32Array=graph.shortest(a,b)
@@ -343,6 +434,9 @@ func _physics_process(dt:float)->void:
 		return
 	time+=dt
 	_refresh_signals()
+	for o in officers:
+		var npc:Node3D=o.node
+		npc.visible=player==null or npc.position.distance_to(player.position)<90.0
 	for veh in vehicles:
 		var body:Node3D=veh.body
 		var path:PackedVector3Array=veh.path

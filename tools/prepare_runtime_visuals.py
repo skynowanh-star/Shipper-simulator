@@ -13,6 +13,7 @@ TARGET = ROOT / "assets/runtime_visuals"
 SELECT = {
     "street": ("buildings", "props", "lod"),
     "vehicles": ("player", "traffic", "npc", "props", "lod"),
+    "road_details": ("traffic", "csgt", "street_details", "lod"),
     "variety": ("buildings", "player", "npc", "traffic", "props", "lod"),
 }
 def align(b):

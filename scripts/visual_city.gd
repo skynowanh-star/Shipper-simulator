@@ -17,6 +17,7 @@ const VARIETY_PEOPLE := [
 	"npc_nam_thanh_nien_the_thao","npc_nu_sinh_vien","npc_nu_van_phong","npc_ong_chu_huu_tri",
 ]
 const PROPS := ["prop_power_pole_saigon","prop_street_tree_saigon","prop_banh_mi_cart","prop_signboard_vertical","prop_kaykit_delivery_crates_cc0","prop_kaykit_bench_cc0","prop_kaykit_dumpster_cc0"]
+const ROAD_PROPS := ["utility_pole_wires_vn","street_lamp_modern_vn","prop_trash_bin_vn","prop_street_vendor_cart","prop_eatery_table_stools","prop_parked_motorbike_curved","prop_urban_tree_bush","prop_terracotta_planter","prop_street_fence_railing","drain_manhole_grate"]
 const PEOPLE := ["npc_pedestrian_office","npc_pedestrian_student","npc_pedestrian_non_la"]
 const TILE_SIZE := 110.0
 const DETAIL_DISTANCE := 140.0
@@ -40,6 +41,7 @@ func setup(g: RefCounted) -> void:
 	graph = g
 	_make_frontage()
 	_make_street_props()
+	_make_lane_markings()
 	_finish_batches()
 	_make_pedestrians()
 	for i in 3:
@@ -233,6 +235,9 @@ func _make_street_props() -> void:
 		var p: Vector3 = graph.point_xz(site.position_xz)
 		var d: Vector3 = graph.point_xz(site.approach_xz)
 		var path := ROOT+"street/props/"+str(PROPS[posmod(i*5,PROPS.size())])+".glb"
+		if i%4!=0:
+			var road_path:=ROOT+"road_details/street_details/"+str(ROAD_PROPS[posmod(i*7,ROAD_PROPS.size())])+".glb"
+			if ResourceLoader.exists(road_path):path=road_path
 		var data := _mesh_data(path)
 		if data.is_empty():continue
 		var box: AABB = data.aabb
@@ -244,9 +249,26 @@ func _make_street_props() -> void:
 		var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3.ONE*sc)
 		var pivot := p - basis*Vector3(box.get_center().x,box.position.y,box.get_center().z)
 		_queue(path,Transform3D(basis,pivot))
-		if PROPS[posmod(i*5,PROPS.size())]=="prop_power_pole_saigon":
+		if "power_pole" in path or "street_lamp" in path or "utility_pole" in path:
 			_lamp_positions.append(p+Vector3.UP*(box.size.y*sc*.85))
 		placed_props+=1
+
+
+func _make_lane_markings()->void:
+	var path:=ROOT+"road_details/traffic/road_marking_lane_strip.glb"
+	if not ResourceLoader.exists(path):return
+	# Broken center stripes on wide two-way road segments only; keep junctions clear.
+	for e in graph.edges:
+		if float(e.width_m)<6.5 or not bool(e.allow_ab) or not bool(e.allow_ba):continue
+		var a:Vector3=graph.positions[int(e.a)]
+		var b:Vector3=graph.positions[int(e.b)]
+		var length:=a.distance_to(b)
+		if length<20.0:continue
+		var d:Vector3=(b-a).normalized()
+		var basis:=Basis(Vector3.UP,atan2(-d.x,-d.z))
+		for k in range(8, floori(length)-8,8):
+			var pos:=a+d*float(k)
+			_queue(path,Transform3D(basis,pos+Vector3.UP*.075))
 
 func _outside_buildings(p: Vector3) -> bool:
 	for polygon in graph.footprints:
