@@ -1,0 +1,3357 @@
+{
+  "pack_name": "Shipper Simulator — Visual V2 Vietnam Variety Pack (12 Facades, 8 Rounded NPCs, 2 Curved Hero Bikes)",
+  "version": "2.1.0",
+  "target_engine": "Godot 4.8 Mobile (iPhone 13 Pro Max & low-end Android)",
+  "units": "meters",
+  "coordinate_system": "Right-handed Y-up, forward -Z, ground contact pivot (0, 0, 0)",
+  "shared_textures": [
+    {
+      "path": "textures/variety_buildings_atlas_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR BaseColor atlas for 12 Vietnam facades",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/variety_buildings_atlas_orm.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR ORM (R=AO, G=Roughness, B=Metallic) for buildings",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/variety_buildings_atlas_normal.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR tangent-space Normal map for buildings",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/variety_characters_bikes_atlas_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR BaseColor atlas for 8 NPCs & 2 hero motorbikes",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/variety_characters_bikes_atlas_orm.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR ORM for NPCs & hero motorbikes",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/variety_characters_bikes_atlas_normal.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR tangent-space Normal map for NPCs & hero motorbikes",
+      "license": "CC0-1.0"
+    }
+  ],
+  "previews": [
+    "preview/variety_street_scene_preview.jpg",
+    "preview/variety_facades_lineup.jpg",
+    "preview/variety_npc_lineup.jpg",
+    "preview/variety_hero_bikes_preview.jpg"
+  ],
+  "summary": {
+    "total_glb_files": 44,
+    "buildings_lod0": 12,
+    "npcs_lod0": 8,
+    "hero_bikes_lod0": 2,
+    "lod1_proxies": 22,
+    "total_glb_bytes": 8445920,
+    "total_pack_bytes": 9716361,
+    "total_pack_mib": 9.27
+  },
+  "assets": [
+    {
+      "id": "facade_cho_truyen_thong_1f",
+      "path": "buildings/facade_cho_truyen_thong_1f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 9.1,
+        "y": 6.6,
+        "z": 10.627
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1256,
+      "vertices": 2344,
+      "nodes": [
+        {
+          "name": "facade_cho_truyen_thong_1f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 301316,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_cong_hem_nha_lien_ke_2f",
+      "path": "buildings/facade_cong_hem_nha_lien_ke_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 6.235,
+        "y": 7.2,
+        "z": 9.038
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1544,
+      "vertices": 2954,
+      "nodes": [
+        {
+          "name": "facade_cong_hem_nha_lien_ke_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 322560,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_cua_hang_xe_may_2f",
+      "path": "buildings/facade_cua_hang_xe_may_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 7.02,
+        "y": 8.16,
+        "z": 10.028
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 546,
+      "vertices": 988,
+      "nodes": [
+        {
+          "name": "facade_cua_hang_xe_may_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 253660,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_hem_quan_an_nho_2f",
+      "path": "buildings/facade_hem_quan_an_nho_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.92,
+        "y": 8.45,
+        "z": 9.647
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1286,
+      "vertices": 2454,
+      "nodes": [
+        {
+          "name": "facade_hem_quan_an_nho_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 305016,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_kho_hang_logistics_1f",
+      "path": "buildings/facade_kho_hang_logistics_1f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 8.8,
+        "y": 6.7,
+        "z": 11.357
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 654,
+      "vertices": 1192,
+      "nodes": [
+        {
+          "name": "facade_kho_hang_logistics_1f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 260844,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_ngan_hang_3f",
+      "path": "buildings/facade_ngan_hang_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 6.64,
+        "y": 11.95,
+        "z": 9.53
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 976,
+      "vertices": 1792,
+      "nodes": [
+        {
+          "name": "facade_ngan_hang_3f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 281960,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_cu_phap_2f",
+      "path": "buildings/facade_nha_cu_phap_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.36,
+        "y": 9.45,
+        "z": 9.195
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1632,
+      "vertices": 3170,
+      "nodes": [
+        {
+          "name": "facade_nha_cu_phap_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 330000,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_moi_hien_dai_4f",
+      "path": "buildings/facade_nha_moi_hien_dai_4f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.36,
+        "y": 14.03,
+        "z": 9.6
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 2184,
+      "vertices": 4726,
+      "nodes": [
+        {
+          "name": "facade_nha_moi_hien_dai_4f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 383116,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_ong_ban_cong_3f",
+      "path": "buildings/facade_nha_ong_ban_cong_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.15,
+        "y": 12.07,
+        "z": 9.588
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1712,
+      "vertices": 3140,
+      "nodes": [
+        {
+          "name": "facade_nha_ong_ban_cong_3f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 329532,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_ong_gac_lung_2f",
+      "path": "buildings/facade_nha_ong_gac_lung_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.48,
+        "y": 8.45,
+        "z": 9.463
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 862,
+      "vertices": 1790,
+      "nodes": [
+        {
+          "name": "facade_nha_ong_gac_lung_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 281224,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_pho_tiem_banh_3f",
+      "path": "buildings/facade_nha_pho_tiem_banh_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.24,
+        "y": 11.9,
+        "z": 9.827
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 2074,
+      "vertices": 3888,
+      "nodes": [
+        {
+          "name": "facade_nha_pho_tiem_banh_3f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 355640,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_tap_hoa_goc_2f",
+      "path": "buildings/facade_tap_hoa_goc_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.05,
+        "y": 8.12,
+        "z": 9.847
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1306,
+      "vertices": 2606,
+      "nodes": [
+        {
+          "name": "facade_tap_hoa_goc_2f",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_buildings_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_buildings_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 309980,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_ba_ngoai_cho",
+      "path": "npc/npc_ba_ngoai_cho.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.463,
+        "y": 1.576,
+        "z": 0.315
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1864,
+      "vertices": 3417,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1416,
+            1.2467,
+            -0.0329
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1416,
+            1.2467,
+            -0.0329
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0914,
+            0.7902,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0914,
+            0.7902,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "NPCBaNgoaiCho",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.7902,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 166348,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_chu_tho_xay_kho",
+      "path": "npc/npc_chu_tho_xay_kho.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.568,
+        "y": 1.787,
+        "z": 0.306
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1870,
+      "vertices": 3431,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2226,
+            1.4167,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2226,
+            1.4167,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1042,
+            0.8979,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1042,
+            0.8979,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "NPCChuThoXayKho",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8979,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 166828,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_co_ban_hang_rong",
+      "path": "npc/npc_co_ban_hang_rong.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.509,
+        "y": 1.719,
+        "z": 0.478
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1832,
+      "vertices": 3352,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1648,
+            1.2952,
+            -0.0156
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1648,
+            1.2952,
+            -0.0156
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0958,
+            0.821,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0958,
+            0.821,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "NPCCoBanHangRong",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.821,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 164084,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nam_cong_so",
+      "path": "npc/npc_nam_cong_so.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.548,
+        "y": 1.779,
+        "z": 0.363
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1688,
+      "vertices": 3062,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1945,
+            1.4086,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1945,
+            1.4086,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1023,
+            0.8928,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1023,
+            0.8928,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "NPCNamCongSo",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8928,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 153928,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nam_thanh_nien_the_thao",
+      "path": "npc/npc_nam_thanh_nien_the_thao.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.537,
+        "y": 1.836,
+        "z": 0.256
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1828,
+      "vertices": 3346,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2068,
+            1.441,
+            -0.0085
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2068,
+            1.441,
+            -0.0085
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1043,
+            0.9133,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1043,
+            0.9133,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "NPCNamThanhNienTheThao",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.9133,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 162884,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nu_sinh_vien",
+      "path": "npc/npc_nu_sinh_vien.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.383,
+        "y": 1.627,
+        "z": 0.322
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 2024,
+      "vertices": 3744,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1375,
+            1.2871,
+            -0.0076
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1375,
+            1.2871,
+            -0.0076
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0932,
+            0.8158,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0932,
+            0.8158,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "NPCNuSinhVien",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8158,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 177780,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nu_van_phong",
+      "path": "npc/npc_nu_van_phong.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.439,
+        "y": 1.675,
+        "z": 0.289
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 2016,
+      "vertices": 3731,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1463,
+            1.3195,
+            -0.0078
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1463,
+            1.3195,
+            -0.0078
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0963,
+            0.8363,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0963,
+            0.8363,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "NPCNuVanPhong",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8363,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 177320,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_ong_chu_huu_tri",
+      "path": "npc/npc_ong_chu_huu_tri.glb",
+      "category": "npc",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.441,
+        "y": 1.697,
+        "z": 0.244
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1684,
+      "vertices": 3050,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1636,
+            1.3438,
+            -0.0255
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1636,
+            1.3438,
+            -0.0255
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0973,
+            0.8517,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0973,
+            0.8517,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "NPCOngChuHuuTri",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8517,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 153532,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "player_scooter_hero_v2",
+      "path": "player/player_scooter_hero_v2.glb",
+      "category": "player_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.778,
+        "y": 1.652,
+        "z": 1.882
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": -0.005,
+      "forward_axis": "-Z",
+      "triangles": 5256,
+      "vertices": 10556,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "PlayerDeliveryScooter"
+        },
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "PlayerDeliveryScooter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.14
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.94,
+            -0.5
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.69,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            0.6
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "animations": [
+        "idle",
+        "ride",
+        "turn_left",
+        "turn_right"
+      ],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 492112,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "player_underbone_hero_v2",
+      "path": "player/player_underbone_hero_v2.glb",
+      "category": "player_vehicle",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.778,
+        "y": 1.671,
+        "z": 1.972
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": -0.004,
+      "forward_axis": "-Z",
+      "triangles": 5392,
+      "vertices": 10838,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "PlayerUnderboneBike"
+        },
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "PlayerUnderboneBike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.8,
+            0.16
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.92,
+            -0.52
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.63,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.62
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "animations": [
+        "idle",
+        "ride",
+        "turn_left",
+        "turn_right"
+      ],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_normal_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "variety_characters_bikes_atlas_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 502020,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_cho_truyen_thong_1f_lod1",
+      "path": "lod/facade_cho_truyen_thong_1f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 9.1,
+        "y": 6.509,
+        "z": 9.25
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 136,
+      "vertices": 268,
+      "nodes": [
+        {
+          "name": "facade_cho_truyen_thong_1f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 72508,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_cong_hem_nha_lien_ke_2f_lod1",
+      "path": "lod/facade_cong_hem_nha_lien_ke_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 6.0,
+        "y": 7.2,
+        "z": 8.15
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 108,
+      "vertices": 216,
+      "nodes": [
+        {
+          "name": "facade_cong_hem_nha_lien_ke_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 70636,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_cua_hang_xe_may_2f_lod1",
+      "path": "lod/facade_cua_hang_xe_may_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 6.8,
+        "y": 7.8,
+        "z": 8.95
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 96,
+      "vertices": 192,
+      "nodes": [
+        {
+          "name": "facade_cua_hang_xe_may_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 69836,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_hem_quan_an_nho_2f_lod1",
+      "path": "lod/facade_hem_quan_an_nho_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.92,
+        "y": 8.45,
+        "z": 8.5
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 104,
+      "vertices": 210,
+      "nodes": [
+        {
+          "name": "facade_hem_quan_an_nho_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 70460,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_kho_hang_logistics_1f_lod1",
+      "path": "lod/facade_kho_hang_logistics_1f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 8.8,
+        "y": 6.624,
+        "z": 10.1
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 148,
+      "vertices": 292,
+      "nodes": [
+        {
+          "name": "facade_kho_hang_logistics_1f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 73356,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_ngan_hang_3f_lod1",
+      "path": "lod/facade_ngan_hang_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 6.4,
+        "y": 11.2,
+        "z": 8.95
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 96,
+      "vertices": 192,
+      "nodes": [
+        {
+          "name": "facade_ngan_hang_3f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 69824,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_cu_phap_2f_lod1",
+      "path": "lod/facade_nha_cu_phap_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.36,
+        "y": 9.45,
+        "z": 8.85
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 116,
+      "vertices": 234,
+      "nodes": [
+        {
+          "name": "facade_nha_cu_phap_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 71292,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_moi_hien_dai_4f_lod1",
+      "path": "lod/facade_nha_moi_hien_dai_4f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.2,
+        "y": 13.4,
+        "z": 8.785
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 36,
+      "vertices": 72,
+      "nodes": [
+        {
+          "name": "facade_nha_moi_hien_dai_4f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 65632,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_ong_ban_cong_3f_lod1",
+      "path": "lod/facade_nha_ong_ban_cong_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.0,
+        "y": 10.4,
+        "z": 9.125
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 36,
+      "vertices": 72,
+      "nodes": [
+        {
+          "name": "facade_nha_ong_ban_cong_3f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 65600,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_ong_gac_lung_2f_lod1",
+      "path": "lod/facade_nha_ong_gac_lung_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.48,
+        "y": 8.45,
+        "z": 8.55
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 32,
+      "vertices": 66,
+      "nodes": [
+        {
+          "name": "facade_nha_ong_gac_lung_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 65400,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_nha_pho_tiem_banh_3f_lod1",
+      "path": "lod/facade_nha_pho_tiem_banh_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.0,
+        "y": 10.6,
+        "z": 8.55
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 96,
+      "vertices": 192,
+      "nodes": [
+        {
+          "name": "facade_nha_pho_tiem_banh_3f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 69812,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "facade_tap_hoa_goc_2f_lod1",
+      "path": "lod/facade_tap_hoa_goc_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.8,
+        "y": 7.4,
+        "z": 8.35
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 96,
+      "vertices": 192,
+      "nodes": [
+        {
+          "name": "facade_tap_hoa_goc_2f_lod1",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyBuildings_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_buildings_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 69816,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_ba_ngoai_cho_lod1",
+      "path": "lod/npc_ba_ngoai_cho_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.384,
+        "y": 1.576,
+        "z": 0.246
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1130,
+      "vertices": 2193,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1416,
+            1.2467,
+            -0.0329
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1416,
+            1.2467,
+            -0.0329
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0914,
+            0.7902,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0914,
+            0.7902,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        },
+        {
+          "name": "NPCBaNgoaiCho",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.7902,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCBaNgoaiCho"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 116608,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_chu_tho_xay_kho_lod1",
+      "path": "lod/npc_chu_tho_xay_kho_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.561,
+        "y": 1.787,
+        "z": 0.306
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1202,
+      "vertices": 2341,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2226,
+            1.4167,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2226,
+            1.4167,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1042,
+            0.8979,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1042,
+            0.8979,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        },
+        {
+          "name": "NPCChuThoXayKho",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8979,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCChuThoXayKho"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 121772,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_co_ban_hang_rong_lod1",
+      "path": "lod/npc_co_ban_hang_rong_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.486,
+        "y": 1.719,
+        "z": 0.486
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1068,
+      "vertices": 2068,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1648,
+            1.2952,
+            -0.0156
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1648,
+            1.2952,
+            -0.0156
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0958,
+            0.821,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0958,
+            0.821,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        },
+        {
+          "name": "NPCCoBanHangRong",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.821,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCCoBanHangRong"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 112244,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nam_cong_so_lod1",
+      "path": "lod/npc_nam_cong_so_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.504,
+        "y": 1.779,
+        "z": 0.251
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 972,
+      "vertices": 1874,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1945,
+            1.4086,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1945,
+            1.4086,
+            -0.0083
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1023,
+            0.8928,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1023,
+            0.8928,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        },
+        {
+          "name": "NPCNamCongSo",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8928,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamCongSo"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 105452,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nam_thanh_nien_the_thao_lod1",
+      "path": "lod/npc_nam_thanh_nien_the_thao_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.531,
+        "y": 1.836,
+        "z": 0.256
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1052,
+      "vertices": 2036,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2068,
+            1.441,
+            -0.0085
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2068,
+            1.441,
+            -0.0085
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.1043,
+            0.9133,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.1043,
+            0.9133,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        },
+        {
+          "name": "NPCNamThanhNienTheThao",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.9133,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNamThanhNienTheThao"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 111132,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nu_sinh_vien_lod1",
+      "path": "lod/npc_nu_sinh_vien_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.379,
+        "y": 1.627,
+        "z": 0.273
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1192,
+      "vertices": 2324,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1375,
+            1.2871,
+            -0.0076
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1375,
+            1.2871,
+            -0.0076
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0932,
+            0.8158,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0932,
+            0.8158,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        },
+        {
+          "name": "NPCNuSinhVien",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8158,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuSinhVien"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 120392,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_nu_van_phong_lod1",
+      "path": "lod/npc_nu_van_phong_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.399,
+        "y": 1.675,
+        "z": 0.239
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1282,
+      "vertices": 2507,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1463,
+            1.3195,
+            -0.0078
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1463,
+            1.3195,
+            -0.0078
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0963,
+            0.8363,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0963,
+            0.8363,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        },
+        {
+          "name": "NPCNuVanPhong",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8363,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCNuVanPhong"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 127580,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "npc_ong_chu_huu_tri_lod1",
+      "path": "lod/npc_ong_chu_huu_tri_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.436,
+        "y": 1.697,
+        "z": 0.244
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1012,
+      "vertices": 1958,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1636,
+            1.3438,
+            -0.0255
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1636,
+            1.3438,
+            -0.0255
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0973,
+            0.8517,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0973,
+            0.8517,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        },
+        {
+          "name": "NPCOngChuHuuTri",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8517,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "NPCOngChuHuuTri"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 108384,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "player_scooter_hero_v2_lod1",
+      "path": "lod/player_scooter_hero_v2_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.778,
+        "y": 1.64,
+        "z": 1.882
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0075,
+      "forward_axis": "-Z",
+      "triangles": 4048,
+      "vertices": 8140,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "PlayerDeliveryScooter"
+        },
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "PlayerDeliveryScooter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.14
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.94,
+            -0.5
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.69,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.25,
+            0.6
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 325272,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "player_underbone_hero_v2_lod1",
+      "path": "lod/player_underbone_hero_v2_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.778,
+        "y": 1.657,
+        "z": 1.972
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0104,
+      "forward_axis": "-Z",
+      "triangles": 4128,
+      "vertices": 8310,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "PlayerUnderboneBike"
+        },
+        {
+          "name": "CargoBox",
+          "local_pivot_godot": [
+            0.0,
+            0.78,
+            0.68
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "PlayerUnderboneBike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "RiderShipper",
+          "local_pivot_godot": [
+            0.0,
+            0.8,
+            0.16
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.92,
+            -0.52
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.63,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.62
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "animations": [],
+      "materials": [
+        "Mat_VarietyCharBikes_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "variety_characters_bikes_atlas_albedo_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 331228,
+      "source": "Original procedural semi-realistic stylized model for Shipper Simulator (Visual V2 Variety)",
+      "license": "CC0-1.0"
+    }
+  ]
+}
