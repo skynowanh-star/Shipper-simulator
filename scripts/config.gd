@@ -194,3 +194,65 @@ static func time_of_day_profile(minute: float) -> Dictionary:
 	# 15:30–18:00+ cao điểm chiều / tối
 	return {"period": "evening_rush", "traffic_density": 1.0, "walker_density": 0.95, "seated_density": 1.0, "lights_on": lights}
 
+## Phase 4B: nhóm quan hệ NPC & chuỗi sự kiện đặc biệt theo ngày.
+const NPC_FACTIONS := {
+	"restaurant": {"label": "Chủ quán", "default": 50},
+	"customer": {"label": "Khách hàng", "default": 50},
+	"police": {"label": "CSGT", "default": 50},
+	"mechanic": {"label": "Thợ sửa xe", "default": 50},
+}
+
+const DAILY_STORIES := [
+	{
+		"id": "day1_first_shift",
+		"title": "Ngày đầu ra phố",
+		"summary": "Giao trọn vẹn ít nhất 1 đơn để tạo uy tín với quán và khách.",
+		"target_orders": 1,
+		"clean_traffic": false,
+		"reward_vnd": 15000,
+		"reward_npc": "restaurant",
+		"reward_rep": 4,
+	},
+	{
+		"id": "day2_lunch_rush",
+		"title": "Cao điểm cơm trưa",
+		"summary": "Quán xá đông khách — hoàn thành 2 đơn trong ca để nhận thưởng quán.",
+		"target_orders": 2,
+		"clean_traffic": false,
+		"reward_vnd": 25000,
+		"reward_npc": "restaurant",
+		"reward_rep": 5,
+	},
+	{
+		"id": "day3_saigon_rain",
+		"title": "Cơn mưa Sài Gòn",
+		"summary": "Chiều dễ đổ mưa — giao 2 đơn an toàn để ghi điểm với khách quen.",
+		"target_orders": 2,
+		"clean_traffic": false,
+		"reward_vnd": 30000,
+		"reward_npc": "customer",
+		"reward_rep": 5,
+	},
+	{
+		"id": "day4_traffic_patrol",
+		"title": "Cao điểm tuần tra CSGT",
+		"summary": "Hoàn thành ít nhất 1 đơn và giữ trọn ca không vi phạm đèn đỏ.",
+		"target_orders": 1,
+		"clean_traffic": true,
+		"reward_vnd": 35000,
+		"reward_npc": "police",
+		"reward_rep": 6,
+	},
+	{
+		"id": "day5_regular_customer",
+		"title": "Khách ruột khu chung cư",
+		"summary": "Chạy 3 đơn trong ngày để mở thưởng khách ruột và tăng uy tín.",
+		"target_orders": 3,
+		"clean_traffic": false,
+		"reward_vnd": 45000,
+		"reward_npc": "customer",
+		"reward_rep": 6,
+	},
+]
+
+

@@ -404,3 +404,25 @@ func dialogue_line(event_id: String, index: int = -1) -> String:
 	if index < 0:
 		_dialogue_cursor += 1
 	return str(lines[idx])
+
+func dialogue_speaker(context: String) -> String:
+	match context:
+		"restaurant": return "Chủ quán"
+		"customer": return "Khách nhận"
+		"road_user": return "Người đi đường"
+		"police": return "CSGT"
+		"mechanic": return "Thợ sửa xe"
+		"environment": return "Tin đường phố"
+	return "NPC"
+
+func dialogue_event_count() -> int:
+	return events_by_id.size()
+
+func dialogue_line_count() -> int:
+	var total := 0
+	for ev: Dictionary in events_by_id.values():
+		var lines: Variant = ev.get("lines", [])
+		if lines is Array:
+			total += (lines as Array).size()
+	return total
+

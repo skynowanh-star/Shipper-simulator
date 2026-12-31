@@ -318,6 +318,9 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/mobile_contro
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase2.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase3a.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase3c.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase4a.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase4b.tscn
+python3 -m unittest discover -s tools/tests -v
 godot --path .
 ```
 
@@ -524,6 +527,39 @@ Tất cả khối hộp nguyên thủy ở phố, phương tiện, cột đèn, 
 - **Va chạm & CSGT (`Main._on_collision_impact` → `GameState.handle_collision`, `GameState.traffic_violation`)**: phân biệt va chạm xe AI (`AnimatableBody3D` tên `*_AI_*`) vs vật cản, tính `impact_score` (`0..100`) vào 3 mức nhẹ/vừa/nặng; ghi nhận hư hàng đúng 1 lần (không cộng trùng `strong_impact`), trừ điểm GPLX (`license_points` `0..12`, tách riêng khỏi `stars`), mở review tái phạm từ biên bản thứ 2 mà **không tự tạm giữ**, thông báo ngắn gọn qua toast `Message`.
 - **Save v1 tương thích ngược**: giữ `SAVE_VERSION = 1`; save cũ thiếu `part_conditions` / `license_points` tự migrate về `bike_condition` hiện có và `12` điểm GPLX.
 - **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33**, `phase3c` **20/20**, `phase4a` **35/35** (`0` failure), cộng **25/25** Python unittest (`tools/tests`) PASS.
+
+## Phase 4B – Nhập vai, Tương tác NPC & Cốt truyện theo Ngày
+
+### 1. Luồng chọn nghề tạo hồ sơ & Khóa đổi nghề giữa ca (`GameState`, `HUD`)
+- **Chọn nghề ngay khi tạo hồ sơ**: `HUD._character_screen()` hiển thị `InitialJobChoice` (4 nhánh nghề) kèm mô tả lương/chu kỳ (`InitialJobSummary`) và truyền trực tiếp `initial_job` vào `GameState.create_character(name, shirt, plate, origin, initial_job)` trước khi vào ca.
+- **Khóa đổi nghề giữa ca (`GameState.can_switch_job`)**:
+  - Đang có đơn dở (`pickup` / `delivery`) → luôn khóa cứng (giữ nguyên contract tránh lệch tiền/cọc).
+  - Đang trong ca làm (`phase == "work"`) → khóa nút `JobButton` (`🔒 NGHỀ`), khóa `HUD.open_job_popup()` và `GameState.set_job(...)` kể cả khi chưa nhận đơn.
+  - Chỉ mở lại quyền đổi nghề ở **đầu ngày mới (`morning`, 06:30–07:00)** hoặc tại **Phòng trọ (`room`, 18:00)** khi đủ sao `min_stars`.
+
+### 2. Hộp thoại NPC ngữ cảnh từ `data/npc_dialogues.json` (`39` sự kiện / `68` lời thoại)
+- `GameState.emit_npc_dialogue(event_id, speaker_override, rep_delta)` phát signal `npc_dialogue(payload)` đọc trực tiếp từ `RpgData` (không sinh lời thoại cứng ngoài JSON), nối vào hộp thoại ngắn gọn `HUD/SafeArea/DialogueBox`:
+  - **Chủ quán (`restaurant`)**: `restaurant_ready`, `restaurant_rush`, `restaurant_busy`, `restaurant_liquid` khi nhận món tại quán (`OrderManager.interact_at`).
+  - **Khách nhận (`customer`)**: `customer_on_time`, `customer_tip`, `customer_damaged` (khi `integrity < 70%` hoặc chất lượng thấp), `customer_late` (quá giờ hẹn), `customer_no_answer` / `customer_refuse` (bom hàng), `customer_address_change` (đổi địa chỉ), `cargo_phone_offer` (ba gác), `cod_reconcile` (đối soát cuối ca COD).
+  - **Người đi đường (`road_user`)**: `road_hard_brake` (phanh gấp/đổ nước), `road_minor_collision` / `road_medium_collision` / `road_severe_collision` (va chạm).
+  - **CSGT (`police`)**: `police_warning` (nhắc nhở), `police_red_light` / `police_impound_review` (lập biên bản / tái phạm), `police_collision` (hiện trường tai nạn nặng).
+  - **Thợ sửa xe (`mechanic`) & Đường phố (`environment`)**: cảnh báo/sự cố 4 bộ phận xe và mưa chiều (`environment_rain`).
+
+### 3. Hệ uy tín/quan hệ NPC, Chuỗi ca & Sự kiện theo ngày + Save/Load v1
+- **Quan hệ 4 nhóm NPC (`GameState.npc_relations`, thang `0..100`, mặc định `50`)**: `restaurant`, `customer`, `police`, `mechanic` (các bậc: `Căng thẳng` / `Quen biết` / `Thân thiết` / `Ruột`). Tăng/giảm tự nhiên khi lấy món, giao đúng giờ/hàng móp/trễ, sửa xe hoặc vượt đèn đỏ; đạt `>= 70` mở ưu đãi nhẹ (`+10%` tip khách / `-10%` phí sửa xe).
+- **Chuỗi ca & sự kiện đặc biệt theo ngày (`GameState.daily_story`, `GameState.shift_streak`)**:
+  - Ngày 1–5 theo tuyến sự kiện riêng (`Config.DAILY_STORIES`), ngày bội số `7` (`weekly_settlement`), ngày bội số `30` (`rent_day_push`), tự động thưởng 1 lần duy nhất (`claimed = true`) khi đạt mục tiêu.
+  - Hiển thị gọn trong `OrderCard` lúc `CA SÁNG`, `StorySummaryLabel` ở Chốt sổ `17:00`, và `NpcRelationsLabel` tại Phòng trọ `18:00`.
+- **Luồng Save/Load (`user://save.json`, giữ `SAVE_VERSION = 1`)**:
+  - Lưu thêm `npc_relations`, `shift_streak`, `shift_violations`, `daily_story` vào snapshot chuẩn JSON (ghi `.tmp` → `.bak` → rename).
+  - Tương thích ngược 100%: save cũ thiếu các khóa Phase 4B tự migrate về `npc_relations = 50`, `shift_streak = 0`, `shift_violations = 0` và tạo `daily_story` khớp ngày hiện tại.
+
+### 4. Lưu ý Export iOS / LiveContainer & Kiểm thử
+- Giữ nguyên cấu hình `export_presets.cfg` từ Phase 4A (`include_filter="data/*.json"`, `exclude_filter="tests/*,data/README.md"`) để 39 sự kiện / 68 lời thoại luôn có sẵn trong `.pck` offline.
+- `HUD/SafeArea/DialogueBox` đặt `MOUSE_FILTER_IGNORE` trên toàn nhánh, neo `PRESET_CENTER_BOTTOM` (`offset_bottom = -48`, ngay trên `SpeedPill` và lọt giữa hai cụm `TouchControls`), tự mờ ẩn sau `~4,8 s` và ẩn khi rời phase `morning`/`work` — tuyệt đối không cản đa chạm, không che tầm nhìn lái hay bị cắt bởi Dynamic Island/notch trong LiveContainer.
+- Giữ nguyên cảm giác lái "tự canh" (`max_speed = 17.0`), collider hẻm `2,5 m`, rào biên `±72 m`, và toàn bộ logic hao mòn/phạt/CSGT/kinh tế Phase 4A.
+- **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33**, `phase3c` **20/20**, `phase4a` **35/35**, `phase4b` **40/40** (`0` failure), cộng **25/25** Python unittest (`tools/tests`) PASS.
+
 
 
 

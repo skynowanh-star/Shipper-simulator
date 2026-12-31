@@ -6,6 +6,7 @@ signal time_advanced(previous: float, current: float)
 signal day_started
 signal notice(message: String)
 signal save_failed(message: String)
+signal npc_dialogue(payload: Dictionary)
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1
@@ -36,6 +37,11 @@ var bike_condition := 100.0 # độ bền xe tổng hợp 0..100 (trung bình 4 
 var part_conditions := {"tires": 100.0, "brake_pads": 100.0, "engine": 100.0, "cargo_box": 100.0}
 var part_warned := {"tires": false, "brake_pads": false, "engine": false, "cargo_box": false}
 var part_failed := {"tires": false, "brake_pads": false, "engine": false, "cargo_box": false}
+var npc_relations := {"restaurant": 50, "customer": 50, "police": 50, "mechanic": 50}
+var shift_streak := 0
+var shift_violations := 0
+var daily_story: Dictionary = {}
+var last_dialogue: Dictionary = {}
 var running := false
 var _autosave := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -43,17 +49,25 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	license_points = RpgData.license_points_max()
+	daily_story = _make_daily_story(day)
 	load_game()
 
 func has_character() -> bool:
 	return not profile.is_empty()
 
-func create_character(player_name: String, shirt: String, plate: String, origin: String) -> bool:
+func create_character(player_name: String, shirt: String, plate: String, origin: String, initial_job: String = "") -> bool:
 	if has_character() or player_name.strip_edges().is_empty() or plate.strip_edges().is_empty():
 		return false
 	if not Config.SHIRT_COLORS.has(shirt) or origin not in Config.ORIGINS:
 		return false
+	if not initial_job.is_empty():
+		if not Config.JOBS.has(initial_job) or not bool(Config.JOBS[initial_job].enabled):
+			return false
+		if stars < float(Config.job_value(initial_job, "min_stars", 0.0)):
+			return false
+		job = initial_job
 	profile = {"name": player_name.strip_edges().left(24), "shirt": shirt, "plate": plate.strip_edges().left(16), "origin": origin}
+	daily_story = _make_daily_story(day)
 	save_game()
 	return true
 
@@ -114,17 +128,31 @@ func close_shift() -> void:
 	var salary := Config.salary_due(job, day)
 	money += salary
 	ledger.salary += salary
+	if int(ledger.completed) >= 1 and int(ledger.failed) == 0:
+		shift_streak += 1
+	else:
+		shift_streak = 0
+	if shift_violations == 0 and int(ledger.completed) >= 1:
+		adjust_npc_relation("police", 3)
+	check_daily_story(true)
+	if job == "cod_courier":
+		emit_npc_dialogue("cod_reconcile", "Kho COD • Đối soát cuối ca")
 	_set_phase("summary")
 
 func fail_order(message: String, persist: bool = true) -> void:
 	if order.is_empty() or str(order.get("stage")) not in ["pickup", "delivery"]:
 		return
+	var stage_before := str(order.get("stage", ""))
 	var penalty := roundi(float(Config.ORDER.late_penalty) * float(Config.job_value(job, "late_penalty_mult", 1.0)))
 	money -= penalty
 	stars = maxf(0.0, stars - float(Config.ORDER.late_stars) * float(Config.job_value(job, "late_stars_mult", 1.0)))
 	morale = maxf(0.0, morale - Config.MORALE_PER_FAILED_ORDER)
 	ledger.penalty += penalty
 	ledger.failed += 1
+	if stage_before == "pickup":
+		adjust_npc_relation("restaurant", -2)
+	else:
+		adjust_npc_relation("customer", -4)
 	order.clear()
 	next_offer = minute + float(Config.ORDER.offer_every_minutes) * float(Config.job_value(job, "offer_mult", 1.0))
 	if persist:
@@ -139,9 +167,13 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	ledger.delivery += pay
 	ledger.tips += tip
 	ledger.completed += 1
-	stars = clampf(stars + (Config.ORDER.success_stars if quality >= Config.ORDER.quality_tip_threshold else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
+	var good := quality >= Config.ORDER.quality_tip_threshold
+	var damaged := float(order.get("integrity", 100.0)) < 70.0 or not good
+	stars = clampf(stars + (Config.ORDER.success_stars if good else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
+	adjust_npc_relation("customer", -2 if damaged else 3)
 	order.clear()
 	next_offer = minute + float(Config.ORDER.offer_every_minutes) * float(Config.job_value(job, "offer_mult", 1.0))
+	check_daily_story(false)
 	save_game()
 	changed.emit()
 
@@ -149,15 +181,14 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 func has_active_order() -> bool:
 	return not order.is_empty() and str(order.get("stage", "")) in ["pickup", "delivery"]
 
-## Kiểm tra quyền đổi nghề: `allow_work_popup = true` cho phép mở từ nút `NGHỀ` trên HUD khi chưa ôm đơn dở.
-func can_switch_job(allow_work_popup: bool = false) -> bool:
+## Kiểm tra quyền đổi nghề (Phase 4B): khóa giữa ca `work` và khóa khi đang có đơn dở;
+## chỉ cho đổi ở đầu ngày mới (`morning`) hoặc tại Phòng trọ (`room`).
+func can_switch_job(_allow_work_popup: bool = false) -> bool:
 	if has_active_order():
 		return false
-	if phase in ["morning", "room"]:
-		return true
-	return allow_work_popup and phase == "work"
+	return phase in ["morning", "room"]
 
-## Đổi nghề: mặc định ở sáng/phòng trọ, hoặc từ popup `NGHỀ` trên HUD khi chưa nhận đơn dở (`pickup`/`delivery`), và đủ sao uy tín.
+## Đổi nghề: chỉ cho phép ở đầu ngày mới (`morning`) hoặc Phòng trọ (`room`), khi không có đơn dở và đủ sao uy tín.
 func set_job(id: String, from_popup: bool = false) -> bool:
 	if not Config.JOBS.has(id) or not bool(Config.JOBS[id].enabled) or id == job:
 		return false
@@ -165,7 +196,7 @@ func set_job(id: String, from_popup: bool = false) -> bool:
 		notice.emit("Đang có đơn dở — hoàn thành đơn trước khi đổi nghề để tránh lệch tiền/cọc.")
 		return false
 	if not can_switch_job(from_popup):
-		notice.emit("Chỉ đổi nghề khi không có đơn đang chạy (sáng / phòng trọ hoặc nút NGHỀ).")
+		notice.emit("Đang trong ca làm — chỉ đổi nghề ở đầu ngày mới (06:30) hoặc tại Phòng trọ (18:00).")
 		return false
 	var need := float(Config.job_value(id, "min_stars", 0.0))
 	if stars < need:
@@ -213,16 +244,24 @@ func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> D
 			license_points = clampi(license_points - pts_deducted, 0, RpgData.license_points_max())
 		traffic_warnings = 0
 		traffic_record_count += 1
+		shift_violations += 1
 		repeat_review = traffic_record_count >= 2
+		adjust_npc_relation("police", -6)
 		var label := str(v_data.get("label", "Vượt đèn đỏ"))
 		var pts_txt := (" • -%dđ GPLX (%d/%d)" % [pts_deducted, license_points, RpgData.license_points_max()]) if pts_deducted > 0 else ""
 		var review_txt := " • Mở kiểm tra tái phạm" if repeat_review else ""
 		notice.emit("CSGT lập biên bản (%s): -%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt])
+		var police_ev := "police_impound_review" if repeat_review else str(game_v.get("event_id", "police_red_light"))
+		emit_npc_dialogue(police_ev, "CSGT • Chốt kiểm tra", -6)
 		if license_points == 0:
 			notice.emit("⚠ GPLX còn 0/%d điểm — cần kiểm tra/phục hồi điểm, chạy thật cẩn thận!" % RpgData.license_points_max())
 	else:
 		traffic_warnings += 1
-		var warn_line := RpgData.dialogue_line(str(RpgData.police_policy.get("warning_event_id", "police_warning")))
+		shift_violations += 1
+		adjust_npc_relation("police", -2)
+		var warn_ev := str(RpgData.police_policy.get("warning_event_id", "police_warning"))
+		var warn_line := RpgData.dialogue_line(warn_ev)
+		emit_npc_dialogue(warn_ev, "CSGT • Nhắc nhở", -2)
 		if not warn_line.is_empty():
 			notice.emit("Cảnh báo CSGT %d/%d: %s" % [traffic_warnings, int(cfg.warn_limit), warn_line])
 		else:
@@ -306,9 +345,13 @@ func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool)
 
 	if pts_deducted > 0:
 		license_points = clampi(license_points - pts_deducted, 0, RpgData.license_points_max())
+	if police_called:
+		shift_violations += 1
+		adjust_npc_relation("police", -3)
 
 	var stop_delivery := bool(acc.get("stop_delivery", false))
-	var line := RpgData.dialogue_line(str(acc.get("event_id", "")))
+	var acc_ev := str(acc.get("event_id", "road_minor_collision"))
+	var line := RpgData.dialogue_line(acc_ev)
 	var parts_msg: Array[String] = ["%s (%s)" % [label, "xe AI" if is_ai_vehicle else "vật cản"]]
 	if compensation > 0:
 		parts_msg.append("-%s" % Config.money_text(compensation))
@@ -320,6 +363,10 @@ func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool)
 		notice.emit("%s • %s" % [" • ".join(parts_msg), line])
 	else:
 		notice.emit(" • ".join(parts_msg))
+	if police_called and level_id == "collision_severe":
+		emit_npc_dialogue("police_collision", "CSGT • Hiện trường va chạm", -3)
+	else:
+		emit_npc_dialogue(acc_ev, "Người đi đường" if is_ai_vehicle else "Người đi đường • Ven phố")
 
 	# Nếu tai nạn nặng làm hư sạch hàng (integrity == 0) -> hủy đơn đang giao.
 	if stop_delivery and not order.is_empty() and str(order.get("stage", "")) == "delivery" and float(order.integrity) <= 0.0:
@@ -360,6 +407,7 @@ func _check_part_thresholds(part_id: String, km_delta: float = 0.0) -> void:
 			var line := RpgData.dialogue_line(ev_id)
 			var msg := "🔧 %s <%d%%: %s" % [RpgData.part_label(part_id), roundi(below), line if not line.is_empty() else "cần ghé tiệm sửa xe."]
 			notice.emit(msg)
+			emit_npc_dialogue(ev_id, "Thợ sửa xe • Nhắc bảo dưỡng")
 	elif km_delta > 0.0 and not bool(part_failed.get(part_id, false)):
 		var p_step := 1.0 - pow(1.0 - clampf(fail_p, 0.0, 1.0), km_delta)
 		if _rng.randf() < p_step:
@@ -371,6 +419,7 @@ func _check_part_thresholds(part_id: String, km_delta: float = 0.0) -> void:
 			if ev_dmg > 0.0 and not order.is_empty() and str(order.get("stage", "")) == "delivery":
 				order.integrity = maxf(0.0, float(order.integrity) - ev_dmg)
 			notice.emit("⚠ Sự cố %s: %s" % [RpgData.part_label(part_id), line if not line.is_empty() else "Ghé TIỆM SỬA XE ngay!"])
+			emit_npc_dialogue(ev_id, "Thợ sửa xe • Sự cố xe")
 
 ## Áp hao mòn 4 bộ phận theo quãng đường game (km), gọi theo đợt chứ không gọi mỗi frame.
 func apply_distance_wear(km: float) -> void:
@@ -431,6 +480,8 @@ func repair_part(part_id: String, service_id: String = "") -> bool:
 		notice.emit("%s hiện còn %d%%, chưa cần %s." % [RpgData.part_label(part_id), roundi(cond), str(svc.get("label", ""))])
 		return false
 	var price := int((svc.get("price_vnd", {}) as Dictionary).get("min", 30000))
+	if npc_relation("mechanic") >= 70:
+		price = roundi(float(price) * 0.9)
 	if not _spend(price):
 		return false
 	part_conditions[part_id] = maxf(cond, floor_pct)
@@ -439,6 +490,7 @@ func repair_part(part_id: String, service_id: String = "") -> bool:
 	if part_conditions[part_id] >= 20.0:
 		part_failed[part_id] = false
 	_recalc_bike_condition()
+	adjust_npc_relation("mechanic", 4)
 	var dur := float((svc.get("duration_game_minutes", {}) as Dictionary).get("min", 10))
 	if running and phase == "work" and minute + dur < float(Config.WORK_END):
 		advance_clock(dur)
@@ -460,8 +512,8 @@ func repair_bike() -> bool:
 	if missing < 0.5:
 		notice.emit("Xe còn tốt, không cần sửa.")
 		return false
-	var rate := int(Config.SERVICES.repair.cost_per_point)
-	var points := minf(missing, float(maxi(0, money)) / float(rate))
+	var rate := float(Config.SERVICES.repair.cost_per_point) * (0.9 if npc_relation("mechanic") >= 70 else 1.0)
+	var points := minf(missing, float(maxi(0, money)) / maxf(1.0, rate))
 	if points < 1.0:
 		notice.emit("Không đủ tiền sửa xe.")
 		return false
@@ -476,9 +528,115 @@ func repair_bike() -> bool:
 		if part_conditions[pid] >= 20.0:
 			part_failed[pid] = false
 	_recalc_bike_condition()
+	adjust_npc_relation("mechanic", 4)
 	save_game()
 	changed.emit()
 	notice.emit("Đã sửa xe còn %d%% (Lốp/Phanh/Máy/Thùng) • -%s." % [roundi(bike_condition), Config.money_text(cost)])
+	return true
+
+## Phase 4B: Hệ uy tín / quan hệ NPC (0..100), hộp thoại ngữ cảnh & chuỗi sự kiện theo ngày.
+func npc_relation(npc_id: String) -> int:
+	return clampi(int(npc_relations.get(npc_id, 50)), 0, 100)
+
+func npc_relation_tier(npc_id: String) -> String:
+	var v := npc_relation(npc_id)
+	if v < 30:
+		return "Căng thẳng"
+	if v < 60:
+		return "Quen biết"
+	if v < 80:
+		return "Thân thiết"
+	return "Ruột"
+
+func adjust_npc_relation(npc_id: String, delta: int) -> int:
+	if not npc_relations.has(npc_id) or delta == 0:
+		return npc_relation(npc_id)
+	npc_relations[npc_id] = clampi(int(npc_relations[npc_id]) + delta, 0, 100)
+	return int(npc_relations[npc_id])
+
+func emit_npc_dialogue(event_id: String, speaker_override: String = "", rep_delta: int = 0, extra_note: String = "") -> Dictionary:
+	var ev := RpgData.dialogue_event(event_id)
+	var line := RpgData.dialogue_line(event_id)
+	if ev.is_empty() or line.is_empty():
+		return {}
+	var ctx := str(ev.get("context", "customer"))
+	var speaker := speaker_override if not speaker_override.is_empty() else RpgData.dialogue_speaker(ctx)
+	var payload := {
+		"event_id": event_id,
+		"context": ctx,
+		"speaker": speaker,
+		"line": line,
+		"rep_delta": rep_delta,
+		"extra_note": extra_note,
+		"next_state": str(ev.get("next_state", "")),
+		"stop_required": bool(ev.get("stop_required", false)),
+		"duration": 4.8,
+	}
+	last_dialogue = payload
+	npc_dialogue.emit(payload)
+	return payload
+
+func _make_daily_story(for_day: int) -> Dictionary:
+	var d := maxi(1, for_day)
+	if d % int(Config.LIVING.rent_due_every_days) == 0:
+		return {
+			"day": d,
+			"id": "rent_day_push",
+			"title": "Ngày đóng tiền trọ",
+			"summary": "Gắng hoàn thành 3 đơn trong ngày để gom đủ tiền trọ (+80k thưởng).",
+			"target_orders": 3,
+			"clean_traffic": false,
+			"reward_vnd": 80000,
+			"reward_npc": "customer",
+			"reward_rep": 6,
+			"completed": false,
+			"claimed": false,
+		}
+	if d % 7 == 0:
+		return {
+			"day": d,
+			"id": "weekly_settlement",
+			"title": "Chốt tuần rộn ràng",
+			"summary": "Hoàn thành 3 đơn trong ngày cuối tuần để nhận thưởng chốt tuần (+50k).",
+			"target_orders": 3,
+			"clean_traffic": false,
+			"reward_vnd": 50000,
+			"reward_npc": "restaurant",
+			"reward_rep": 6,
+			"completed": false,
+			"claimed": false,
+		}
+	var templates: Array = Config.DAILY_STORIES
+	var tpl: Dictionary = templates[(d - 1) % templates.size()]
+	var story := tpl.duplicate(true)
+	story["day"] = d
+	story["completed"] = false
+	story["claimed"] = false
+	return story
+
+func check_daily_story(at_shift_close: bool = false) -> bool:
+	if daily_story.is_empty() or int(daily_story.get("day", 0)) != day:
+		daily_story = _make_daily_story(day)
+	if bool(daily_story.get("claimed", false)):
+		return false
+	var need_orders := int(daily_story.get("target_orders", 1))
+	var need_clean := bool(daily_story.get("clean_traffic", false))
+	if need_clean and not at_shift_close:
+		return false
+	if int(ledger.completed) < need_orders:
+		return false
+	if need_clean and shift_violations > 0:
+		return false
+	daily_story["completed"] = true
+	daily_story["claimed"] = true
+	var bonus := int(daily_story.get("reward_vnd", 0))
+	if bonus > 0:
+		money += bonus
+	var npc_id := str(daily_story.get("reward_npc", ""))
+	var rep := int(daily_story.get("reward_rep", 0))
+	if not npc_id.is_empty() and rep != 0:
+		adjust_npc_relation(npc_id, rep)
+	notice.emit("★ Hoàn thành sự kiện ngày (%s): +%s!" % [str(daily_story.get("title", "")), Config.money_text(bonus)])
 	return true
 
 ## Nghỉ trưa ở phòng trọ ngay trong ca: tốn phí + 1 giờ game, hồi thể lực. Không khi đang có đơn nhận.
@@ -562,6 +720,10 @@ func sleep_next_day() -> void:
 		rent_debt -= payment
 	day += 1
 	traffic_warnings = maxi(0, traffic_warnings - int(Config.POLICE.warning_decay_per_day))
+	if traffic_warnings == 0:
+		adjust_npc_relation("police", 2)
+	shift_violations = 0
+	daily_story = _make_daily_story(day)
 	stamina = minf(100.0, stamina + Config.LIVING.sleep_stamina)
 	morale = minf(100.0, morale + Config.LIVING.sleep_morale)
 	minute = float(Config.WAKE_MINUTE)
@@ -580,7 +742,9 @@ func snapshot() -> Dictionary:
 		"job": job, "minute": minute, "phase": phase, "fuel": fuel, "rain": rain,
 		"rain_checked": rain_checked, "order": order, "next_offer": next_offer, "ledger": ledger, "bike_pose": bike_pose,
 		"traffic_warnings": traffic_warnings, "traffic_record_count": traffic_record_count,
-		"license_points": license_points, "bike_condition": bike_condition, "part_conditions": part_conditions}
+		"license_points": license_points, "bike_condition": bike_condition, "part_conditions": part_conditions,
+		"npc_relations": npc_relations, "shift_streak": shift_streak,
+		"shift_violations": shift_violations, "daily_story": daily_story}
 
 func save_game() -> bool:
 	if not has_character(): return false
@@ -671,6 +835,18 @@ func load_game() -> bool:
 		part_warned[pid] = c < 40.0
 		part_failed[pid] = false
 	_recalc_bike_condition()
+	var saved_rels: Variant = data.get("npc_relations", {})
+	for fid: String in Config.NPC_FACTIONS:
+		var def_val := int(Config.NPC_FACTIONS[fid].default)
+		var v := clampi(int((saved_rels as Dictionary).get(fid, def_val)), 0, 100) if saved_rels is Dictionary else def_val
+		npc_relations[fid] = v
+	shift_streak = maxi(0, int(data.get("shift_streak", 0)))
+	shift_violations = maxi(0, int(data.get("shift_violations", 0)))
+	var saved_story: Variant = data.get("daily_story", {})
+	if saved_story is Dictionary and not (saved_story as Dictionary).is_empty() and int((saved_story as Dictionary).get("day", -1)) == day:
+		daily_story = (saved_story as Dictionary).duplicate(true)
+	else:
+		daily_story = _make_daily_story(day)
 	return true
 
 func _notification(what: int) -> void:
