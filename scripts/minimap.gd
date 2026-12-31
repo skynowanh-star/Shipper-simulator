@@ -41,8 +41,16 @@ func _update_nav(delta: float) -> void:
 		nav.reset()
 		_nav_key = key
 	var diff: Vector3 = Config.stop_position(idx) - player.global_position
-	var rel: Vector3 = player.global_transform.basis.inverse() * diff
-	nav.update(rad_to_deg(atan2(rel.x, -rel.z)), Vector2(diff.x, diff.z).length(), delta)
+	var distance := Vector2(diff.x, diff.z).length()
+	var goal := Config.stop_position(idx)
+	if distance > 11.0:
+		var path := Config.road_route_points(player.global_position, goal)
+		for point in path:
+			if Vector2(point.x - player.global_position.x, point.z - player.global_position.z).length() > 6.0:
+				goal = point
+				break
+	var rel: Vector3 = player.global_transform.basis.inverse() * (goal - player.global_position)
+	nav.update(rad_to_deg(atan2(rel.x, -rel.z)), distance, delta)
 
 ## Vector offset (mét, trục x/z) từ xe → toạ độ màn hình tương đối tâm, xe hướng lên.
 ## Forward của xe là (-sin y, -cos y); right là (cos y, -sin y).
@@ -68,19 +76,9 @@ func _to_map(world_x: float, world_z: float) -> Vector2:
 	return _center() + rotate_offset(world_x - o.x, world_z - o.z, _yaw()) * _scale_px()
 
 func _road_route_points(from_pos: Vector3, to_pos: Vector3) -> PackedVector2Array:
-	var step := float(Config.CITY.grid_step)
-	var max_c := step * float(Config.CITY.grid_radius)
-	var snap_x := clampf(roundf(from_pos.x / step) * step, -max_c, max_c)
-	var snap_z := clampf(roundf(from_pos.z / step) * step, -max_c, max_c)
 	var pts := PackedVector2Array()
-	pts.append(_to_map(from_pos.x, from_pos.z))
-	if absf(from_pos.x - snap_x) <= absf(from_pos.z - snap_z):
-		pts.append(_to_map(snap_x, from_pos.z))
-		pts.append(_to_map(snap_x, to_pos.z))
-	else:
-		pts.append(_to_map(from_pos.x, snap_z))
-		pts.append(_to_map(to_pos.x, snap_z))
-	pts.append(_to_map(to_pos.x, to_pos.z))
+	for point in Config.road_route_points(from_pos, to_pos):
+		pts.append(_to_map(point.x, point.z))
 	return pts
 
 func _draw() -> void:
