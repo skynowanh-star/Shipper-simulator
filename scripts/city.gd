@@ -100,7 +100,7 @@ func _collider_box(title: String, pos: Vector3, dimensions: Vector3) -> StaticBo
 	add_child(body)
 	return body
 
-## Biển chữ cảnh báo `⚠ HẾT ĐƯỜNG` gắn lên khung bảng đỏ ở cuối mỗi trục phố trong `.glb`.
+## Biển chữ cảnh báo `⚠ HẾT ĐƯỜNG / KHÔNG ĐI` gắn phẳng mặt trước bảng đỏ ở cuối mỗi trục phố trong `.glb`.
 func _build_edge_warning_labels(step: float, radius: int, ext: float) -> void:
 	var inner := ext - 0.7
 	for i in range(-radius, radius + 1):
@@ -109,16 +109,20 @@ func _build_edge_warning_labels(step: float, radius: int, ext: float) -> void:
 			for axis: int in [0, 1]:
 				var pos := Vector3(c, 0.0, side * inner) if axis == 0 else Vector3(side * inner, 0.0, c)
 				var inward := -float(side) * (Vector3(0, 0, 1) if axis == 0 else Vector3(1, 0, 0))
-				var board_pos := pos + inward * 1.2 + Vector3(0, 2.6, 0)
+				var board_pos := pos + inward * 1.25 + Vector3(0, 2.85, 0)
 				var label := Label3D.new()
 				label.name = "EdgeWarning"
-				label.text = "⚠ HẾT ĐƯỜNG\nKHÔNG ĐƯỢC VÀO"
-				label.font_size = 30
-				label.pixel_size = 0.012
-				label.outline_size = 6
-				label.modulate = Color("#fff7ed")
-				label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-				label.position = board_pos + inward * 0.2
+				label.text = "⚠ HẾT ĐƯỜNG\nKHÔNG ĐI"
+				label.font_size = 42
+				label.pixel_size = 0.011
+				label.line_spacing = 4.0
+				label.outline_size = 8
+				label.outline_modulate = Color("#1e1b18")
+				label.modulate = Color("#fffbeb")
+				label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+				label.double_sided = false
+				label.rotation.y = atan2(inward.x, inward.z)
+				label.position = board_pos + inward * 0.16
 				add_child(label)
 
 func set_rain_wetness(is_raining: bool) -> void:

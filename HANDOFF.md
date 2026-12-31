@@ -433,3 +433,36 @@ Chưa có benchmark GPU trên thiết bị di động thật hoặc chữ ký ph
 - **Giữ sạch khung Zone lượt sau**: `scenes/zones/map_rural.tscn` và `scenes/zones/map_mountain.tscn` giữ nguyên placeholder phẳng nhẹ (`ready = false` trong `Config.ZONES`).
 - **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch, `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33** (`0` failure).
 
+## Phase 3B – Asset 3D Low-Poly Tĩnh & Tối ưu Phần Nhìn Mobile/iOS
+
+### 1. Danh sách asset / mô hình 3D tĩnh đã thay (không hoạt ảnh xương / NPC)
+Tất cả khối hộp nguyên thủy ở phố, phương tiện, cột đèn, dịch vụ và chốt CSGT đã được thay bằng mô hình low-poly tĩnh đồng bộ bảng màu Sài Gòn (bake offline bằng `tools/bake_city_glb.py` & `tools/bake_phase3b_assets.py`, dùng `NORMAL` + `COLOR_0` chuẩn hóa `UBYTE4`, không texture ngoài, nạp qua `scripts/prop_assets.gd`):
+
+- **`res://assets/zones/city_sample.glb`** (`scenes/zones/map_city.tscn` — **16.794 tam giác**, **2 mesh tĩnh gộp** `RoadSurface` + `CityStatic`, **~0,98 MB**):
+  - Mặt tiền quán xá nâng cấp: mái hiên tôn nghiêng có diềm (`sloped awning`), bảng hiệu đóng khung tương phản, cửa cuốn/cửa kính ánh sáng ấm, cục nóng điều hòa, mái ngói dốc cho chợ/nhà phố và bồn nước inox hình trụ trên sân thượng.
+  - 8 điểm dừng đồng bộ `Config.STOPS`: 4 quầy xe đẩy/tủ kính bán đồ ăn (điểm nhận 0–3) và 4 trụ biển báo + cọc tiêu vỉa hè (điểm giao 4–7).
+  - Cổng chào hẻm có mái ngói (giữ trọn khoảng thông thủy hẻm `2,5 m`), cây xanh thân thon + tán đa tầng vát, cột đèn đường thân thon và khối rào bê tông Jersey tại cuối mỗi tuyến phố.
+- **`res://assets/props/player_bike.glb`** (`scenes/player.tscn`, `scripts/vehicle_controller.gd` — **1.104 tam giác** runtime, giảm từ 26 xuống **13 `MeshInstance3D`**):
+  - Thân xe máy số Sài Gòn vát mũi (`BikeBody`), cổ lái/ghi đông kèm gương & giá đỡ điện thoại GPS (`BikeSteering`), bánh xe 12 cạnh có mâm/nan hoa (`BikeWheel`), thùng giữ nhiệt vát nắp có dải phản quang (`BikeCargo`), đèn hậu (`BikeTaillight`, giữ đổi sáng khi phanh), cùng dáng shipper tĩnh gọn (`RiderTorso`, `RiderArm`, `RiderLeg`, `RiderHips`, `RiderHelmet`, giữ đổi màu áo theo hồ sơ).
+- **`res://assets/props/traffic_vehicles.glb`** (`scripts/traffic.gd` — 8 xe AI, mỗi xe **1 `MeshInstance3D`**):
+  - `AiCar` (ô tô low-poly mui dốc, kính chắn gió, cản, 4 bánh, đèn pha/hậu) & `AiBike` (xe máy + người lái tĩnh). Mỗi mesh 2 surface: surface `0` dùng chung bảng màu sơn theo palette, surface `1` dùng chung material vertex-color.
+- **`res://assets/props/street_props.glb`** (`scripts/traffic.gd`):
+  - `TrafficSignalPole`: trụ đèn giao thông lục giác thân thon có bệ bê tông, hộp đèn vát và mái che chống chói 2 mặt (gộp `Pole` + `Head` thành 1 mesh, bóng đèn tròn lục giác tối giản không đáy).
+  - `PoliceBooth`: bốt CSGT bát giác sọc xanh-trắng, cửa kính bao quanh, mái che có đèn chớp và tượng CSGT mặc áo phản quang đứng chốt (gộp 3 khối cũ thành **1 mesh**).
+- **`res://assets/props/service_stations.glb`** (`scripts/services.gd` — mỗi điểm dịch vụ **1 `MeshInstance3D`**, giảm từ 12 xuống **3**):
+  - `ServiceGas` (mái che đỏ-vàng + 2 trụ bơm xăng), `ServiceRepair` (mái tôn xanh-trắng, tủ đồ nghề, máy nén khí, chồng lốp), `ServiceRoom` (hiên phòng trọ mái ngói, cổng xanh, chậu hoa giấy — xoay nằm gọn trên vỉa hè phía Nam đường Đông-Tây).
+
+### 2. Sửa biển rào chắn cuối đường (`HẾT ĐƯỜNG / KHÔNG ĐI`)
+- Khung bảng đỏ viền trắng trong `city_sample.glb` được nâng lên `y = 2,85 m` (thoát hẳn rào biên `2,4 m`), kích thước `6,8 × 1,18 m`.
+- Nhãn `EdgeWarning` trong `scripts/city.gd` đổi sang text gọn `"⚠ HẾT ĐƯỜNG\nKHÔNG ĐI"`, tắt billboard (`BILLBOARD_DISABLED`, `double_sided = false`), xoay phẳng theo hướng đường (`atan2(inward.x, inward.z)`) và đặt lệch trước mặt bảng `0,16 m` để không bao giờ bị cắt hoặc xuyên bảng khi nhìn từ xa/góc camera đuổi.
+
+### 3. Ngân sách tam giác & lưu ý hiệu năng Mobile / iOS
+- **Tổng tam giác `map_city.tscn`**: **16.794 tam giác** (<= 35.000 tam giác, chỉ dùng **48%** ngân sách, **2 draw calls** tĩnh).
+- **Tổng tam giác runtime các hệ thống phụ**: `Player` **1.104** tris (13 mesh), `Services` **866** tris (3 mesh), `Traffic` **16.804** tris (50 trụ đèn + 300 bóng lục giác + 2 bốt CSGT + 8 xe AI).
+- **Tối ưu iOS / Vulkan Mobile**:
+  - Mọi `.glb` dùng vertex color `COLOR_0` (`UBYTE4` chuẩn hóa) thay vì texture bitmap: **0 MB VRAM texture**, giảm dung lượng `city_sample.glb` từ `~1,19 MB` xuống `~0,98 MB`, tổng 4 gói prop chỉ `~193 KB`.
+  - Gộp vật liệu dùng chung theo hệ thống (`PropAssets.vertex_color_material` & bảng màu sơn chia sẻ trong `traffic.gd`), tắt `cast_shadow` cho toàn bộ vật thể tĩnh/AI/dịch vụ để tránh pass shadow tốn GPU trên iPhone/LiveContainer.
+  - Giữ nguyên 100% `BoxShape3D` / static collision (`GroundCollider`, `BlockCollider_*` hẻm `2,5 m`, `EdgeCollider*` tại `±72 m`, collider xe người chơi & AI), giữ nguyên cảm giác lái "tự canh" (`max_speed = 17.0`), logic nghề/đèn đỏ/CSGT/dịch vụ và vị trí `InitialJobChoice`, `JobButton`, `JobPopup`.
+- **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33** (`0` failure), cộng 10/10 Python GIS unit tests PASS.
+
+
