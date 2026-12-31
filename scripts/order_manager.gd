@@ -20,6 +20,7 @@ func _on_time(previous: float, current: float) -> void:
 		if rng.randf() < Config.ORDER.rain_chance:
 			GameState.rain = true
 			var rain_line := RpgData.dialogue_line("environment_rain")
+			GameState.emit_npc_dialogue("environment_rain", "Tin đường phố • Mưa chiều")
 			_message("Tin thời tiết: mưa chiều. %s" % (rain_line if not rain_line.is_empty() else "Hẻm ngập, xe chạy chậm hơn."))
 		GameState.save_game()
 	if current >= Config.WORK_END: return # GameState xử lý phạt 17:00.
@@ -34,6 +35,9 @@ func _on_time(previous: float, current: float) -> void:
 			GameState.next_offer = current + Config.ORDER.offer_every_minutes
 			GameState.changed.emit()
 		else:
+			var stop_to := int(order.get("to", 4))
+			var cust_name := str(Config.STOPS[stop_to].name) if stop_to in range(Config.STOPS.size()) else "Khách nhận"
+			GameState.emit_npc_dialogue("customer_late", "Khách nhận • %s" % cust_name, -4)
 			GameState.fail_order("Giao trễ giờ hẹn.")
 		return
 	if order.stage == "delivery":
@@ -52,6 +56,7 @@ func _on_time(previous: float, current: float) -> void:
 			# Giữ nguyên tiền đề nghị, gia hạn deadline có giới hạn bởi ca.
 			order.deadline = minf(Config.WORK_END, float(order.deadline) + Config.ORDER.deadline_minutes * Config.ORDER.address_extension_factor)
 			var reroute_line := RpgData.dialogue_line("customer_address_change")
+			GameState.emit_npc_dialogue("customer_address_change", "Khách nhận • %s" % Config.STOPS[int(order.to)].name)
 			_message("Khách đổi địa chỉ -> %s. %s" % [Config.STOPS[int(order.to)].name, reroute_line])
 			GameState.save_game()
 			GameState.changed.emit()
@@ -78,6 +83,8 @@ func generate_offer() -> void:
 	}
 	GameState.save_game()
 	GameState.changed.emit()
+	if job == "cargo_truck":
+		GameState.emit_npc_dialogue("cargo_phone_offer", "Khách gọi kèo • Ba gác")
 	var surge_txt := " (x%.2f cao điểm/mưa)" % econ_mult if econ_mult > 1.01 else ""
 	_message("Có %s mới%s! Nhấn NHẬN ĐƠN để bắt đầu." % [str(Config.job_value(job, "noun", "đơn đồ ăn")), surge_txt])
 
@@ -106,20 +113,36 @@ func interact_at(position: Vector3) -> void:
 		order.hot = 100.0
 		order.integrity = 100.0
 		order.event_at = GameState.minute + Config.ORDER.address_change_delay
+		GameState.adjust_npc_relation("restaurant", 2)
+		var from_idx := int(order.from)
+		var pickup_ev := "restaurant_ready"
+		if GameState.job == "food_shipper" and from_idx in [1, 2]:
+			pickup_ev = "restaurant_liquid"
+		elif RpgData.is_peak_hour(GameState.minute):
+			pickup_ev = "restaurant_busy" if rng.randf() < 0.25 else "restaurant_rush"
+		var pickup_payload := GameState.emit_npc_dialogue(pickup_ev, "Chủ quán • %s" % Config.STOPS[from_idx].name, 2)
+		var pickup_line := str(pickup_payload.get("line", RpgData.dialogue_line("restaurant_ready")))
 		GameState.save_game()
 		GameState.changed.emit()
-		var pickup_line := RpgData.dialogue_line("restaurant_ready")
 		_message("Đã nhận món -> %s. %s" % [Config.STOPS[int(order.to)].name, pickup_line])
 	elif order.stage == "delivery":
+		var to_idx := int(order.to)
+		var cust_speaker := "Khách nhận • %s" % Config.STOPS[to_idx].name
 		if bool(order.get("boom", false)):
+			var boom_ev := "customer_no_answer" if rng.randi_range(0, 1) == 0 else "customer_refuse"
+			GameState.emit_npc_dialogue(boom_ev, cust_speaker, -4)
 			GameState.fail_order("Khách không nghe máy / boom đơn.")
 			return
 		var quality := clampf((float(order.hot) + float(order.integrity)) / 200.0, 0.0, 1.0)
 		var pay := roundi(float(order.pay) * (Config.ORDER.minimum_pay_factor + (1.0 - Config.ORDER.minimum_pay_factor) * quality))
 		var tip := roundi(float(order.tip) * quality) if quality >= Config.ORDER.quality_tip_threshold else 0
+		if tip > 0 and GameState.npc_relation("customer") >= 70:
+			tip = roundi(float(tip) * 1.1)
+		var damaged := float(order.integrity) < 70.0 or quality < Config.ORDER.quality_tip_threshold
+		var cust_ev := "customer_damaged" if damaged else ("customer_tip" if tip > 0 else "customer_on_time")
 		GameState.complete_order(pay, tip, quality)
-		var cust_ev := "customer_tip" if tip > 0 else ("customer_on_time" if quality >= Config.ORDER.quality_tip_threshold else "customer_damaged")
-		var cust_line := RpgData.dialogue_line(cust_ev)
+		var cust_payload := GameState.emit_npc_dialogue(cust_ev, cust_speaker, -2 if damaged else 3)
+		var cust_line := str(cust_payload.get("line", RpgData.dialogue_line(cust_ev)))
 		_message("Đã giao! +%s (tip %s). %s" % [Config.money_text(pay + tip), Config.money_text(tip), cust_line])
 
 func cargo_shock(strength: float) -> void:
@@ -133,7 +156,8 @@ func cargo_shock(strength: float) -> void:
 	if not bool(order.spill_reported) and rng.randf() < Config.ORDER.spill_chance:
 		order.spill_reported = true
 		order.integrity = maxf(0.0, float(order.integrity) - damage * Config.ORDER.spill_extra_damage_factor)
-		var brake_line := RpgData.dialogue_line("road_hard_brake")
+		var brake_payload := GameState.emit_npc_dialogue("road_hard_brake", "Người đi đường")
+		var brake_line := str(brake_payload.get("line", ""))
 		_message(brake_line if not brake_line.is_empty() else "Tin nhắn: chạy xóc làm đổ nước, hàng bị giảm chất lượng.")
 	GameState.save_game()
 	GameState.changed.emit()

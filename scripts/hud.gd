@@ -58,10 +58,14 @@ var minimap_card: PanelContainer
 var minimap_ctrl: Control
 var nav_direction_label: Label
 
-# Speedometer & toast message
+# Speedometer, toast message & NPC dialogue box
 var speed_label: Label
 var notification_panel: PanelContainer
 var notification: Label
+var dialogue_panel: PanelContainer
+var dialogue_style: StyleBoxFlat
+var dialogue_speaker_label: Label
+var dialogue_line_label: Label
 
 # Touch controls
 var action_label: Label
@@ -82,6 +86,7 @@ var menu_box: VBoxContainer
 var safe_area_override := Rect2i() # screen coordinates, for regression tests
 
 var _notice_seconds := 0.0
+var _dialogue_seconds := 0.0
 var _last_refresh := 0.0
 
 func configure(bike: CharacterBody3D, manager: Node) -> void:
@@ -108,11 +113,13 @@ func configure(bike: CharacterBody3D, manager: Node) -> void:
 	_build_touch_controls()
 	_build_menu_layer()
 	_build_job_popup()
+	_build_dialogue_box()
 	_build_notification_toast()
 
 	GameState.phase_changed.connect(_show_phase)
 	GameState.notice.connect(show_message)
 	GameState.save_failed.connect(show_message)
+	GameState.npc_dialogue.connect(show_npc_dialogue)
 	GameState.changed.connect(_refresh)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	_layout_safe()
@@ -443,6 +450,9 @@ func open_job_popup() -> void:
 	if GameState.has_active_order():
 		show_message("Đang có đơn dở — giao xong đơn hiện tại rồi mới đổi nghề.")
 		return
+	if not GameState.can_switch_job():
+		show_message("Đang trong ca làm — chỉ đổi nghề ở đầu ngày mới (06:30) hoặc tại Phòng trọ (18:00).")
+		return
 	if not is_instance_valid(job_popup):
 		return
 	_release_touch()
@@ -487,9 +497,10 @@ func _rebuild_job_popup() -> void:
 	head.add_child(sp)
 	_make_label(head, "Uy tín ★ %.1f" % GameState.stars, 15, Color("#fbbf24"), true)
 
-	var locked := GameState.has_active_order()
-	var sub_txt := "🔒 Đang có đơn dở — khóa đổi nghề để tránh lệch tiền/cọc." if locked else "Chọn 1 trong 4 nhánh nghề (chỉ đổi khi không giữ đơn đang giao)."
-	_make_label(job_popup_box, sub_txt, 13, Color("#fca5a5") if locked else COL_MUTED)
+	var locked_order := GameState.has_active_order()
+	var locked_shift := not GameState.can_switch_job()
+	var sub_txt := "🔒 Đang có đơn dở — khóa đổi nghề để tránh lệch tiền/cọc." if locked_order else ("🔒 Đã vào ca — chỉ đổi nghề ở đầu ngày mới hoặc tại Phòng trọ." if locked_shift else "Chọn 1 trong 4 nhánh nghề trước khi vào ca (hoặc đổi tại Phòng trọ).")
+	_make_label(job_popup_box, sub_txt, 13, Color("#fca5a5") if locked_shift else COL_MUTED)
 
 	var grid := GridContainer.new()
 	grid.name = "JobGrid"
@@ -519,12 +530,12 @@ func _rebuild_job_popup() -> void:
 		var desc := _make_label(box, _job_summary_text(job_id), 12, COL_MUTED)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-		var btn_caption := "✓ ĐANG CHẠY NGHỀ NÀY" if is_current else ("🔒 ĐANG CÓ ĐƠN DỞ" if locked else ("CẦN %.1f★" % need if not enough_stars else "CHỌN NGHỀ NÀY"))
+		var btn_caption := "✓ ĐANG CHẠY NGHỀ NÀY" if is_current else ("🔒 ĐANG CÓ ĐƠN DỞ" if locked_order else ("🔒 ĐANG TRONG CA" if locked_shift else ("CẦN %.1f★" % need if not enough_stars else "CHỌN NGHỀ NÀY")))
 		var btn := _button_in(box, btn_caption, func():
 			if GameState.set_job(job_id, true):
 				close_job_popup()
 			else:
-				_rebuild_job_popup(), is_current, is_current or locked or not enough_stars)
+				_rebuild_job_popup(), is_current, is_current or locked_shift or not enough_stars)
 		btn.name = "Select_%s" % job_id
 		btn.custom_minimum_size.y = 34
 		btn.add_theme_font_size_override("font_size", 13)
@@ -532,6 +543,79 @@ func _rebuild_job_popup() -> void:
 	var close_btn := _button_in(job_popup_box, "ĐÓNG", close_job_popup, false)
 	close_btn.name = "CloseJobPopup"
 	close_btn.custom_minimum_size.y = 38
+
+func _build_dialogue_box() -> void:
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.name = "DialogueBox"
+	dialogue_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	dialogue_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	dialogue_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	dialogue_panel.offset_left = -210
+	dialogue_panel.offset_right = 210
+	dialogue_panel.offset_bottom = -48
+	dialogue_panel.custom_minimum_size = Vector2(320, 0)
+	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialogue_style = _style_box(Color(0.06, 0.14, 0.19, 0.94), 12, 2, Color("#2dd4bf"), 14, 8)
+	dialogue_panel.add_theme_stylebox_override("panel", dialogue_style)
+	dialogue_panel.hide()
+	safe.add_child(dialogue_panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.name = "VBoxContainer"
+	vbox.add_theme_constant_override("separation", 3)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialogue_panel.add_child(vbox)
+
+	dialogue_speaker_label = _make_label(vbox, "", 13, Color("#fde68a"), true)
+	dialogue_speaker_label.name = "SpeakerLabel"
+	dialogue_line_label = _make_label(vbox, "", 14, COL_TEXT)
+	dialogue_line_label.name = "LineLabel"
+	dialogue_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_line_label.custom_minimum_size.x = 340
+
+func show_npc_dialogue(payload: Dictionary) -> void:
+	if not is_instance_valid(dialogue_panel) or payload.is_empty():
+		return
+	var line := str(payload.get("line", ""))
+	if line.is_empty():
+		return
+	var ctx := str(payload.get("context", "customer"))
+	var speaker := str(payload.get("speaker", RpgData.dialogue_speaker(ctx)))
+	var rep_delta := int(payload.get("rep_delta", 0))
+	var accent := Color("#2dd4bf")
+	var icon := "💬"
+	match ctx:
+		"restaurant":
+			accent = Color("#f59e0b")
+			icon = "🍜"
+		"customer":
+			accent = Color("#2dd4bf")
+			icon = "📦"
+		"road_user":
+			accent = Color("#fb923c")
+			icon = "🛵"
+		"police":
+			accent = Color("#60a5fa")
+			icon = "👮"
+		"mechanic":
+			accent = Color("#38bdf8")
+			icon = "🔧"
+		"environment":
+			accent = Color("#94a3b8")
+			icon = "🌧"
+	var rep_txt := ""
+	if rep_delta > 0:
+		rep_txt = "  •  +%d quan hệ" % rep_delta
+	elif rep_delta < 0:
+		rep_txt = "  •  %d quan hệ" % rep_delta
+	dialogue_speaker_label.text = "%s %s%s" % [icon, speaker, rep_txt]
+	dialogue_speaker_label.add_theme_color_override("font_color", accent)
+	dialogue_line_label.text = "“%s”" % line
+	if dialogue_style != null:
+		dialogue_style.border_color = accent
+	dialogue_panel.modulate.a = 1.0
+	dialogue_panel.show()
+	_dialogue_seconds = maxf(2.0, float(payload.get("duration", 4.8)))
 
 func _build_notification_toast() -> void:
 	notification_panel = PanelContainer.new()
@@ -714,7 +798,7 @@ func _start_screen() -> void:
 func _character_screen() -> void:
 	_set_menu_dock_right(false, 560.0)
 	_clear_menu()
-	_menu_header("HỒ SƠ SHIPPER MỚI", "Chọn nhánh nghề khởi điểm (đổi thêm qua nút NGHỀ hoặc tại Phòng trọ)")
+	_menu_header("HỒ SƠ SHIPPER MỚI", "Chọn hồ sơ & nhánh nghề trước khi vào ca (chỉ đổi lại ở Phòng trọ hoặc đầu ngày mới)")
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -761,20 +845,22 @@ func _character_screen() -> void:
 	var job_col := VBoxContainer.new()
 	job_col.add_theme_constant_override("separation", 4)
 	menu_box.add_child(job_col)
-	_make_label(job_col, "Nhánh nghề khởi điểm (4 nhánh)", 13, COL_MUTED)
+	_make_label(job_col, "Nhánh nghề khởi điểm trước khi vào ca (4 nhánh)", 13, Color("#fde68a"))
 	var job_choice := _choice_in(job_col, job_labels)
 	job_choice.name = "InitialJobChoice"
+	var job_desc := _make_label(job_col, _job_summary_text(job_ids[0]) if not job_ids.is_empty() else "", 12, COL_MUTED)
+	job_desc.name = "InitialJobSummary"
+	job_choice.item_selected.connect(func(idx: int):
+		if idx >= 0 and idx < job_ids.size():
+			job_desc.text = _job_summary_text(job_ids[idx]))
 
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	menu_box.add_child(actions)
 	_button_in(actions, "QUAY LẠI", _start_screen, false)
 	_button_in(actions, "NHẬN XE • VÀO CA", func():
-		if GameState.create_character(name_field.text, shirt.get_item_text(shirt.selected), plate.text, origin.get_item_text(origin.selected)):
-			if job_choice.selected >= 0 and job_choice.selected < job_ids.size():
-				var picked_job := job_ids[job_choice.selected]
-				if picked_job != GameState.job:
-					GameState.set_job(picked_job)
+		var picked_job := job_ids[job_choice.selected] if job_choice.selected >= 0 and job_choice.selected < job_ids.size() else "food_shipper"
+		if GameState.create_character(name_field.text, shirt.get_item_text(shirt.selected), plate.text, origin.get_item_text(origin.selected), picked_job):
 			GameState.resume_game()
 		else:
 			show_message("Vui lòng nhập tên và biển số hợp lệ."), true)
@@ -783,6 +869,9 @@ func _show_phase(phase: String) -> void:
 	_release_touch()
 	if is_instance_valid(job_popup) and job_popup.visible:
 		job_popup.hide()
+	if is_instance_valid(dialogue_panel) and phase not in ["morning", "work"]:
+		dialogue_panel.hide()
+		_dialogue_seconds = 0.0
 	work_ui.visible = phase in ["morning", "work"]
 	menu.visible = phase in ["summary", "room"]
 	touch_controls.set_enabled(phase == "work")
@@ -818,6 +907,16 @@ func _summary() -> void:
 	_stat_pair(grid, "Công chạy đơn", _vnd(int(ledger.delivery)), COL_TEXT)
 	_stat_pair(grid, "Tiền tip khách", _vnd(int(ledger.tips)), Color("#fbbf24"))
 	_stat_pair(grid, "Tiền phạt", "-%s" % _vnd(int(ledger.penalty)) if int(ledger.penalty) > 0 else "0 đ", Color("#f87171") if int(ledger.penalty) > 0 else COL_MUTED)
+
+	var story := GameState.daily_story
+	var story_done := bool(story.get("completed", false))
+	var story_lbl := _make_label(menu_box, "Sự kiện ngày: %s (%s)  •  Chuỗi ca sạch: %d ngày" % [
+		str(story.get("title", "Ca thường")),
+		"✓ Hoàn thành" if story_done else "Chưa đạt",
+		GameState.shift_streak
+	], 13, Color("#4ade80") if story_done else COL_MUTED)
+	story_lbl.name = "StorySummaryLabel"
+	story_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var wallet := _make_label(menu_box, "Số dư ví hiện tại: %s" % _vnd(GameState.money), 18, Color("#5eead4"), true)
 	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -857,7 +956,7 @@ func _room() -> void:
 		roundi(GameState.stamina), roundi(GameState.morale), GameState.fuel, cap, debt_txt
 	], 14, Color("#fde68a") if GameState.rent_debt > 0 else COL_MUTED)
 
-	# Chọn 4 nhánh nghề (Giao đồ ăn / COD tuần / ba gác / Hỏa tốc VIP): đổi khi không có đơn dở.
+	# Chọn 4 nhánh nghề (Giao đồ ăn / COD tuần / ba gác / Hỏa tốc VIP): đổi khi ở Phòng trọ / đầu ngày mới.
 	var job_row := HBoxContainer.new()
 	job_row.name = "JobRow"
 	job_row.add_theme_constant_override("separation", 6)
@@ -884,6 +983,14 @@ func _room() -> void:
 		GameState.license_points, gplx_max,
 		GameState.traffic_warnings, int(Config.POLICE.warn_limit)
 	], 12, COL_MUTED)
+	var rel_lbl := _make_label(menu_box, "Quan hệ: Quán %d • Khách %d • CSGT %d • Thợ %d  •  Chuỗi ca: %d" % [
+		GameState.npc_relation("restaurant"),
+		GameState.npc_relation("customer"),
+		GameState.npc_relation("police"),
+		GameState.npc_relation("mechanic"),
+		GameState.shift_streak
+	], 12, Color("#93c5fd"))
+	rel_lbl.name = "NpcRelationsLabel"
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
@@ -905,17 +1012,17 @@ func _room() -> void:
 		var cost := int(Config.LIVING[action])
 		var full: bool = (action == "meal" and GameState.stamina >= 100.0) or (action != "meal" and GameState.morale >= 100.0)
 		var btn := _button_in(left_col, "%s • %dk" % [title_map[action], cost / 1000], GameState.living_action.bind(action), false, full)
-		btn.custom_minimum_size.y = 38
+		btn.custom_minimum_size.y = 36
 		btn.add_theme_font_size_override("font_size", 14)
 
 	var fuel_price_k := roundi(float(RpgData.fuel_price_per_liter()) / 1000.0)
 	var refuel_btn := _button_in(left_col, "Đổ đầy bình (%dk/L)" % fuel_price_k, GameState.refuel, false, GameState.fuel >= cap - 0.01)
-	refuel_btn.custom_minimum_size.y = 38
+	refuel_btn.custom_minimum_size.y = 36
 	refuel_btn.add_theme_font_size_override("font_size", 14)
 
 	var rent_label := "Trả nợ trọ (%s)" % _vnd(GameState.rent_debt) if GameState.rent_debt > 0 else "Tiền trọ: Không nợ"
 	var rent_btn := _button_in(left_col, rent_label, GameState.living_action.bind("rent"), false, GameState.rent_debt <= 0)
-	rent_btn.custom_minimum_size.y = 38
+	rent_btn.custom_minimum_size.y = 36
 	rent_btn.add_theme_font_size_override("font_size", 14)
 
 	# Cột phải: 4 hạng mục nâng cấp xe & đồ nghề.
@@ -933,11 +1040,11 @@ func _room() -> void:
 		var up_btn := _button_in(right_col, "%s (Lv.%d/%d) • %s" % [
 			Config.UPGRADES[id].label, level, max_lv, price_txt
 		], GameState.buy_upgrade.bind(id), false, price < 0)
-		up_btn.custom_minimum_size.y = 38
+		up_btn.custom_minimum_size.y = 36
 		up_btn.add_theme_font_size_override("font_size", 14)
 
 	var sleep_btn := _button_in(menu_box, "NGỦ NGHỈ • SANG NGÀY MỚI (06:30)", GameState.sleep_next_day, true)
-	sleep_btn.custom_minimum_size.y = 44
+	sleep_btn.custom_minimum_size.y = 42
 
 func _refresh() -> void:
 	if not is_instance_valid(day_clock_label):
@@ -945,7 +1052,7 @@ func _refresh() -> void:
 	if GameState.running and GameState.phase == "room":
 		_room()
 	if is_instance_valid(job_popup) and job_popup.visible:
-		if GameState.has_active_order():
+		if not GameState.can_switch_job():
 			close_job_popup()
 		else:
 			_rebuild_job_popup()
@@ -960,10 +1067,15 @@ func _update_work() -> void:
 	stars_label.text = "★ %.1f" % GameState.stars
 	money_label.text = _vnd(GameState.money)
 	if is_instance_valid(job_button):
-		var locked_job := GameState.has_active_order()
-		job_button.disabled = locked_job
-		job_button.text = "🔒 NGHỀ" if locked_job else "NGHỀ"
-		job_button.tooltip_text = "Đang có đơn dở — giao xong mới đổi nghề" if locked_job else ("Đang chạy: %s" % str(Config.JOBS.get(GameState.job, {}).get("label", GameState.job)))
+		var can_switch := GameState.can_switch_job()
+		job_button.disabled = not can_switch
+		job_button.text = "NGHỀ" if can_switch else "🔒 NGHỀ"
+		if GameState.has_active_order():
+			job_button.tooltip_text = "Đang có đơn dở — giao xong mới đổi nghề"
+		elif not can_switch:
+			job_button.tooltip_text = "Đang trong ca làm — chỉ đổi nghề ở đầu ngày mới hoặc Phòng trọ"
+		else:
+			job_button.tooltip_text = "Đang chạy: %s" % str(Config.JOBS.get(GameState.job, {}).get("label", GameState.job))
 
 	stamina_bar.value = GameState.stamina
 	stamina_val.text = "%d%%" % roundi(GameState.stamina)
@@ -1001,11 +1113,12 @@ func _update_work() -> void:
 	var order := GameState.order
 	if GameState.phase == "morning":
 		quality_row.hide()
-		order_stage_badge.text = "CA SÁNG"
+		var story := GameState.daily_story
+		order_stage_badge.text = "CA SÁNG • NGÀY %d" % GameState.day
 		order_stage_badge.add_theme_color_override("font_color", Color("#fde68a"))
 		order_deadline_label.text = "07:00 mở app"
-		order_title_label.text = "Chuẩn bị vào ca giao hàng"
-		order_detail_label.text = "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."
+		order_title_label.text = str(story.get("title", "Chuẩn bị vào ca giao hàng"))
+		order_detail_label.text = str(story.get("summary", "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."))
 		nav_direction_label.text = "07:00 bắt đầu ca"
 		order_card_style.border_color = COL_BORDER
 	elif order.is_empty():
@@ -1129,6 +1242,12 @@ func _process(delta: float) -> void:
 			notification_panel.modulate.a = clampf(_notice_seconds / 0.6, 0.0, 1.0)
 		if _notice_seconds <= 0.0:
 			notification_panel.hide()
+	if _dialogue_seconds > 0.0:
+		_dialogue_seconds -= delta
+		if _dialogue_seconds <= 0.6 and is_instance_valid(dialogue_panel):
+			dialogue_panel.modulate.a = clampf(_dialogue_seconds / 0.6, 0.0, 1.0)
+		if _dialogue_seconds <= 0.0 and is_instance_valid(dialogue_panel):
+			dialogue_panel.hide()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:

@@ -63,23 +63,18 @@ func _run() -> void:
 			sel_btn.pressed.emit()
 		check(GameState.job == jid and not popup.visible, "jobs: popup switched to %s and closed cleanly" % jid)
 
-	# 3. Sang ca work: vẫn mở được popup khi chưa nhận đơn (hoặc mới ở stage offer), nhưng KHÓA khi đang có đơn dở (pickup/delivery).
+	# 3. Sang ca work: Phase 4B khóa đổi nghề giữa ca (kể cả khi chưa nhận đơn) và vẫn giữ khóa đơn dở (pickup/delivery), chỉ mở lại ở Phòng trọ / đầu ngày mới.
 	GameState.advance_clock(30)
 	check(GameState.phase == "work", "p3a: entered work phase")
 	orders.rng.seed = 19
 	orders.generate_offer()
 	check(GameState.order.stage == "offer" and not GameState.has_active_order(), "jobs: unaccepted offer is not an active locked order")
 	hud._update_work()
-	check(not job_btn.disabled, "ui: JobButton stays unlocked while order is only an offer")
+	check(job_btn.disabled, "ui: JobButton locked mid-shift during work phase")
 	hud.open_job_popup()
-	grid = hud.get_node_or_null("SafeArea/JobPopup/CenterContainer/JobPopupCard/JobPopupBox/JobGrid") as GridContainer
-	var cod_btn := grid.find_child("Select_cod_courier", true, false) as Button if grid != null else null
-	if cod_btn != null:
-		cod_btn.pressed.emit()
-	check(GameState.job == "cod_courier" and GameState.order.is_empty(), "jobs: switching career during offer clears stale offer safely")
+	check(not popup.visible and not GameState.set_job("cod_courier", true) and GameState.job == "food_shipper", "jobs: mid-shift career switch blocked during work phase")
 
 	# Nhận đơn -> stage pickup -> khóa cứng nút NGHỀ, popup và GameState.set_job().
-	orders.generate_offer()
 	GameState.order.boom = false
 	GameState.order.change_address = false
 	orders.interact_at(Vector3.ZERO)
@@ -88,7 +83,7 @@ func _run() -> void:
 	check(job_btn.disabled, "ui: JobButton disabled while pickup order is in progress")
 	hud.open_job_popup()
 	check(not popup.visible, "ui: open_job_popup blocked while active order is in progress")
-	check(not GameState.set_job("cargo_truck", true) and GameState.job == "cod_courier", "jobs: set_job locked during pickup order")
+	check(not GameState.set_job("cargo_truck", true) and GameState.job == "food_shipper", "jobs: set_job locked during pickup order")
 
 	# Lấy hàng -> stage delivery -> vẫn khóa đổi nghề.
 	var pickup_pos := Config.stop_position(int(GameState.order.from))
@@ -97,18 +92,19 @@ func _run() -> void:
 	hud._update_work()
 	check(job_btn.disabled and not GameState.set_job("vip_express", true), "jobs: set_job & JobButton locked during delivery stage")
 
-	# Giao xong -> mở khóa lại ngay.
+	# Giao xong -> hết đơn dở nhưng vẫn khóa đổi nghề cho tới Phòng trọ / đầu ngày mới.
 	var drop_pos := Config.stop_position(int(GameState.order.to))
 	orders.interact_at(drop_pos)
 	hud._update_work()
-	check(GameState.order.is_empty() and not job_btn.disabled and GameState.set_job("food_shipper", true), "jobs: career switch unlocked immediately after completing delivery")
+	check(GameState.order.is_empty() and not GameState.has_active_order() and job_btn.disabled, "jobs: delivery cleared active order while mid-shift lock remains until room")
 
-	# Kiểm tra đường dẫn chọn 4 nghề tại Phòng trọ 18:00.
+	# Kiểm tra đường dẫn chọn 4 nghề tại Phòng trọ 18:00 (được mở khóa lại).
 	GameState.minute = 1019.0
 	GameState.advance_clock(61.0)
 	check(GameState.phase == "room", "p3a: entered room phase")
 	var room_row: Node = hud.menu_box.find_child("JobRow", true, false)
-	check(room_row != null and hud.menu_box.find_child("RoomJob_vip_express", true, false) != null, "ui: RoomDashboard JobRow exposes all 4 careers")
+	check(room_row != null and hud.menu_box.find_child("RoomJob_vip_express", true, false) != null and GameState.set_job("cod_courier"), "ui: RoomDashboard JobRow exposes all 4 careers and unlocks switching")
+	GameState.set_job("food_shipper")
 
 	# 4. Kiểm tra map tĩnh Phase 3A (.glb), va chạm BoxShape3D gọn, đồng bộ điểm dừng và minimap xoay theo xe.
 	GameState.sleep_next_day()
