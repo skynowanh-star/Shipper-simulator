@@ -166,6 +166,8 @@ jobs:
             [[ "$IOS_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::IOS_TEAM_ID must be 10 alphanumeric characters."; exit 1; }
             sed -i '' "s/application\/app_store_team_id=\"0000000000\"/application\/app_store_team_id=\"$IOS_TEAM_ID\"/" export_presets.cfg
           fi
+          # Remove stale imported textures so ETC2/ASTC is regenerated for iOS.
+          rm -rf -- .godot/imported
           "$GODOT" --headless --editor --path . --import --quit
           mkdir -p "$RUNNER_TEMP/ios"
           "$GODOT" --headless --path . --export-release "iOS Xcode" "$RUNNER_TEMP/ios/ShipperSimulator.ipa"
