@@ -137,19 +137,36 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	save_game()
 	changed.emit()
 
-## Đổi nghề: chỉ lúc sáng/phòng trọ, không có đơn dở, đủ sao uy tín.
-func set_job(id: String) -> bool:
+## Đang có đơn dở (đã nhận, chưa giao/chốt) -> khóa đổi nghề để tránh lệch tiền/cọc.
+func has_active_order() -> bool:
+	return not order.is_empty() and str(order.get("stage", "")) in ["pickup", "delivery"]
+
+## Kiểm tra quyền đổi nghề: `allow_work_popup = true` cho phép mở từ nút `NGHỀ` trên HUD khi chưa ôm đơn dở.
+func can_switch_job(allow_work_popup: bool = false) -> bool:
+	if has_active_order():
+		return false
+	if phase in ["morning", "room"]:
+		return true
+	return allow_work_popup and phase == "work"
+
+## Đổi nghề: mặc định ở sáng/phòng trọ, hoặc từ popup `NGHỀ` trên HUD khi chưa nhận đơn dở (`pickup`/`delivery`), và đủ sao uy tín.
+func set_job(id: String, from_popup: bool = false) -> bool:
 	if not Config.JOBS.has(id) or not bool(Config.JOBS[id].enabled) or id == job:
 		return false
-	if phase not in ["morning", "room"] or not order.is_empty():
-		notice.emit("Chỉ đổi nghề khi không có đơn đang chạy (sáng / phòng trọ).")
+	if has_active_order():
+		notice.emit("Đang có đơn dở — hoàn thành đơn trước khi đổi nghề để tránh lệch tiền/cọc.")
+		return false
+	if not can_switch_job(from_popup):
+		notice.emit("Chỉ đổi nghề khi không có đơn đang chạy (sáng / phòng trọ hoặc nút NGHỀ).")
 		return false
 	var need := float(Config.job_value(id, "min_stars", 0.0))
 	if stars < need:
 		notice.emit("Cần tối thiểu %.1f★ để nhận nghề này (hiện %.1f★)." % [need, stars])
 		return false
 	job = id
-	next_offer = maxf(next_offer, float(Config.WORK_START))
+	if not order.is_empty() and str(order.get("stage", "")) == "offer":
+		order.clear()
+	next_offer = maxf(next_offer, minute if phase == "work" else float(Config.WORK_START))
 	save_game()
 	changed.emit()
 	notice.emit("Đã chuyển sang: %s." % Config.JOBS[id].label)

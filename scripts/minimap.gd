@@ -88,7 +88,9 @@ func _draw() -> void:
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
 
-	# Các ô nhà phố (đa giác xoay).
+	# Các ô nhà phố (đa giác xoay) + lối hẻm Sài Gòn giữa hai dãy nhà.
+	var alley_col := Color(0.18, 0.30, 0.36, 0.9)
+	var alley_px := maxf(1.5, 2.5 * _scale_px())
 	for gx in range(-radius, radius):
 		for gz in range(-radius, radius):
 			var x0 := gx * step + 4.8
@@ -97,6 +99,8 @@ func _draw() -> void:
 			var z1 := (gz + 1) * step - 4.8
 			var quad := PackedVector2Array([_to_map(x0, z0), _to_map(x1, z0), _to_map(x1, z1), _to_map(x0, z1)])
 			draw_colored_polygon(quad, Color(0.12, 0.23, 0.28, 0.85))
+			var mid_x := (gx + 0.5) * step
+			draw_line(_to_map(mid_x, z0), _to_map(mid_x, z1), alley_col, alley_px)
 
 	# Lưới đường.
 	var road_col := Color(0.24, 0.35, 0.41, 0.95)

@@ -14,30 +14,35 @@ Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke te
 ├── HANDOFF.md                   # tài liệu này
 ├── project.godot                # autoload, input, Mobile, landscape
 ├── export_presets.cfg           # Android APK/AAB và iOS Xcode
+├── assets/
+│   └── zones/
+│       └── city_sample.glb      # Bản đồ mẫu tĩnh phố Sài Gòn bake offline từ pipeline OSM/DEM
 ├── docs/
 │   └── osm_dem_pipeline.md      # quy trình bake tĩnh .osm + DEM sang Zone .tscn (offline)
+├── tools/
+│   └── bake_city_glb.py         # script offline bake .glb mẫu (scale 1:1, offset (0,0,0))
 ├── scenes/
 │   ├── main.tscn                # composition root (City/Zone + Traffic + Services + Room + Player + HUD)
 │   ├── player.tscn              # xe máy low-poly + shipper + thùng giữ nhiệt
 │   ├── room.tscn                # cảnh phòng trọ Sài Gòn 3D (diorama lúc 18:00)
 │   └── zones/
-│       ├── map_city.tscn        # Zone phố Sài Gòn 5×5 (active mặc định)
+│       ├── map_city.tscn        # Zone phố Sài Gòn 5×5 nạp CityGLB tĩnh + collider BoxShape3D gọn
 │       ├── map_rural.tscn       # Zone nông thôn (placeholder phẳng + rào biên)
 │       └── map_mountain.tscn    # Zone miền núi (placeholder phẳng + rào biên)
 ├── scripts/
 │   ├── config.gd                # Config autoload: toàn bộ balance, 4 nghề, đèn/AI/CSGT, dịch vụ, zones
-│   ├── game_state.gd            # GameState autoload: economy, 4 nghề, cảnh báo CSGT, độ bền xe, save
+│   ├── game_state.gd            # GameState autoload: economy, 4 nghề, khóa đơn dở, CSGT, độ bền xe, save
 │   ├── order_manager.gd         # một đơn, hệ số theo nghề, deadline, sự cố đời thường
 │   ├── vehicle_controller.gd    # CharacterBody3D arcade-sim + hoạt ảnh xe/shipper + kẹp biên an toàn
 │   ├── zone.gd                  # base class & contract chung cho mọi địa hình Zone
-│   ├── city.gd                  # Zone phố Sài Gòn low-poly, rào chắn + biển HẾT ĐƯỜNG cuối phố
+│   ├── city.gd                  # Zone phố Sài Gòn nạp city_sample.glb + BoxShape3D nhà/rào biên + nhãn 3D
 │   ├── traffic.gd               # đèn xanh/vàng/đỏ đếm ngược, 8 AI chạy tuyến cố định, CSGT bắt đèn đỏ
 │   ├── services.gd              # tương tác ven đường: trạm xăng, tiệm sửa xe, phòng trọ nghỉ trưa
 │   ├── nav_hint.gd              # hysteresis + debounce chống nháy QUAY ĐẦU (<15 m) đồng bộ minimap
 │   ├── room.gd                  # dựng phòng trọ 3D, nội thất, quạt xoay, đồ nghề, nhân vật nghỉ
-│   ├── minimap.gd               # minimap radar 2D, ghim dịch vụ & mũi tên dẫn hướng đồng bộ NavHint
+│   ├── minimap.gd               # minimap radar 2D xoay theo xe, hẻm Sài Gòn, ghim dịch vụ & NavHint
 │   ├── main.gd                  # kết nối signals, load_zone(), cảnh báo biên, camera, mưa MultiMesh
-│   ├── hud.gd                   # HUD landscape, chọn nghề ở phòng trọ, gợi ý dịch vụ, safe-area
+│   ├── hud.gd                   # HUD landscape, nút NGHỀ + JobPopup trong SafeArea, phòng trọ, safe-area
 │   └── touch_controls.gd        # router raw touch theo ngón, hitbox = rect hiển thị
 └── tests/
     ├── smoke.tscn
@@ -45,7 +50,9 @@ Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke te
     ├── mobile_controls.tscn
     ├── mobile_controls.gd       # 28 regression đa chạm, phanh/lùi, va chạm, safe-area
     ├── phase2.tscn
-    └── phase2.gd                # 42 kiểm thử Phase 2: debounce nav, đèn/AI/CSGT, 4 nghề, dịch vụ, zones
+    ├── phase2.gd                # 42 kiểm thử Phase 2: debounce nav, đèn/AI/CSGT, 4 nghề, dịch vụ, zones
+    ├── phase3a.tscn
+    └── phase3a.gd               # 33 kiểm thử Phase 3A: UI/khóa 4 nghề, map_city .glb, BoxShape3D, minimap
 ```
 
 Godot tạo thêm file `*.gd.uid` (text, nên giữ trong Git); không commit
@@ -133,11 +140,9 @@ Main (Node3D; main.gd)
 ├── WorldEnvironment
 ├── Sun (DirectionalLight3D)
 ├── City (Node3D; scenes/zones/map_city.tscn → city.gd extends zone.gd)
-│   ├── Ground / AsphaltBase / RoadNS / RoadEW / RoadMarkings (MultiMeshInstance3D)
-│   ├── Sidewalk / Townhouse / Roof / Awning / Balcony / Tree / Lamp
-│   ├── Edge / EdgeStripe / EdgeHazard / EdgeSignBoard / EdgeWarning (rào biên 2,4 m + biển cuối đường)
-│   ├── StaticBody3D + CollisionShape3D (nhà, sàn, biên)
-│   └── StopPad + StopKiosk + Label3D (8 điểm nhận/trả, tạo runtime)
+│   ├── CityGLB (res://assets/zones/city_sample.glb; scale (1,1,1), offset (0,0,0): RoadSurface + CityStatic)
+│   ├── GroundCollider / BlockCollider_<gx>_<gz>_<side> / EdgeColliderX_* / EdgeColliderZ_* (StaticBody3D + BoxShape3D)
+│   └── EdgeWarning + StopLabel_<0..7> (Label3D biển cảnh báo biên & 8 điểm nhận/trả đồng bộ Config.STOPS)
 ├── Room (Node3D; room.tscn / room.gd, bật khi phase == "room")
 ├── Player (CharacterBody3D; player.tscn / vehicle_controller.gd)
 │   ├── CollisionShape3D
@@ -162,12 +167,13 @@ Main (Node3D; main.gd)
 ├── OrderManager (Node; order_manager.gd)
 └── HUD (CanvasLayer; hud.gd)
     └── SafeArea (Control, runtime)
-        ├── WorkUI (StatusCard, OrderCard, MinimapCard/Minimap, SpeedPill)
+        ├── WorkUI (StatusCard [+ TopRow/JobButton `NGHỀ`, FuelButton `+ XĂNG`], OrderCard, MinimapCard/Minimap, SpeedPill)
         │   └── TouchControls (Control; touch_controls.gd)
         │       ├── steer_left / steer_right (PanelContainer)
         │       ├── brake / gas (PanelContainer)
         │       └── reverse / interact (PanelContainer)
-        ├── MenuLayer (Start / CharacterCreator / DaySummary / RoomDashboard 2 cột)
+        ├── MenuLayer (Start / CharacterCreator [+ InitialJobChoice] / DaySummary / RoomDashboard [+ JobRow])
+        ├── JobPopup (Backdrop + CenterContainer/JobPopupCard/JobPopupBox/JobGrid 4 nghề)
         └── Message (PanelContainer toast, runtime, MOUSE_FILTER_IGNORE)
 ```
 
@@ -310,6 +316,7 @@ godot --headless --path . --import
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/smoke.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/mobile_controls.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase2.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase3a.tscn
 godot --path .
 ```
 
@@ -386,3 +393,43 @@ Chưa có benchmark GPU trên thiết bị di động thật hoặc chữ ký ph
   - `res://scenes/zones/map_mountain.tscn` (`zone_id = "mountain"`, `ready = false`, `extent = 120.0`, placeholder nhẹ).
 - **Hoán đổi & tái sử dụng lõi**: `Main.load_zone(zone_id)` nạp scene Zone vào vị trí node `$City`, cập nhật `Player.play_limit`, đặt xe về `get_spawn()`, tự ẩn/hiện `Traffic` + `Services` theo `has_traffic()` và dùng chung toàn bộ `Player`, `OrderManager`, `HUD`.
 - **Quy trình `.osm` + DEM tĩnh**: mô tả chi tiết tại `docs/osm_dem_pipeline.md` — mọi bước đọc `.osm` và lấy mẫu cao độ DEM phải bake **offline** ra `.tscn`/`ArrayMesh` tĩnh trước khi đóng gói, tuyệt đối không parse `.osm` lúc mở app.
+
+## Phase 3A – Hotfix UI chọn 4 nhánh nghề & Bản đồ mẫu tĩnh `.glb` cho `map_city.tscn`
+
+### 1. Đường dẫn UI chọn 4 nhánh nghề (`Config.JOBS` ↔ `HUD` / `GameState`)
+- **4 nhánh nghề trong `Config.JOBS`**:
+  1. `food_shipper` — Giao đồ ăn (lương cứng ngày `80.000 đ`).
+  2. `cod_courier` — Giao COD lương tuần (`1.800.000 đ`, yêu cầu `>= 3,5★`).
+  3. `cargo_truck` — Chở hàng ba gác (`+250.000 đ`/chuyến gig, hao xăng `2,2×`).
+  4. `vip_express` — Hỏa tốc VIP hợp đồng tháng (`9.000.000 đ`, yêu cầu `>= 4,3★`).
+- **3 đường dẫn UI nối trực tiếp với `Config.JOBS` và `GameState.set_job`**:
+  - **Nút `NGHỀ` gọn trên HUD (trong `SafeArea`)**: `HUD/SafeArea/WorkUI/StatusCard/VBoxContainer/TopRow/JobButton` (đặt cạnh ví tiền và nút `FuelButton` `+ XĂNG`), gọi `HUD.open_job_popup()`.
+  - **Popup chọn nghề (`JobPopup` trong `SafeArea`)**: `HUD/SafeArea/JobPopup/CenterContainer/JobPopupCard/JobPopupBox/JobGrid` chứa 4 thẻ `JobCard_<job_id>` và nút `Select_<job_id>` (gọi `GameState.set_job(job_id, true)`). Khi mở popup sẽ tạm tắt `TouchControls` để không rò cảm ứng lái xe, đóng popup tự bật lại ở phase `work`.
+  - **Tạo hồ sơ mới & Phòng trọ 18:00**:
+    - Màn tạo hồ sơ: `OptionButton` `InitialJobChoice` trong `HUD/SafeArea/MenuLayer/.../VBoxContainer`.
+    - Màn Phòng trọ 18:00: hàng `JobRow` (`RoomJob_<job_id>`) trong `HUD/SafeArea/MenuLayer/.../VBoxContainer/JobRow`.
+
+### 2. Quy tắc khóa đổi nghề khi đang có đơn dở (`GameState.has_active_order`, `GameState.set_job`)
+- **Định nghĩa đơn dở (`has_active_order() == true`)**: `GameState.order` không rỗng và `order.stage in ["pickup", "delivery"]` (đã nhận đơn, đang đi lấy hoặc đang giao cho khách).
+- **Khi đang có đơn dở (`pickup` / `delivery`)**:
+  - Khóa cứng `GameState.set_job(...)` (trả `false`, phát thông báo nhắc giao xong đơn hiện tại để tránh lệch tiền/cọc).
+  - Nút `JobButton` trên HUD chuyển sang trạng thái `disabled = true` (`🔒 NGHỀ`); `HUD.open_job_popup()` từ chối mở và tự đóng nếu đang mở.
+- **Khi chưa ôm đơn dở** (`order` rỗng hoặc mới ở `stage == "offer"` chưa nhận):
+  - Cho phép mở `JobPopup` từ nút `NGHỀ` (ở `morning` / `work`) hoặc chọn tại `RoomDashboard` (`room`), kiểm tra điều kiện `stars >= min_stars`.
+  - Nếu đang có đơn đề nghị `stage == "offer"` chưa nhận mà người chơi đổi sang nghề khác qua `JobPopup`, đơn đề nghị cũ tự được xóa sạch (`order.clear()`) để phát đơn mới theo đúng hệ số nghề vừa chọn; gọi trực tiếp `GameState.set_job(id)` không qua popup trong ca `work` vẫn giữ nguyên hành vi từ chối cũ (bảo toàn 100% kiểm thử Phase 2).
+
+### 3. Asset bản đồ mẫu tĩnh `.glb`, Scale/Offset & Va chạm (`scenes/zones/map_city.tscn`, `scripts/city.gd`)
+- **Asset tĩnh**: `res://assets/zones/city_sample.glb` (sinh offline bằng `tools/bake_city_glb.py` theo `docs/osm_dem_pipeline.md`, quy chiếu gốc WGS84 `(10.7769, 106.6951, 4.5 m)` với DEM đồng bằng phẳng `y = 0`).
+  - Quy mô ngân sách mobile: **14.676 tam giác** (`<= 35k`), **2 mesh tĩnh gộp** (`RoadSurface` + `CityStatic`, vertex color `COLOR_0` + `NORMAL`, không hoạt ảnh 3D nặng, không parse `.osm`/DEM lúc runtime), dung lượng `~1,19 MB` (`<= 1,5 MB`).
+  - Bao gồm: lưới đường chính `5×5` bước `32 m` (rộng `9 m`), vạch kẻ đường & vạch zebra 25 ngã tư, lối hẻm Sài Gòn (`2,5 m`) xuyên giữa hai dãy nhà mỗi ô phố (kèm cổng chào hẻm), khối nhà ống low-poly + mái hiên/ban công/bồn nước, mốc nhận diện (nhà lồng chợ khu `(-1, -1)`, cao ốc góc trung tâm `(0, 0)`), cây xanh/đèn đường, 8 bệ & quầy điểm dừng và rào biên `±72 m`.
+- **Transform đồng bộ 1:1**:
+  - Node trong `scenes/zones/map_city.tscn`: `Zone_city/CityGLB`.
+  - **Scale**: `Vector3(1.0, 1.0, 1.0)` (`1 unit = 1 m` vật lý Godot).
+  - **Offset (Position)**: `Vector3(0.0, 0.0, 0.0)` (tâm lưới trùng gốc `(0, 0, 0)`, khớp tuyệt đối với `Config.stop_position(0..7)`, `Traffic`, `Services` và `Minimap` xoay heading-up theo `player.rotation.y`).
+- **Va chạm tĩnh gọn (`BoxShape3D`)**:
+  - `GroundCollider`: `BoxShape3D(168, 1, 168)` tại `(0, -0.5, 0)`.
+  - `BlockCollider_<gx>_<gz>_<side>`: 2 khối `BoxShape3D(8.2, 10.0, 18.2)` mỗi ô phố đặt tại `center.x ± 5.35`, giữ thông thoáng lối hẻm `2,5 m` ở giữa để xe máy chạy xuyên hẻm được.
+  - `EdgeColliderX_±1` & `EdgeColliderZ_±1`: 4 bức rào biên cao `2,4 m` tại `±72 m`.
+- **Giữ sạch khung Zone lượt sau**: `scenes/zones/map_rural.tscn` và `scenes/zones/map_mountain.tscn` giữ nguyên placeholder phẳng nhẹ (`ready = false` trong `Config.ZONES`).
+- **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch, `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33** (`0` failure).
+
