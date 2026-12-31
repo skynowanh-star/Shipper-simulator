@@ -1,0 +1,4 @@
+# Generated GIS outputs / Python cache; source fixtures remain text.
+out/
+__pycache__/
+*.py[cod]
