@@ -9,6 +9,7 @@ const STATIC_GLB_OFFSET := Vector3.ZERO
 
 var _road_material: StandardMaterial3D
 var _stop_entries: Array[Dictionary] = []
+var _street_lights_group: Node3D
 
 func get_extent() -> float:
 	return Config.world_extent()
@@ -32,6 +33,7 @@ func _build_zone() -> void:
 	_configure_glb_materials()
 	_build_static_collisions(step, radius, span)
 	_build_edge_warning_labels(step, radius, extent)
+	_build_street_lights(step, radius)
 	for i in Config.STOPS.size():
 		_build_stop_label(i)
 
@@ -124,6 +126,78 @@ func _build_edge_warning_labels(step: float, radius: int, ext: float) -> void:
 				label.rotation.y = atan2(inward.x, inward.z)
 				label.position = board_pos + inward * 0.16
 				add_child(label)
+
+func _build_street_lights(step: float, radius: int) -> void:
+	var group := Node3D.new()
+	group.name = "StreetLights"
+	group.visible = false
+	add_child(group)
+	_street_lights_group = group
+
+	var lamp_positions: Array[Vector3] = []
+	for gx in range(-radius, radius):
+		for gz in range(-radius, radius):
+			var cx := (float(gx) + 0.5) * step
+			var cz := (float(gz) + 0.5) * step
+			lamp_positions.append(Vector3(cx - 9.8 + 1.05, 4.56, cz + 9.8))
+
+	var bulb_mesh := CylinderMesh.new()
+	bulb_mesh.top_radius = 0.24
+	bulb_mesh.bottom_radius = 0.16
+	bulb_mesh.height = 0.18
+	bulb_mesh.radial_segments = 6
+	bulb_mesh.rings = 0
+	var bulb_mat := StandardMaterial3D.new()
+	bulb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb_mat.albedo_color = Color("#fef08a")
+
+	var bulb_mm := MultiMesh.new()
+	bulb_mm.transform_format = MultiMesh.TRANSFORM_3D
+	bulb_mm.mesh = bulb_mesh
+	bulb_mm.instance_count = lamp_positions.size()
+
+	var pool_mesh := CylinderMesh.new()
+	pool_mesh.top_radius = 2.4
+	pool_mesh.bottom_radius = 2.4
+	pool_mesh.height = 0.02
+	pool_mesh.radial_segments = 8
+	pool_mesh.rings = 0
+	pool_mesh.cap_bottom = false
+	var pool_mat := StandardMaterial3D.new()
+	pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pool_mat.albedo_color = Color(1.0, 0.90, 0.58, 0.22)
+
+	var pool_mm := MultiMesh.new()
+	pool_mm.transform_format = MultiMesh.TRANSFORM_3D
+	pool_mm.mesh = pool_mesh
+	pool_mm.instance_count = lamp_positions.size()
+
+	for i in lamp_positions.size():
+		var lp: Vector3 = lamp_positions[i]
+		bulb_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, lp))
+		pool_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(lp.x, 0.055, lp.z)))
+
+	var bulb_mmi := MultiMeshInstance3D.new()
+	bulb_mmi.name = "LampBulbsMM"
+	bulb_mmi.multimesh = bulb_mm
+	bulb_mmi.material_override = bulb_mat
+	bulb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.add_child(bulb_mmi)
+
+	var pool_mmi := MultiMeshInstance3D.new()
+	pool_mmi.name = "LampPoolsMM"
+	pool_mmi.multimesh = pool_mm
+	pool_mmi.material_override = pool_mat
+	pool_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.add_child(pool_mmi)
+
+func set_night_lights(enabled: bool) -> void:
+	if _street_lights_group != null:
+		_street_lights_group.visible = enabled
+
+func are_night_lights_on() -> bool:
+	return _street_lights_group != null and _street_lights_group.visible
 
 func set_rain_wetness(is_raining: bool) -> void:
 	if _road_material != null:

@@ -31,9 +31,12 @@ var _anim_time := 0.0
 var _wheel_spin := 0.0
 var _jolt := 0.0
 var _interact_wave := 0.0
+var _brake_dive := 0.0
+var _headlight_fx: Node3D
 
 func _ready() -> void:
 	_apply_lowpoly_meshes()
+	_build_headlight_fx()
 	restore_pose()
 	hard_brake.connect(_on_shock)
 	strong_impact.connect(_on_shock)
@@ -68,6 +71,40 @@ func _assign_mesh(target: MeshInstance3D, m: Mesh, mat: StandardMaterial3D) -> v
 		target.mesh = m
 		target.material_override = mat
 
+func _build_headlight_fx() -> void:
+	if steering_pivot == null:
+		return
+	var fx := Node3D.new()
+	fx.name = "HeadlightFX"
+	fx.visible = false
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.albedo_color = Color(1.0, 0.95, 0.72, 0.34)
+	glow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.08
+	cone.bottom_radius = 0.85
+	cone.height = 4.6
+	cone.radial_segments = 6
+	cone.rings = 0
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var beam := MeshInstance3D.new()
+	beam.name = "HeadlightBeam"
+	beam.mesh = cone
+	beam.material_override = glow_mat
+	beam.position = Vector3(0.0, -0.35, -2.55)
+	beam.rotation = Vector3(-1.38, 0.0, 0.0)
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(beam)
+	steering_pivot.add_child(fx)
+	_headlight_fx = fx
+
+func set_headlight_enabled(enabled: bool) -> void:
+	if _headlight_fx != null:
+		_headlight_fx.visible = enabled
+
 func restore_pose() -> void:
 	var pose: Array = GameState.bike_pose
 	position = Vector3(float(pose[0]), 0.05, float(pose[1]))
@@ -75,6 +112,7 @@ func restore_pose() -> void:
 	speed = 0.0
 	velocity = Vector3.ZERO
 	_jolt = 0.0
+	_brake_dive = 0.0
 	_braking = false
 
 func trigger_interact_anim() -> void:
@@ -186,9 +224,12 @@ func _animate_visuals(delta: float, gas: float, brake_input: float, steer: float
 	if steering_pivot != null:
 		steering_pivot.rotation.y = lerp_angle(steering_pivot.rotation.y, target_steer_yaw, blend)
 
-	# Nhún giảm xóc thân xe + đèn phanh sáng đỏ khi bóp phanh.
-	var target_pitch := -0.055 * brake_input * clampf(speed / 6.0, 0.0, 1.0) + 0.03 * gas
+	# Nhún giảm xóc thân xe + chúi mũi nhẹ khi phanh gấp + đèn phanh sáng đỏ.
+	var hard_braking := brake_input * clampf(absf(speed) / 6.0, 0.0, 1.0)
+	_brake_dive = lerpf(_brake_dive, hard_braking, minf(delta * 12.0, 1.0))
+	var target_pitch := -0.085 * _brake_dive + 0.032 * gas * (1.0 - _brake_dive)
 	visual.rotation.x = lerp_angle(visual.rotation.x, target_pitch - sin(_jolt * 14.0) * _jolt * 0.07, blend)
+	visual.position.y = lerpf(visual.position.y, -0.035 * _brake_dive - absf(sin(_jolt * 12.0)) * _jolt * 0.025, blend)
 	if taillight_mesh != null and taillight_mesh.mesh != null:
 		var tail_mat := taillight_mesh.get_active_material(0) as StandardMaterial3D
 		if tail_mat != null:
