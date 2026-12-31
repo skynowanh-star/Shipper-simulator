@@ -21,11 +21,11 @@
 
 ## 2. Bản test iPhone: ưu tiên một IPA offline
 
-Giữ nguyên preset **iOS Xcode** (Godot 4.8.stable, Mobile): `include_filter="data/*.json"`, `exclude_filter="tests/*,data/README.md"`. `data/.gdignore` đã gỡ ở 4A; không thêm lại. Manifest nhỏ sẽ được đóng cùng PCK base, RpgData vẫn chỉ nạp 4 file RPG cũ, chưa có consumer manifest runtime. City + placeholder + bộ prop chung nằm trong base; **không** nhét raw OSM, DEM, source texture lớn, tools/out, pack phụ vào base. `export_filter="all_resources"` hiện tại phù hợp khi 2 vùng còn placeholder, **không** phù hợp nếu đưa asset optional vào cùng project mà không thêm exclude/đổi preset.
+Giữ nguyên preset **iOS Xcode** (Godot 4.8.stable, Mobile): `include_filter="data/*.json"`, `exclude_filter="tests/*,data/README.md"`. `data/.gdignore` đã gỡ ở 4A; không thêm lại. Filter hiện khớp cả 5 JSON: dự kiến chúng được đóng cùng PCK base; RpgData vẫn chỉ nạp 4 file RPG cũ, chưa có consumer manifest runtime. Source audit không xác nhận file thực sự có trong artifact chưa được build. City + placeholder + bộ prop chung nằm trong base; **không** nhét raw OSM, DEM, source texture lớn, tools/out, pack phụ vào base. `export_filter="all_resources"` hiện tại phù hợp khi 2 vùng còn placeholder, **không** phù hợp nếu đưa asset optional vào cùng project mà không thêm exclude/đổi preset.
 
 Giữ `textures/vram_compression/import_etc2_astc=true` ở [rendering]; nếu dùng texture 3D mới, ưu tiên vertex color/atlas nhỏ, tắt ảnh thừa, dùng VRAM Compressed + High Quality cho ASTC trên Mobile nếu thích hợp, mipmap cho texture 3D; kiểm tra import thực tế của từng texture (flag dự án một mình không biến mọi ảnh thành ASTC). Re-import bằng editor/template đúng phiên bản trên runner macOS như workflow hiện có. Không ship cả thư mục .godot hay texture nguồn riêng trong IPA. ASTC tiết kiệm VRAM nhưng không bảo đảm giảm kích thước zip tương ứng; đo dung lượng cả PCK nhập texture, .app và IPA nén. Dùng cùng build config/template/architecture để so sánh.
 
-- Mục tiêu kiểm soát tăng base IPA: <= **5 MiB** so với baseline cùng cấu hình (soft regression gate); budget pack optional <= **8 MiB** mỗi vùng (hard mục tiêu cho pack data trước phân phối), cả overhead import/texture; không phải kích thước IPA đã đo.
+- Mục tiêu kiểm soát tăng base IPA: <= **5 MiB** so với baseline cùng cấu hình (soft regression gate); budget pack optional <= **8 MiB (8.388.608 byte)** mỗi vùng (trần dung lượng file PCK hoàn chỉnh trước phân phối), cả overhead import/texture; không phải kích thước IPA đã đo.
 - Chọn **test APK/IPA gọn embedded** hiện tại vì người dùng cài trên iPhone bằng SideStore/LiveContainer và cần offline; chưa phụ thuộc tải nền, Internet, App Store ODR hoặc asset delivery đặc thù Android. Không sửa payload sau khi ký. IPA unsigned từ workflow chỉ là gói đầu vào cho quy trình ký/cài hợp lệ của người dùng/host, không phải IPA cài trực tiếp qua App Store; không cam kết tương thích host hoặc khả năng truy cập thư mục Files của LiveContainer.
 
 ## 3. Khi mở rộng thật: PCK data-only theo vùng (PR sau)
@@ -51,6 +51,18 @@ Giữ `textures/vram_compression/import_etc2_astc=true` ở [rendering]; nếu d
 
 - `python3 -m unittest discover -s tools/tests -v`: schema, đường dẫn thực, GLB tri/byte, profile caps, legacy.
 - Khi runtime thật được thêm: Godot --import + toàn bộ smoke/mobile_controls/phase2/3a/3c/4a/4b, test ready/tải thiếu/sai hash, đổi vùng không có đơn, quay lại City; không thay save loader cũ nếu chưa migration test.
-- So sánh byte size PCK base, IPA compressed/.app uncompressed và từng pack; không double package. Kiểm inventory zip `unzip -l <unsigned.ipa>`, không sửa app đã ký. Sau sideload test mở offline, đổi vùng/thiếu pack fallback, tắt/mở lại app và khôi phục save. Kiểm RAM/VRAM, frame pacing, nhiệt 2 ca liên tục (cao điểm + mưa), input đa chạm, landscape, safe-area/notch. Chỉ khi có kết quả máy thật mới chốt ngân sách/mật độ. Không bảo đảm FPS từ Python.
+- So sánh byte size PCK base, IPA compressed/.app uncompressed và từng pack; không double package. Kiểm inventory zip `unzip -l <unsigned.ipa>` để tìm Payload/app và PCK base, **không** coi danh sách zip là inventory bên trong PCK. Kiểm nội dung PCK bằng công cụ đọc PCK tương thích phiên bản (5 đường dẫn JSON ở bảng dưới) hoặc xác minh 4 domain qua runtime smoke; manifest planning cần kiểm inventory riêng vì gameplay chưa đọc nó. Không sửa app đã ký. Sau sideload test mở offline, đổi vùng/thiếu pack fallback, tắt/mở lại app và khôi phục save. Kiểm RAM/VRAM, frame pacing, nhiệt 2 ca liên tục (cao điểm + mưa), input đa chạm, landscape, safe-area/notch. Chỉ khi có kết quả máy thật mới chốt ngân sách/mật độ. Không bảo đảm FPS từ Python.
 
 Tài liệu chính thức: [Godot — Exporting packs, patches, and mods](https://docs.godotengine.org/en/stable/tutorials/export/exporting_pcks.html), [Importing images](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_images.html), [Exporting for iOS](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html).
+
+### Acceptance — dữ liệu trong PCK base
+
+| Đường dẫn | Consumer / test |
+|---|---|
+| `res://data/vehicle_wear.json` | `RpgData.is_loaded("vehicle_wear")`; giá xăng game 20k/L, 4 part |
+| `res://data/traffic_fines.json` | `RpgData.is_loaded("traffic_fines")`; GPLX/phạt theo bảng |
+| `res://data/jobs_economy.json` | `RpgData.is_loaded("jobs_economy")`; nghề/chu kỳ |
+| `res://data/npc_dialogues.json` | `RpgData.is_loaded("npc_dialogues")`; thoại/quy chiếu event |
+| `res://data/zones_manifest.json` | Chỉ planning; kiểm entry/JSON v1 trong PCK, không mong UI Zone hoặc mở rural/mountain |
+
+Nếu thiếu bất kỳ file RPG nào hoặc fallback 23k/L xuất hiện trên hồ sơ mới, đánh FAIL và lưu log/capture, không phát hành. Nếu thiếu manifest thì đánh FAIL packaging dù City vẫn chơi được. Không có pack optional trên bản test hiện tại: không yêu cầu tìm `rural-v1.pck` hoặc `mountain-v1.pck`. Khi phát hành pack sau này, kiểm byte thật <=8.388.608 và manifest/inventory/version/hash; vượt trần → chia tile/giảm texture hoặc hoãn pack, không nhét vào IPA mặc định.
