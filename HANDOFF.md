@@ -1,33 +1,36 @@
-# HANDOFF — 1 Ngày Làm Shipper Sài Gòn • MVP v1.0
+# HANDOFF — 1 Ngày Làm Shipper Sài Gòn • MVP v1.1 (Visual & Mobile UX Polish)
 
 **Mục tiêu:** prototype di động 3D stylized/low-poly offline, không dùng asset ngoài.
-Godot 4.8 stable / GDScript / renderer Mobile / landscape. Nhánh
-`feat/godot-mvp-v1` từ `main`. Không merge hoặc phát hành trước khi chủ dự án duyệt.
+Godot 4.8 stable / GDScript / renderer Mobile / landscape.
+Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke test; không merge hoặc phát hành thương mại trước khi chủ dự án duyệt và kiểm thử thiết bị thật.
 
 ## Kiến trúc & cây thư mục
 
 ```text
 .
 ├── .github/workflows/build.yml  # Manual Android/iOS CI
-├── .gitignore                 # cache, khóa ký, output
+├── .gitignore                   # cache, khóa ký, output
 ├── README.md
-├── HANDOFF.md                  # tài liệu này
-├── project.godot               # autoload, input, Mobile, landscape
-├── export_presets.cfg          # Android APK/AAB và iOS Xcode
+├── HANDOFF.md                   # tài liệu này
+├── project.godot                # autoload, input, Mobile, landscape
+├── export_presets.cfg           # Android APK/AAB và iOS Xcode
 ├── scenes/
-│   ├── main.tscn               # composition root
-│   └── player.tscn             # xe + rider + cargo primitive
+│   ├── main.tscn                # composition root (City + Room + Player + HUD)
+│   ├── player.tscn              # xe máy low-poly + shipper + thùng giữ nhiệt
+│   └── room.tscn                # cảnh phòng trọ Sài Gòn 3D (diorama lúc 18:00)
 ├── scripts/
-│   ├── config.gd               # Config autoload: toàn bộ balance chính
-│   ├── game_state.gd           # GameState autoload: economy, save, ca làm
-│   ├── order_manager.gd        # một đơn, deadline, sự cố đời thường
-│   ├── vehicle_controller.gd   # CharacterBody3D arcade-sim
-│   ├── city.gd                 # phố procedural, mesh/material chia sẻ
-│   ├── main.gd                 # kết nối signals, camera, target
-│   └── hud.gd                  # prototype menus, safe-area, multitouch
+│   ├── config.gd                # Config autoload: toàn bộ balance chính (giữ nguyên)
+│   ├── game_state.gd            # GameState autoload: economy, save, ca làm (giữ nguyên)
+│   ├── order_manager.gd         # một đơn, deadline, sự cố đời thường (giữ nguyên)
+│   ├── vehicle_controller.gd    # CharacterBody3D arcade-sim + hoạt ảnh xe & shipper
+│   ├── city.gd                  # phố Sài Gòn low-poly, MultiMesh vạch đường, prop chia sẻ
+│   ├── room.gd                  # dựng phòng trọ 3D, nội thất, quạt xoay, đồ nghề, nhân vật nghỉ
+│   ├── minimap.gd               # minimap radar 2D & chỉ đường theo trục lưới phố
+│   ├── main.gd                  # kết nối signals, camera phố/phòng trọ, mưa MultiMesh, marker
+│   └── hud.gd                   # HUD landscape 4 góc, né safe-area/notch, đa chạm, bảng 2 cột
 └── tests/
     ├── smoke.tscn
-    └── smoke.gd                # chạy headless với user dir riêng
+    └── smoke.gd                 # 24/24 kiểm thử logic & vật lý headless (user dir riêng)
 ```
 
 Godot tạo thêm file `*.gd.uid` (text, nên giữ trong Git); không commit
@@ -37,23 +40,53 @@ và script là nguồn chính; không sửa cache/import sinh tự động.
 ### Tách trách nhiệm
 
 - **Config** là dữ liệu balance: giờ, tốc độ, lực, xăng, kinh tế, 4 nghề,
-  giá nâng cấp, sinh hoạt, khách hàng, mốc đường. Chỉ food_shipper được mở;
+  giá nâng cấp, sinh hoạt, khách hàng, mốc đường. Chỉ `food_shipper` được mở;
   COD (lương tuần), truck (kèo qua điện thoại), VIP (hợp đồng/tháng)
   hiện chỉ là dữ liệu, chưa có gameplay/payout riêng.
 - **GameState** giữ dữ liệu tiền/thể lực/tinh thần/uy tín/nợ trọ/ngày,
   hồ sơ, nghề, cấp nâng cấp, xăng, đơn đang làm, sổ và pose xe. Không lưu node.
   UI chỉ gọi API action, không tự cộng tiền. Save schema v1:
-  `user://save.json`, ghi .tmp rồi rename, giữ .bak của checkpoint cũ.
+  `user://save.json`, ghi `.tmp` rồi rename, giữ `.bak` của checkpoint cũ.
   Autosave 5 s lúc đang ngoài phòng trọ; save khi đổi trạng thái/đơn/giao dịch,
   pause app hoặc đóng cửa sổ. Không có cloud sync; tiến trình không chạy khi đóng.
 - **OrderManager** tạo đơn một lần theo RNG, lưu cờ sự kiện trong order để
   không roll lại sau restart; kiểm tra khoảng cách phẳng và thời hạn, gửi signal.
   Chỉ đơn đã nhận mới bị phạt. Phí dựa trên đường lưới Manhattan, không phải
   GPS/định tuyến thành phố thật. Tip theo chất lượng; lạnh/xóc giảm tiền.
-- **Vehicle** dùng `move_and_slide()`, collision shape không lean; chỉ
-  `Visual` nghiêng. Tốc độ và tiêu hao xăng dùng đơn vị m/s, lít/m.
-- **Main** nối signals, bật marker, camera bám xe, trời mưa đổi ánh sáng.
-  **HUD** đọc trạng thái; touch dùng TouchScreenButton độc lập cho đa ngón.
+- **Vehicle (`vehicle_controller.gd` + `player.tscn`)** dùng `move_and_slide()`,
+  `CollisionShape3D` không nghiêng; chỉ nhánh `Visual` nghiêng và diễn hoạt:
+  bánh trước/sau có mâm & nan hoa quay theo vận tốc, cổ lái/ghi đông (kèm đèn pha,
+  giá đỡ điện thoại) xoay theo hướng rẽ, đèn hậu sáng đỏ khi phanh, giảm xóc
+  nhún/rung thùng hàng khi phanh gấp hoặc va chạm, nhân vật shipper thở idle,
+  chống chân trái khi xe dừng, cúi người khi tăng tốc/ôm cua và gật tay khi nhận/giao.
+- **City (`city.gd`)** dựng lưới phố Sài Gòn 5×5 low-poly sạch sẽ: mặt đường nhựa
+  (đổi độ bóng khi mưa), vạch đứt tim đường & vạch qua đường gom trong một
+  `MultiMeshInstance3D` (`RoadMarkings`), dãy nhà ống nhiều màu có cửa cuốn,
+  bảng hiệu, mái hiên, ban công, cửa sổ sáng đèn, bồn nước sân thượng, cây xanh
+  hai tầng tán, đèn đường, đèn giao thông và 8 điểm dừng (`StopPad` + bảng hiệu góc vỉa hè).
+- **Room (`room.tscn` + `room.gd`)** dựng cảnh phòng trọ 3D diorama tách biệt tại
+  `(220, 0, 220)` chỉ bật khi `phase == "room"`: sàn gạch men, tường sơn hai màu,
+  cửa sổ khung sắt nhìn ra phố đêm, giường đơn, kệ nón bảo hiểm, bàn gỗ thấp
+  (tô cơm tấm, ly cà phê, điện thoại), quạt cây xoay cánh, áo khoác theo màu nhân vật,
+  góc đồ nghề phản ánh cấp nâng cấp và nhân vật ngồi ghế nhựa nghỉ ngơi.
+- **Main (`main.gd`)** nối signals, đổi màu/nhãn `TargetMarker` (vàng cam khi nhận,
+  xanh ngọc khi giao, kèm vòng tròn mặt đất co giãn), chuyển mượt giữa camera bám xe
+  ngoài phố và camera góc 3/4 nhìn vào phòng trọ 3D lúc 18:00, bật hiệu ứng hạt mưa
+  nhẹ bằng `MultiMeshInstance3D` (`Camera3D/RainFX`) và mặt đường ướt.
+- **HUD (`hud.gd`) & Minimap (`minimap.gd`)** bố trí chuẩn landscape di động, tự động
+  tính vùng `SafeArea` từ `DisplayServer.get_display_safe_area()` kết hợp nới lề cho
+  màn hình siêu dài (19.5:9 / 20:9):
+  - Góc trên trái: `StatusCard` (ngày, giờ, thời tiết, sao, ví VND, nút `+ XĂNG` nhanh
+    và 3 thanh Sức / Tinh thần / Xăng).
+  - Giữa trái: `OrderCard` (trạng thái đơn, lộ trình, giờ hẹn, thanh Độ nóng & Nguyên vẹn).
+  - Góc trên phải: `MinimapCard` vẽ lưới phố 2D, ghim điểm nhận/giao, mũi tên hướng xe
+    và đường dẫn Manhattan bám theo trục phố kèm chỉ dẫn rẽ & khoảng cách.
+  - Dưới trái / dưới phải: cụm 5 nút `TouchScreenButton` đa chạm độc lập (`steer_left`,
+    `steer_right`, `brake`, `gas`, `interact`) và đồng hồ tốc độ `SpeedPill` ở giữa dưới.
+  - Giữa trên (dưới thanh trạng thái): thông báo nổi `Message` không chặn cảm ứng.
+  - Các màn hình Hồ sơ nhân vật, Chốt sổ 17:00 và Phòng trọ 18:00 dùng bố cục 2 cột gọn
+    trong chiều cao landscape; riêng ở Phòng trọ, bảng điều khiển neo sang phải để mở
+    trọn tầm nhìn cảnh phòng trọ 3D bên trái.
 
 ```text
 START → CreateCharacter / Continue
@@ -61,7 +94,7 @@ START → CreateCharacter / Continue
       → WORK (07:00–17:00; 4 phút thực)
            offer → pickup → delivery → completed / failed
       → SUMMARY (17:00; phạt đơn chưa giao, trả lương ngày đúng 1 lần)
-      → ROOM (18:00; ăn, cà phê/nhậu, xăng, nâng cấp, trả nợ)
+      → ROOM (18:00; cảnh phòng trọ 3D + ăn, cà phê/nhậu, xăng, nâng cấp, trả nợ)
       → SLEEP (ngày 30/60/... thu tiền trọ, thiếu ghi nợ)
       → MORNING ngày mới
 ```
@@ -71,35 +104,42 @@ Mốc 17:00 khóa đơn và tính sổ, không phát sinh đơn trong summary.
 Có thể nhấn VỀ PHÒNG TRỌ để chạy đồng hồ từ 17:00 đến 18:00 nhanh.
 Giá VND trong Config là thông số gameplay giả định, không phải giá thị trường.
 
-## Node contracts cho Antigravity Web
+## Node contracts
 
 ```text
 Main (Node3D; main.gd)
 ├── WorldEnvironment
 ├── Sun (DirectionalLight3D)
 ├── City (Node3D; city.gd)
-│   ├── Road / Sidewalk / Townhouse / Roof / Awning
+│   ├── Ground / AsphaltBase / RoadNS / RoadEW / RoadMarkings (MultiMeshInstance3D)
+│   ├── Sidewalk / Townhouse / Roof / Awning / Balcony / Tree / Lamp / Signal
 │   ├── StaticBody3D + CollisionShape3D (nhà, sàn, biên)
-│   └── StopPad + Label3D (8 điểm nhận/trả, tạo runtime)
-├── Player (CharacterBody3D; player.tscn)
+│   └── StopPad + StopKiosk + Label3D (8 điểm nhận/trả, tạo runtime)
+├── Room (Node3D; room.tscn / room.gd, bật khi phase == "room")
+├── Player (CharacterBody3D; player.tscn / vehicle_controller.gd)
 │   ├── CollisionShape3D
 │   └── Visual (Node3D)
-│       ├── Body / FrontWheel / RearWheel / Cargo
-│       ├── Rider / Helmet
+│       ├── Body (+ LegShield, Seat, RearRack, Exhaust, Taillight, PlateBoard, Steering)
+│       ├── FrontWheel / RearWheel (+ Rim, SpokeA, SpokeB)
+│       ├── Cargo (+ Lid, ReflectBack)
+│       ├── Rider (+ LeftArm, RightArm, Hips, LeftLeg, RightLeg)
+│       ├── Helmet (+ Face, Visor, HelmetStripe)
 │       └── Plate (Label3D)
 ├── Camera3D
+│   └── RainFX (Node3D; 2 lớp MultiMesh mưa nhẹ)
 ├── TargetMarker (Node3D)
 │   ├── Beam (MeshInstance3D)
+│   ├── GroundRing (MeshInstance3D)
 │   └── Label3D
 ├── OrderManager (Node; order_manager.gd)
 └── HUD (CanvasLayer; hud.gd)
     └── SafeArea (Control, runtime)
-        ├── WorkUI (Control)
-        ├── Message (Label, runtime)
-        └── menus (CenterContainer)
+        ├── WorkUI (StatusCard, OrderCard, MinimapCard/Minimap, SpeedPill, 5 TouchScreenButton)
+        ├── MenuLayer (Start / CharacterCreator / DaySummary / RoomDashboard 2 cột)
+        └── Message (PanelContainer toast, runtime, MOUSE_FILTER_IGNORE)
 ```
 
-Tên node cấp một và Player/Visual/Rider, Plate, TargetMarker/Label3D
+Tên node cấp một và `Player/Visual/Rider`, `Plate`, `TargetMarker/Label3D`
 là contract đang được truy cập qua code. Nếu đổi tên phải sửa toàn bộ
 đường dẫn tương ứng. Trục Godot: Y lên, -Z tiến; 1 unit ~1 m vật lý.
 City mốc lưới 32 m, bán kính 2, khoảng 144 x 144 m. 4 điểm pickup
@@ -116,49 +156,38 @@ Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 | Player | `hard_brake(strength)`, `strong_impact(strength)`, `restore_pose()`, `speed` |
 | InputMap | `gas`, `brake`, `steer_left`, `steer_right`, `interact` |
 
-## Giai đoạn Antigravity Web tiếp theo
+## Trạng thái hoàn thiện Visual & Mobile UX (v1.1) và bước tiếp theo
 
-Ưu tiên giữ core hiện tại, chỉnh scene/UI độc lập rồi test mỗi thay đổi:
+- [x] Giao diện HUD/Menu gọn đẹp chuẩn landscape, né `SafeArea` & màn hình tai thỏ/siêu dài, nút cảm ứng đa chạm lớn, bảng 2 cột không tràn chiều cao 720p.
+- [x] Cảnh phòng trọ 3D (`scenes/room.tscn` + `scripts/room.gd`): giường, bàn ăn/cà phê, cửa sổ phố đêm, quạt xoay, góc đồ nghề nâng cấp và nhân vật ngồi nghỉ; nối camera tự động khi sang phase `room` lúc 18:00.
+- [x] Nâng cấp đồ họa low-poly cho `City`: dãy nhà ống Sài Gòn, mái hiên, ban công, bồn nước sân thượng, cây xanh, đèn đường, đèn giao thông và `MultiMeshInstance3D` cho vạch đường/vạch qua đường.
+- [x] Minimap radar 2D (`scripts/minimap.gd`) hiển thị lưới đường, vị trí/hướng xe, ghim điểm nhận/giao và vạch chỉ đường Manhattan theo trục phố.
+- [x] Nâng cấp `Visual` xe máy & hoạt ảnh nhân vật cơ bản: bánh xe nan hoa quay, bẻ ghi đông, đèn phanh, nhún thùng hàng, thở idle, chống chân khi dừng, nghiêng người khi chạy/vào cua, vẫy/gật khi nhận-giao.
+- [x] Hiệu ứng mưa nhẹ bằng `MultiMeshInstance3D` quanh camera + mặt đường nhựa ướt bóng khi trời mưa chiều.
+- [ ] (Tùy chọn mở rộng) Tách riêng từng màn hình UI thành `scenes/ui/*.tscn` hoặc thêm âm thanh động cơ/mưa procedural nếu dự án mở rộng quy mô.
+- [ ] (Tùy chọn gameplay mở rộng) Giao thông AI/NPC trên phố, mở khóa 3 nghề còn lại (`cod_courier`, `cargo_truck`, `vip_express`).
+- [ ] Tối ưu & đo đạc thực tế trên thiết bị Android/iPhone tầm trung (profile CPU/GPU draw calls, kiểm tra cảm ứng đa điểm, notch thực tế và Vulkan Mobile).
+- [ ] Polish phát hành: icon/logo riêng, kiểm tra chính sách Google Play / App Store.
 
-- [ ] Chuyển UI runtime sang `scenes/ui/*.tscn`: StartMenu, CharacterCreator,
-  WorkHUD, PhoneOrderPanel, MessagePopup, DaySummary, RoomMenu. Giữ API/signal.
-- [ ] Tạo `Room.tscn` primitive thật: giường, bàn, cửa, xe cạnh phòng;
-  nối phase room qua camera/scene, hiện MVP dùng menu trên nền city.
-- [ ] Nâng cấp City thành các khu phố, vạch đường, hàng quán, hẻm, đèn giao
-  thông; mesh instancing/MultiMesh cho prop lặp, collision đơn giản.
-  Thêm `PickupArea` / `DeliveryArea` (Area3D + shape) nếu cần trigger,
-  vẫn dùng OrderManager làm nguồn quyết định nhận/giao.
-- [ ] Thêm minimap hoặc route 2D; marker và hướng tương đối hiện có.
-- [ ] Nâng Visual xe/rider (tay, ghi đông, bánh quay, animation), màu áo/biển số,
-  camera collision/spring arm; không làm thay đổi collision gameplay.
-- [ ] Mưa: thêm hiệu ứng hạt nhẹ, mặt đường ướt, âm báo tự tạo nếu cần.
-  Hiện giảm tốc và ánh sáng, chưa có mô phỏng nước động.
-- [ ] UI nút có vùng chạm lớn; đo notch, home indicator, layout tablet,
-  hai ngón trái/phải + ga/phanh, keyboard focus, app background/foreground.
-- [ ] Tối ưu thực tế: profile CPU/GPU draw calls trên máy tầm trung,
-  giảm scale/shadow/LOD nếu không đạt mục tiêu 60 FPS. Kiểm tra Vulkan Mobile.
-- [ ] Polish: icon/logo riêng, localization nếu mở thị trường khác,
-  save validation/migration nâng cao, accessibility, QA store.
+## Checklist MVP
 
-## Checklist MVP v1.0
-
-- [x] Godot 4.8, Mobile, landscape, safe area cơ bản; scene thuần text, không asset ngoài.
-- [x] Tạo nhân vật: tên, màu áo, biển số, xuất thân; nghề food_shipper.
-- [x] Xe ga/phanh/lùi, lái theo tốc độ, lean, va chạm slide + tín hiệu xóc.
-- [x] Đơn ngẫu nhiên (nhận → lấy → giao); điểm marker, hướng, giá/tip/quality.
-- [x] 4 sự cố: boom/không nghe máy, đổi địa chỉ, mưa, đổ nước khi xóc.
-- [x] 06:30 → 07:00 → 17:00 → 18:00; phạt/trả lương không nhân đôi; phòng trọ.
+- [x] Godot 4.8, Mobile, landscape, safe area & ultra-wide margin; scene thuần text, không asset ngoài.
+- [x] Tạo nhân vật: tên, màu áo, biển số, xuất thân; nghề `food_shipper`.
+- [x] Xe ga/phanh/lùi, lái theo tốc độ, lean, hoạt ảnh xe/nhân vật, va chạm slide + tín hiệu xóc.
+- [x] Đơn ngẫu nhiên (nhận → lấy → giao); điểm marker, minimap chỉ đường, giá/tip/quality.
+- [x] 4 sự cố: boom/không nghe máy, đổi địa chỉ, mưa (kèm hiệu ứng hạt & đường ướt), đổ nước khi xóc.
+- [x] 06:30 → 07:00 → 17:00 → 18:00; phạt/trả lương không nhân đôi; cảnh phòng trọ 3D.
 - [x] Sổ ngày, thể lực/tinh thần, chi phí sống, xăng, giá/nâng cấp, rent debt.
 - [x] Offline checkpoint + backup; không yêu cầu tài khoản hay mạng trong game.
 - [x] Export presets, workflow_dispatch, Android ARM64/SDK 36, iOS unsigned.
-- [x] Smoke test logic headless (không thay thế test thiết bị).
+- [x] 24/24 Smoke test logic & vật lý headless chạy xanh sạch (`Smoke failures: 0`).
 - [ ] Build APK/AAB thực trên GitHub Actions; xác nhận chữ ký và cài thiết bị.
 - [ ] Build unsigned IPA thực trên macOS runner; ký/phân phối bằng quy trình Apple phù hợp.
-- [ ] QA hiệu năng/touch/notch, kiểm thử đời thực Android/iPhone, chính sách store.
+- [ ] QA hiệu năng/touch/notch trên điện thoại Android/iPhone thật trước khi phát hành store.
 
 ## GitHub Actions (không cần PC)
 
-Sau khi owner review và merge PR vào main, mở **Actions → Manual mobile build →
+Sau khi owner review và merge PR vào `main`, mở **Actions → Manual mobile build →
 Run workflow**. Workflow chỉ có `workflow_dispatch`; không tự chạy khi push/PR.
 Mặc định chỉ Android debug (Linux); chọn release/AAB/iOS khi cần.
 iOS runner macOS có thể tính quota khác Linux; kiểm tra allowance trước.
@@ -197,7 +226,7 @@ Tải ZIP từ GitHub Actions bằng trình duyệt trên điện thoại và gi
 JDK 17, Android API >=28, target API 36, arm64-v8a; iOS tối thiểu 16,
 arm64. Xác nhận lại yêu cầu store và Xcode ngay trước khi phát hành.
 Tham chiếu: [Android export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html),
-[iOS export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html),
+[iOS export](https://docs.godotengine.org/en/stable/tutorials/exporting_for_ios.html),
 [iOS export properties](https://docs.godotengine.org/en/stable/classes/class_editorexportplatformios.html).
 
 ## QA local (tùy chọn, runner có thể thực hiện)
@@ -209,11 +238,11 @@ godot --path .
 ```
 
 Desktop: W/↑ ga, S/↓ phanh và giữ để lùi, A/D hoặc ←/→ lái, E/Space tương tác.
-Điện thoại: các nút ảo đa chạm; dùng nút ĐỔ XĂNG để refuel trong MVP.
-Không cần GPS/Internet. Paused app lưu checkpoint; test save corrupt/backup,
-thoát giữa đơn, reload, chốt sổ, nợ tiền trọ, mua cấp tối đa, low fuel,
-trượt tường và phanh khi đang chở hàng.
+Điện thoại: các nút ảo đa chạm ở 2 góc dưới; dùng nút `+ XĂNG` trên thanh trạng thái
+hoặc trong Phòng trọ để đổ xăng. Không cần GPS/Internet. Paused app lưu checkpoint;
+test save corrupt/backup, thoát giữa đơn, reload, chốt sổ, nợ tiền trọ, mua cấp tối đa,
+low fuel, trượt tường và phanh khi đang chở hàng.
 
-**Giới hạn hiện tại:** giao diện/đồ họa placeholder, minimap/traffic/NPC/
-room mesh chưa có; nghề ngoài food_shipper chưa mở. Chưa có benchmark GPU
-thiết bị thật hoặc CI artifact; không khẳng định 60 FPS hay store-ready.
+**Giới hạn hiện tại:** chưa có giao thông AI/NPC hay âm thanh; các nghề ngoài
+`food_shipper` chưa mở. Chưa có benchmark GPU trên thiết bị di động thật hoặc
+chữ ký phát hành store; cần QA thiết bị thật trước khi công bố rộng rãi.

@@ -1,72 +1,104 @@
 extends CanvasLayer
-## UI prototype: safe area, đa chạm, toàn bộ text/Control; replace scene later.
+## Giao diện di động landscape gọn đẹp: né safe-area/notch, tích hợp minimap chỉ đường, đa chạm và bảng phòng trọ cạnh cảnh 3D.
+
+const MinimapScript := preload("res://scripts/minimap.gd")
+
+const COL_BG_DARK := Color(0.06, 0.13, 0.17, 0.92)
+const COL_BG_CARD := Color(0.09, 0.18, 0.23, 0.94)
+const COL_BG_ELEV := Color(0.12, 0.24, 0.30, 0.96)
+const COL_BORDER := Color(0.22, 0.42, 0.49, 0.85)
+const COL_PRIMARY := Color("#12947f")
+const COL_PRIMARY_HI := Color("#17b39a")
+const COL_AMBER := Color("#e68a1e")
+const COL_AMBER_HI := Color("#f59e0b")
+const COL_CORAL := Color("#c84b31")
+const COL_TEXT := Color("#f3f7f8")
+const COL_MUTED := Color("#9cb4bf")
+
 var player: CharacterBody3D
 var orders: Node
 var safe: Control
 var work_ui: Control
-var status: Label
-var order_label: Label
+
+# Top-left status bar
+var day_clock_label: Label
+var weather_label: Label
+var stars_label: Label
+var money_label: Label
+var stamina_bar: ProgressBar
+var stamina_val: Label
+var morale_bar: ProgressBar
+var morale_val: Label
+var fuel_bar: ProgressBar
+var fuel_val: Label
+var fuel_fill_style: StyleBoxFlat
+
+# Mid-left order phone card
+var order_card: PanelContainer
+var order_card_style: StyleBoxFlat
+var order_stage_badge: Label
+var order_deadline_label: Label
+var order_title_label: Label
+var order_detail_label: Label
+var quality_row: HBoxContainer
+var hot_bar: ProgressBar
+var hot_val: Label
+var integrity_bar: ProgressBar
+var integrity_val: Label
+
+# Top-right minimap card
+var minimap_card: PanelContainer
+var minimap_ctrl: Control
+var nav_direction_label: Label
+
+# Speedometer & toast message
+var speed_label: Label
+var notification_panel: PanelContainer
 var notification: Label
+
+# Touch controls
 var action_label: Label
-var menu: CenterContainer
+var _action_rect_style: StyleBoxFlat
+var _touch_buttons: Array[TouchScreenButton] = []
+
+# Menus (Start / Character / Summary / Room)
+var menu: Control
+var menu_align_box: HBoxContainer
+var menu_left_spacer: Control
+var menu_panel: PanelContainer
 var menu_box: VBoxContainer
+
+# Optional test hook for simulating device notch/cutout safe-area insets
+var safe_area_override := Rect2i()
+
 var _notice_seconds := 0.0
 var _last_refresh := 0.0
-var _touch_buttons: Array[TouchScreenButton] = []
 
 func configure(bike: CharacterBody3D, manager: Node) -> void:
 	player = bike
 	orders = manager
+
 	safe = Control.new()
 	safe.name = "SafeArea"
 	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.resized.connect(_position_controls)
 	add_child(safe)
+
 	work_ui = Control.new()
+	work_ui.name = "WorkUI"
 	work_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	work_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	safe.add_child(work_ui)
-	status = _hud_label(work_ui, 22)
-	status.position = Vector2(20,15)
-	order_label = _hud_label(work_ui, 24)
-	order_label.position = Vector2(20,110)
-	notification = _hud_label(safe, 23)
-	notification.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	notification.offset_left = -380
-	notification.offset_right = 380
-	notification.offset_top = 210
-	notification.offset_bottom = 285
-	notification.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notification.hide()
-	_make_touch("steer_left", "TRÁI")
-	_make_touch("steer_right", "PHẢI")
-	_make_touch("brake", "PHANH / LÙI")
-	_make_touch("gas", "GA")
-	action_label = _make_touch("interact", "NHẬN / GIAO")
-	var fuel_button := Button.new()
-	fuel_button.text = "ĐỔ XĂNG"
-	fuel_button.position = Vector2(20,220)
-	fuel_button.custom_minimum_size = Vector2(135,48)
-	fuel_button.pressed.connect(GameState.refuel)
-	work_ui.add_child(fuel_button)
-	menu = CenterContainer.new()
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe.add_child(menu)
-	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#18343c")
-	style.set_corner_radius_all(16)
-	style.content_margin_left = 24
-	style.content_margin_right = 24
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel",style)
-	menu.add_child(panel)
-	menu_box = VBoxContainer.new()
-	menu_box.custom_minimum_size = Vector2(410,0)
-	menu_box.add_theme_constant_override("separation",7)
-	panel.add_child(menu_box)
+
+	_build_top_left_status()
+	_build_order_card()
+	_build_minimap_card()
+	_build_speed_pill()
+	_build_touch_controls()
+	_build_menu_layer()
+	_build_notification_toast()
+
 	GameState.phase_changed.connect(_show_phase)
 	GameState.notice.connect(show_message)
 	GameState.save_failed.connect(show_message)
@@ -75,219 +107,735 @@ func configure(bike: CharacterBody3D, manager: Node) -> void:
 	_layout_safe()
 	_start_screen()
 
-func _hud_label(parent: Node, size: int) -> Label:
-	var label := Label.new()
-	label.add_theme_font_size_override("font_size",size)
-	label.add_theme_color_override("font_color",Color.WHITE)
-	label.add_theme_color_override("font_outline_color",Color("#13262d"))
-	label.add_theme_constant_override("outline_size",7)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
+func _style_box(bg: Color, radius: int = 12, border_w: int = 1, border_col: Color = COL_BORDER, pad_x: int = 14, pad_y: int = 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(radius)
+	s.set_border_width_all(border_w)
+	s.border_color = border_col
+	s.content_margin_left = pad_x
+	s.content_margin_right = pad_x
+	s.content_margin_top = pad_y
+	s.content_margin_bottom = pad_y
+	return s
 
-func _make_touch(action: String, caption: String) -> Label:
+func _apply_button_theme(btn: Button, bg: Color, hover_bg: Color, font_sz: int = 17) -> void:
+	btn.add_theme_font_size_override("font_size", font_sz)
+	btn.add_theme_color_override("font_color", COL_TEXT)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.65, 0.70, 0.65))
+	btn.add_theme_stylebox_override("normal", _style_box(bg, 10, 1, bg.lightened(0.22), 14, 8))
+	btn.add_theme_stylebox_override("hover", _style_box(hover_bg, 10, 1, hover_bg.lightened(0.25), 14, 8))
+	btn.add_theme_stylebox_override("pressed", _style_box(bg.darkened(0.18), 10, 1, hover_bg, 14, 8))
+	btn.add_theme_stylebox_override("disabled", _style_box(Color(0.10, 0.17, 0.21, 0.65), 10, 1, Color(0.2, 0.3, 0.35, 0.4), 14, 8))
+	btn.add_theme_stylebox_override("focus", _style_box(hover_bg, 10, 2, Color("#5eead4"), 14, 8))
+
+func _make_label(parent: Node, text_val: String, size: int = 17, color: Color = COL_TEXT, bold_outline: bool = false) -> Label:
+	var l := Label.new()
+	l.text = text_val
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if bold_outline:
+		l.add_theme_color_override("font_outline_color", Color("#0b181e"))
+		l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+func _make_meter(parent: Node, caption: String, fill_col: Color) -> Array:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+	_make_label(box, caption, 13, COL_MUTED)
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 100.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(56, 11)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_s := _style_box(Color(0.04, 0.09, 0.12, 0.9), 5, 0, Color.TRANSPARENT, 0, 0)
+	var fg_s := _style_box(fill_col, 5, 0, Color.TRANSPARENT, 0, 0)
+	bar.add_theme_stylebox_override("background", bg_s)
+	bar.add_theme_stylebox_override("fill", fg_s)
+	box.add_child(bar)
+	var val := _make_label(box, "100%", 13, COL_TEXT)
+	val.custom_minimum_size.x = 38
+	return [bar, val, fg_s]
+
+func _build_top_left_status() -> void:
+	var card := PanelContainer.new()
+	card.name = "StatusCard"
+	card.position = Vector2(0, 0)
+	card.custom_minimum_size = Vector2(452, 0)
+	card.add_theme_stylebox_override("panel", _style_box(COL_BG_DARK, 13, 1, COL_BORDER, 13, 9))
+	work_ui.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	card.add_child(vbox)
+
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(top_row)
+
+	day_clock_label = _make_label(top_row, "NGÀY 1 • 06:30", 17, Color("#ffffff"), true)
+	weather_label = _make_label(top_row, "☀ NẮNG", 14, Color("#fde68a"))
+	stars_label = _make_label(top_row, "★ 4.5", 16, Color("#fbbf24"))
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(spacer)
+
+	money_label = _make_label(top_row, "150.000 đ", 17, Color("#5eead4"), true)
+
+	var fuel_btn := Button.new()
+	fuel_btn.text = "+ XĂNG"
+	fuel_btn.custom_minimum_size = Vector2(84, 32)
+	_apply_button_theme(fuel_btn, Color("#1f4e59"), Color("#296675"), 14)
+	fuel_btn.pressed.connect(GameState.refuel)
+	top_row.add_child(fuel_btn)
+
+	var bars_row := HBoxContainer.new()
+	bars_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(bars_row)
+
+	var m_stam := _make_meter(bars_row, "Sức", Color("#22c55e"))
+	stamina_bar = m_stam[0]
+	stamina_val = m_stam[1]
+
+	var m_mor := _make_meter(bars_row, "Tinh thần", Color("#38bdf8"))
+	morale_bar = m_mor[0]
+	morale_val = m_mor[1]
+
+	var m_fuel := _make_meter(bars_row, "Xăng", Color("#f59e0b"))
+	fuel_bar = m_fuel[0]
+	fuel_val = m_fuel[1]
+	fuel_fill_style = m_fuel[2]
+
+func _build_order_card() -> void:
+	order_card = PanelContainer.new()
+	order_card.name = "OrderCard"
+	order_card.position = Vector2(0, 84)
+	order_card.custom_minimum_size = Vector2(348, 0)
+	order_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	order_card_style = _style_box(COL_BG_CARD, 13, 1, COL_BORDER, 13, 10)
+	order_card.add_theme_stylebox_override("panel", order_card_style)
+	work_ui.add_child(order_card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	order_card.add_child(vbox)
+
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(head)
+	order_stage_badge = _make_label(head, "CA SÁNG", 13, Color("#fbbf24"), true)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(sp)
+	order_deadline_label = _make_label(head, "", 13, COL_MUTED)
+
+	order_title_label = _make_label(vbox, "Chuẩn bị vào ca • 07:00", 17, COL_TEXT, true)
+	order_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	order_detail_label = _make_label(vbox, "Kiểm tra xăng và sẵn sàng nhận đơn.", 14, COL_MUTED)
+	order_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	quality_row = HBoxContainer.new()
+	quality_row.add_theme_constant_override("separation", 10)
+	quality_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quality_row.hide()
+	vbox.add_child(quality_row)
+	var m_hot := _make_meter(quality_row, "Nóng", Color("#fb923c"))
+	hot_bar = m_hot[0]
+	hot_val = m_hot[1]
+	var m_int := _make_meter(quality_row, "Nguyên", Color("#2dd4bf"))
+	integrity_bar = m_int[0]
+	integrity_val = m_int[1]
+
+func _build_minimap_card() -> void:
+	minimap_card = PanelContainer.new()
+	minimap_card.name = "MinimapCard"
+	minimap_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	minimap_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap_card.add_theme_stylebox_override("panel", _style_box(COL_BG_DARK, 13, 1, COL_BORDER, 9, 8))
+	work_ui.add_child(minimap_card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 5)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	minimap_card.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(header)
+	_make_label(header, "BẢN ĐỒ", 12, COL_MUTED)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(sp)
+	_make_label(header, "●Nhận", 11, Color("#f59e0b"))
+	_make_label(header, " ●Giao", 11, Color("#2dd4bf"))
+
+	minimap_ctrl = MinimapScript.new()
+	minimap_ctrl.name = "Minimap"
+	minimap_ctrl.set("player", player)
+	minimap_ctrl.set("orders", orders)
+	vbox.add_child(minimap_ctrl)
+
+	nav_direction_label = _make_label(vbox, "Chờ đơn mới", 14, Color("#fde68a"), true)
+	nav_direction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _build_speed_pill() -> void:
+	var pill := PanelContainer.new()
+	pill.name = "SpeedPill"
+	pill.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	pill.offset_bottom = -6
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", _style_box(Color(0.05, 0.12, 0.15, 0.85), 18, 1, COL_BORDER, 16, 5))
+	work_ui.add_child(pill)
+	speed_label = _make_label(pill, "0 km/h", 17, COL_TEXT, true)
+	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _build_touch_controls() -> void:
+	_make_touch("steer_left", "◀  TRÁI", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
+	_make_touch("steer_right", "PHẢI  ▶", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
+	_make_touch("brake", "PHANH / LÙI", Vector2(132, 88), Color(0.24, 0.14, 0.14, 0.92), COL_CORAL)
+	_make_touch("gas", "GA  ▲", Vector2(144, 88), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
+	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(216, 66), COL_AMBER, COL_AMBER_HI, true)
+
+func _make_touch(action: String, caption: String, btn_size: Vector2, idle_col: Color, active_col: Color, is_action: bool = false) -> Label:
 	var b := TouchScreenButton.new()
 	b.name = action
 	b.action = action
 	b.passby_press = false
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(126,82)
+	shape.size = btn_size
 	b.shape = shape
 	b.shape_centered = false
 	work_ui.add_child(b)
-	var rect := ColorRect.new()
-	rect.size = shape.size
-	rect.color = Color(0.08,0.22,0.28,0.87)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(rect)
-	var label := _hud_label(rect,19)
-	label.size = rect.size
+
+	var card := PanelContainer.new()
+	card.size = btn_size
+	card.custom_minimum_size = btn_size
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var normal_style := _style_box(idle_col, 14, 2, idle_col.lightened(0.28), 8, 6)
+	var pressed_style := _style_box(active_col, 14, 2, Color.WHITE, 8, 6)
+	if is_action:
+		_action_rect_style = normal_style
+	card.add_theme_stylebox_override("panel", normal_style)
+	b.add_child(card)
+
+	var label := _make_label(card, caption, 18, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.text = caption
-	b.pressed.connect(func(): rect.color = Color(0.15,0.55,0.5,0.95))
-	b.released.connect(func(): rect.color = Color(0.08,0.22,0.28,0.87))
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	b.pressed.connect(func(): card.add_theme_stylebox_override("panel", pressed_style))
+	b.released.connect(func(): card.add_theme_stylebox_override("panel", _action_rect_style if is_action else normal_style))
 	_touch_buttons.append(b)
 	return label
 
+func _build_menu_layer() -> void:
+	menu = Control.new()
+	menu.name = "MenuLayer"
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(menu)
+
+	menu_align_box = HBoxContainer.new()
+	menu_align_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_align_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	menu_align_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu.add_child(menu_align_box)
+
+	menu_left_spacer = Control.new()
+	menu_left_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_left_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_left_spacer.hide()
+	menu_align_box.add_child(menu_left_spacer)
+
+	var v_center := CenterContainer.new()
+	v_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_align_box.add_child(v_center)
+
+	menu_panel = PanelContainer.new()
+	menu_panel.add_theme_stylebox_override("panel", _style_box(COL_BG_DARK, 16, 2, COL_BORDER, 22, 16))
+	v_center.add_child(menu_panel)
+
+	menu_box = VBoxContainer.new()
+	menu_box.custom_minimum_size = Vector2(480, 0)
+	menu_box.add_theme_constant_override("separation", 10)
+	menu_panel.add_child(menu_box)
+
+func _build_notification_toast() -> void:
+	notification_panel = PanelContainer.new()
+	notification_panel.name = "Message"
+	notification_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notification_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	notification_panel.offset_left = 40
+	notification_panel.offset_right = 40
+	notification_panel.offset_top = 84
+	notification_panel.custom_minimum_size = Vector2(240, 0)
+	notification_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notification_panel.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.20, 0.25, 0.95), 18, 2, Color("#fbbf24"), 16, 7))
+	notification_panel.hide()
+	safe.add_child(notification_panel)
+
+	notification = _make_label(notification_panel, "", 15, Color("#fffbeb"), true)
+	notification.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notification.custom_minimum_size.x = 290
+
 func _layout_safe() -> void:
-	var screen := DisplayServer.get_display_safe_area()
-	var window_size := Vector2(get_window().size)
 	var viewport_size := get_viewport().get_visible_rect().size
+	var window_size := Vector2(get_window().size)
 	var offset_min := Vector2.ZERO
 	var offset_max := Vector2.ZERO
-	if OS.has_feature("mobile") and screen.size.x > 0 and screen.size.y > 0 and window_size.x > 0 and window_size.y > 0:
+
+	var screen_safe := safe_area_override if safe_area_override.size.x > 0 and safe_area_override.size.y > 0 else DisplayServer.get_display_safe_area()
+	var use_hw_safe := safe_area_override.size.x > 0 or OS.has_feature("mobile")
+	if use_hw_safe and screen_safe.size.x > 0 and screen_safe.size.y > 0 and window_size.x > 0 and window_size.y > 0:
 		var scale_factor := viewport_size / window_size
-		offset_min = Vector2(screen.position) * scale_factor
-		offset_max = (window_size - Vector2(screen.end)) * scale_factor
-	safe.offset_left = maxf(16,offset_min.x)
-	safe.offset_top = maxf(8,offset_min.y)
-	safe.offset_right = -maxf(16,offset_max.x)
-	safe.offset_bottom = -maxf(8,offset_max.y)
+		offset_min = Vector2(screen_safe.position) * scale_factor
+		offset_max = (window_size - Vector2(screen_safe.end)) * scale_factor
+
+	# Tự động nới thêm lề ngang trên màn hình siêu dài (19.5:9 / 20:9) để tránh góc bo tròn & camera đục lỗ.
+	var aspect := viewport_size.x / maxf(1.0, viewport_size.y)
+	var extra_wide_pad := clampf((aspect - 1.82) * 58.0, 0.0, 44.0)
+	var max_clamp_x := viewport_size.x * 0.16
+	var max_clamp_y := viewport_size.y * 0.14
+
+	safe.offset_left = clampf(maxf(20.0 + extra_wide_pad, offset_min.x), 16.0, max_clamp_x)
+	safe.offset_top = clampf(maxf(12.0, offset_min.y), 10.0, max_clamp_y)
+	safe.offset_right = -clampf(maxf(20.0 + extra_wide_pad, offset_max.x), 16.0, max_clamp_x)
+	safe.offset_bottom = -clampf(maxf(12.0, offset_max.y), 10.0, max_clamp_y)
 	_position_controls.call_deferred()
 
 func _position_controls() -> void:
+	if not is_instance_valid(safe) or _touch_buttons.size() != 5:
+		return
 	var s := safe.size
-	if _touch_buttons.size() != 5: return
-	var y := maxf(0,s.y - 105)
-	_touch_buttons[0].position = Vector2(18,y)
-	_touch_buttons[1].position = Vector2(158,y)
-	_touch_buttons[2].position = Vector2(s.x-282,y)
-	_touch_buttons[3].position = Vector2(s.x-142,y)
-	_touch_buttons[4].position = Vector2(s.x-142,y-96)
+	if s.x <= 0.0 or s.y <= 0.0:
+		return
+	var bottom_y := maxf(0.0, s.y - 92.0)
+	_touch_buttons[0].position = Vector2(0.0, bottom_y)
+	_touch_buttons[1].position = Vector2(146.0, bottom_y)
+	_touch_buttons[2].position = Vector2(s.x - 288.0, bottom_y)
+	_touch_buttons[3].position = Vector2(s.x - 144.0, bottom_y)
+	_touch_buttons[4].position = Vector2(s.x - 216.0, bottom_y - 78.0)
+	if is_instance_valid(minimap_card):
+		minimap_card.offset_left = -176
+		minimap_card.offset_right = 0
+		minimap_card.offset_top = 0
+
+func _set_menu_dock_right(dock_right: bool, min_width: float = 480.0) -> void:
+	menu_left_spacer.visible = dock_right
+	menu_align_box.alignment = BoxContainer.ALIGNMENT_END if dock_right else BoxContainer.ALIGNMENT_CENTER
+	menu_box.custom_minimum_size.x = min_width
 
 func _clear_menu() -> void:
 	for node in menu_box.get_children():
 		menu_box.remove_child(node)
 		node.queue_free()
 
-func _menu_label(message: String, font_size: int = 22) -> Label:
-	var label := Label.new()
-	label.text = message
-	label.add_theme_font_size_override("font_size",font_size)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	menu_box.add_child(label)
-	return label
+func _menu_header(title: String, subtitle: String = "") -> void:
+	var t := _make_label(menu_box, title, 24, Color.WHITE, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not subtitle.is_empty():
+		var sub := _make_label(menu_box, subtitle, 14, COL_MUTED)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-func _button(text: String, callback: Callable, disabled: bool = false) -> Button:
+func _button_in(parent: Node, text_val: String, callback: Callable, primary: bool = false, disabled: bool = false) -> Button:
 	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size.y = 40
+	button.text = text_val
+	button.custom_minimum_size.y = 42
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.disabled = disabled
+	var bg := COL_PRIMARY if primary else COL_BG_ELEV
+	var hi := COL_PRIMARY_HI if primary else Color("#244b59")
+	_apply_button_theme(button, bg, hi, 16)
 	button.pressed.connect(callback)
-	menu_box.add_child(button)
+	parent.add_child(button)
 	return button
 
-func _line(hint: String, value: String, limit: int) -> LineEdit:
+func _line_in(parent: Node, hint: String, value: String, limit: int) -> LineEdit:
 	var field := LineEdit.new()
 	field.placeholder_text = hint
 	field.text = value
 	field.max_length = limit
-	menu_box.add_child(field)
+	field.custom_minimum_size.y = 40
+	field.add_theme_font_size_override("font_size", 16)
+	field.add_theme_color_override("font_color", COL_TEXT)
+	field.add_theme_stylebox_override("normal", _style_box(Color(0.05, 0.11, 0.15, 0.95), 9, 1, COL_BORDER, 12, 7))
+	field.add_theme_stylebox_override("focus", _style_box(Color(0.07, 0.15, 0.20, 0.98), 9, 2, Color("#5eead4"), 12, 7))
+	parent.add_child(field)
 	return field
 
-func _choice(items: Array) -> OptionButton:
+func _choice_in(parent: Node, items: Array) -> OptionButton:
 	var field := OptionButton.new()
-	for item in items: field.add_item(str(item))
-	menu_box.add_child(field)
+	field.custom_minimum_size.y = 40
+	_apply_button_theme(field, Color(0.06, 0.14, 0.19, 0.95), Color("#1b3a46"), 16)
+	for item in items:
+		field.add_item(str(item))
+	parent.add_child(field)
 	return field
+
+func _vnd(amount: int) -> String:
+	var neg := amount < 0
+	var s := str(absi(amount))
+	var out := ""
+	var count := 0
+	for i in range(s.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			out = "." + out
+		out = s[i] + out
+		count += 1
+	return ("-" if neg else "") + out + " đ"
 
 func _start_screen() -> void:
 	work_ui.hide()
 	menu.show()
+	_set_menu_dock_right(false, 470.0)
 	_clear_menu()
-	_menu_label("1 NGÀY LÀM SHIPPER SÀI GÒN",28)
-	_menu_label("Game offline • Giao đồ ăn")
-	_button("TIẾP TỤC" if GameState.has_character() else "BẮT ĐẦU",func():
-		if GameState.has_character(): GameState.resume_game()
-		else: _character_screen())
+	_menu_header("1 NGÀY LÀM SHIPPER SÀI GÒN", "Mô phỏng giao đồ ăn offline • Low-poly Sài Gòn")
+
+	if GameState.has_character():
+		var p := GameState.profile
+		var info := PanelContainer.new()
+		info.add_theme_stylebox_override("panel", _style_box(COL_BG_CARD, 11, 1, COL_BORDER, 14, 10))
+		menu_box.add_child(info)
+		var lbl := _make_label(info, "%s • Biển số %s\nNgày %d • Ví %s • ★ %.1f" % [
+			str(p.get("name", "")), str(p.get("plate", "")), GameState.day, _vnd(GameState.money), GameState.stars
+		], 15, COL_TEXT)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		var tip := _make_label(menu_box, "Lái xe W/A/S/D + E hoặc nút cảm ứng đa chạm.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	_button_in(menu_box, "TIẾP TỤC CA LÀM" if GameState.has_character() else "BẮT ĐẦU TẠO HỒ SƠ", func():
+		if GameState.has_character():
+			GameState.resume_game()
+		else:
+			_character_screen(), true)
 
 func _character_screen() -> void:
+	_set_menu_dock_right(false, 560.0)
 	_clear_menu()
-	_menu_label("TẠO NHÂN VẬT",28)
-	var name_field := _line("Tên shipper","",24)
-	var shirt := _choice(Config.SHIRT_COLORS.keys())
-	var plate := _line("Biển số","59-X1 12345",16)
-	var origin := _choice(Config.ORIGINS)
-	_menu_label("Nghề: giao đồ ăn (các nghề khác chưa mở)")
-	_button("VÀO GAME",func():
-		if GameState.create_character(name_field.text, shirt.get_item_text(shirt.selected),plate.text,origin.get_item_text(origin.selected)):
+	_menu_header("HỒ SƠ SHIPPER MỚI", "Nghề mở đầu: Giao đồ ăn qua ứng dụng (lương cứng + công đơn + tip)")
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 8)
+	menu_box.add_child(grid)
+
+	var col_a := VBoxContainer.new()
+	col_a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_a.add_theme_constant_override("separation", 4)
+	grid.add_child(col_a)
+	_make_label(col_a, "Tên tài xế", 13, COL_MUTED)
+	var name_field := _line_in(col_a, "VD: Minh Khôi", "", 24)
+
+	var col_b := VBoxContainer.new()
+	col_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_b.add_theme_constant_override("separation", 4)
+	grid.add_child(col_b)
+	_make_label(col_b, "Biển số xe", 13, COL_MUTED)
+	var plate := _line_in(col_b, "59-X1 12345", "59-X1 12345", 16)
+
+	var col_c := VBoxContainer.new()
+	col_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_c.add_theme_constant_override("separation", 4)
+	grid.add_child(col_c)
+	_make_label(col_c, "Màu áo khoác", 13, COL_MUTED)
+	var shirt := _choice_in(col_c, Config.SHIRT_COLORS.keys())
+
+	var col_d := VBoxContainer.new()
+	col_d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_d.add_theme_constant_override("separation", 4)
+	grid.add_child(col_d)
+	_make_label(col_d, "Quê quán / Xuất thân", 13, COL_MUTED)
+	var origin := _choice_in(col_d, Config.ORIGINS)
+
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	menu_box.add_child(actions)
+	_button_in(actions, "QUAY LẠI", _start_screen, false)
+	_button_in(actions, "NHẬN XE • VÀO CA", func():
+		if GameState.create_character(name_field.text, shirt.get_item_text(shirt.selected), plate.text, origin.get_item_text(origin.selected)):
 			GameState.resume_game()
-		else: show_message("Nhập tên và biển số hợp lệ."))
-	_button("QUAY LẠI",_start_screen)
+		else:
+			show_message("Vui lòng nhập tên và biển số hợp lệ."), true)
 
 func _show_phase(phase: String) -> void:
 	_release_touch()
-	work_ui.visible = phase in ["morning","work"]
-	menu.visible = phase in ["summary","room"]
-	for button in _touch_buttons: button.visible = phase == "work"
+	work_ui.visible = phase in ["morning", "work"]
+	menu.visible = phase in ["summary", "room"]
+	for button in _touch_buttons:
+		button.visible = phase == "work"
 	_refresh()
-	if phase == "summary": _summary()
-	elif phase == "room": _room()
+	if phase == "summary":
+		_summary()
+	elif phase == "room":
+		_room()
 
 func _release_touch() -> void:
 	for button in _touch_buttons:
-		if button.is_pressed(): Input.action_release(button.action)
+		if button.is_pressed():
+			Input.action_release(button.action)
 
 func _summary() -> void:
+	_set_menu_dock_right(false, 520.0)
 	_clear_menu()
 	var ledger := GameState.ledger
-	_menu_label("CHỐT SỔ • NGÀY %d" % GameState.day,28)
-	_menu_label("Lương: %s | Công: %s\nTip: %s | Phạt: %s\nGiao %d • Hủy/trễ %d\nVí: %s" % [Config.money_text(ledger.salary), Config.money_text(ledger.delivery), Config.money_text(ledger.tips),Config.money_text(ledger.penalty),ledger.completed,ledger.failed,Config.money_text(GameState.money)])
-	_menu_label("18:00 về phòng trọ. Chờ đồng hồ hoặc nhấn về trọ.")
-	_button("VỀ PHÒNG TRỌ",func(): GameState.advance_clock(Config.HOME_MINUTE-GameState.minute))
+	_menu_header("CHỐT SỔ CUỐI CA • NGÀY %d" % GameState.day, "17:00 khóa đơn • 18:00 tự động về phòng trọ")
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _style_box(COL_BG_CARD, 12, 1, COL_BORDER, 16, 12))
+	menu_box.add_child(card)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 6)
+	card.add_child(grid)
+
+	_stat_pair(grid, "Đơn hoàn thành", "%d đơn" % int(ledger.completed), Color("#4ade80"))
+	_stat_pair(grid, "Đơn trễ / hủy", "%d đơn" % int(ledger.failed), Color("#f87171") if int(ledger.failed) > 0 else COL_MUTED)
+	_stat_pair(grid, "Lương cứng ngày", _vnd(int(ledger.salary)), COL_TEXT)
+	_stat_pair(grid, "Công chạy đơn", _vnd(int(ledger.delivery)), COL_TEXT)
+	_stat_pair(grid, "Tiền tip khách", _vnd(int(ledger.tips)), Color("#fbbf24"))
+	_stat_pair(grid, "Tiền phạt", "-%s" % _vnd(int(ledger.penalty)) if int(ledger.penalty) > 0 else "0 đ", Color("#f87171") if int(ledger.penalty) > 0 else COL_MUTED)
+
+	var wallet := _make_label(menu_box, "Số dư ví hiện tại: %s" % _vnd(GameState.money), 18, Color("#5eead4"), true)
+	wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	_button_in(menu_box, "VỀ PHÒNG TRỌ NGAY (18:00)", func():
+		GameState.advance_clock(Config.HOME_MINUTE - GameState.minute), true)
+
+func _stat_pair(grid: GridContainer, label_txt: String, val_txt: String, val_col: Color) -> void:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(row)
+	_make_label(row, label_txt, 15, COL_MUTED)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	_make_label(row, val_txt, 15, val_col, true)
 
 func _room() -> void:
+	# Neo bảng điều khiển sang bên phải để lộ trọn vẹn cảnh phòng trọ 3D bên trái màn hình landscape.
+	var avail_w := safe.size.x if is_instance_valid(safe) and safe.size.x > 0 else 1220.0
+	var panel_w := clampf(avail_w * 0.47, 480.0, 565.0)
+	_set_menu_dock_right(true, panel_w)
 	_clear_menu()
-	_menu_label("PHÒNG TRỌ • NGÀY %d" % GameState.day,28)
-	_menu_label("Ví %s | Nợ trọ %s\nThể lực %d%% • Tinh thần %d%% • Xăng %.1fL" % [Config.money_text(GameState.money),Config.money_text(GameState.rent_debt),GameState.stamina,GameState.morale,GameState.fuel])
-	var row := HBoxContainer.new()
-	menu_box.add_child(row)
-	for action in ["meal","coffee","hangout"]:
-		var b := Button.new()
-		var label: String = {"meal":"Ăn","coffee":"Cà phê","hangout":"Nhậu"}[action]
-		b.text = "%s • %dk" % [label,int(Config.LIVING[action])/1000]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 42
-		b.pressed.connect(GameState.living_action.bind(action))
-		row.add_child(b)
-	_button("Đổ xăng (%s/L)" % Config.money_text(Config.LIVING.fuel_per_liter),GameState.refuel)
-	for id in Config.UPGRADES:
+
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 10)
+	menu_box.add_child(top_bar)
+	_make_label(top_bar, "PHÒNG TRỌ • NGÀY %d" % GameState.day, 21, Color.WHITE, true)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(sp)
+	_make_label(top_bar, "Ví: %s" % _vnd(GameState.money), 18, Color("#5eead4"), true)
+
+	var cap := Config.fuel_capacity(int(GameState.upgrades.fuel_tank))
+	var debt_txt := ("  •  Nợ trọ: %s" % _vnd(GameState.rent_debt)) if GameState.rent_debt > 0 else ("  •  Kỳ trọ ngày %d" % (( ((GameState.day - 1) / 30) + 1) * 30))
+	_make_label(menu_box, "Thể lực %d%%  •  Tinh thần %d%%  •  Xăng %.1f/%.1fL%s" % [
+		roundi(GameState.stamina), roundi(GameState.morale), GameState.fuel, cap, debt_txt
+	], 14, Color("#fde68a") if GameState.rent_debt > 0 else COL_MUTED)
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 12)
+	menu_box.add_child(cols)
+
+	# Cột trái: Sinh hoạt, đổ xăng, trả nợ trọ.
+	var left_col := VBoxContainer.new()
+	left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_col.add_theme_constant_override("separation", 6)
+	cols.add_child(left_col)
+	_make_label(left_col, "SINH HOẠT & XE", 13, COL_MUTED)
+
+	for action: String in ["meal", "coffee", "hangout"]:
+		var title_map := {
+			"meal": "Ăn cơm tấm (+30% sức)",
+			"coffee": "Cà phê sữa (+20% tinh thần)",
+			"hangout": "Nhậu lai rai (+40% tinh thần)"
+		}
+		var cost := int(Config.LIVING[action])
+		var full: bool = (action == "meal" and GameState.stamina >= 100.0) or (action != "meal" and GameState.morale >= 100.0)
+		var btn := _button_in(left_col, "%s • %dk" % [title_map[action], cost / 1000], GameState.living_action.bind(action), false, full)
+		btn.custom_minimum_size.y = 38
+		btn.add_theme_font_size_override("font_size", 14)
+
+	var refuel_btn := _button_in(left_col, "Đổ đầy bình (%dk/L)" % (int(Config.LIVING.fuel_per_liter) / 1000), GameState.refuel, false, GameState.fuel >= cap - 0.01)
+	refuel_btn.custom_minimum_size.y = 38
+	refuel_btn.add_theme_font_size_override("font_size", 14)
+
+	var rent_label := "Trả nợ trọ (%s)" % _vnd(GameState.rent_debt) if GameState.rent_debt > 0 else "Tiền trọ: Không nợ"
+	var rent_btn := _button_in(left_col, rent_label, GameState.living_action.bind("rent"), false, GameState.rent_debt <= 0)
+	rent_btn.custom_minimum_size.y = 38
+	rent_btn.add_theme_font_size_override("font_size", 14)
+
+	# Cột phải: 4 hạng mục nâng cấp xe & đồ nghề.
+	var right_col := VBoxContainer.new()
+	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_col.add_theme_constant_override("separation", 6)
+	cols.add_child(right_col)
+	_make_label(right_col, "NÂNG CẤP ĐỒ NGHỀ", 13, COL_MUTED)
+
+	for id: String in Config.UPGRADES:
 		var level := int(GameState.upgrades[id])
-		var price := Config.upgrade_price(id,level)
-		_button("%s • L%d • %s" % [Config.UPGRADES[id].label,level,"Tối đa" if price < 0 else Config.money_text(price)],GameState.buy_upgrade.bind(id),price < 0)
-	_button("Trả nợ tiền trọ",GameState.living_action.bind("rent"),GameState.rent_debt <= 0)
-	_button("NGỦ • SANG NGÀY MỚI",GameState.sleep_next_day)
+		var max_lv: int = Config.UPGRADES[id]["prices"].size()
+		var price := Config.upgrade_price(id, level)
+		var price_txt := "Đã tối đa" if price < 0 else ("%dk" % (price / 1000))
+		var up_btn := _button_in(right_col, "%s (Lv.%d/%d) • %s" % [
+			Config.UPGRADES[id].label, level, max_lv, price_txt
+		], GameState.buy_upgrade.bind(id), false, price < 0)
+		up_btn.custom_minimum_size.y = 38
+		up_btn.add_theme_font_size_override("font_size", 14)
+
+	var sleep_btn := _button_in(menu_box, "NGỦ NGHỈ • SANG NGÀY MỚI (06:30)", GameState.sleep_next_day, true)
+	sleep_btn.custom_minimum_size.y = 44
 
 func _refresh() -> void:
-	if not is_instance_valid(status): return
-	if GameState.running and GameState.phase == "room": _room()
+	if not is_instance_valid(day_clock_label):
+		return
+	if GameState.running and GameState.phase == "room":
+		_room()
 	_update_work()
 
 func _update_work() -> void:
-	if not is_instance_valid(player) or not work_ui.visible: return
-	status.text = "NGÀY %d   %s   ★ %.1f   %s\nThể lực %d%%  |  Tinh thần %d%%  |  Xăng %.2fL  |  %d km/h%s" % [
-		GameState.day,Config.clock_text(GameState.minute),GameState.stars,Config.money_text(GameState.money),
-		GameState.stamina,GameState.morale,GameState.fuel,absf(float(player.get("speed")))*3.6,"  |  MƯA" if GameState.rain else ""]
+	if not is_instance_valid(player) or not work_ui.visible:
+		return
+	day_clock_label.text = "NGÀY %d  •  %s" % [GameState.day, Config.clock_text(GameState.minute)]
+	weather_label.text = "🌧 MƯA" if GameState.rain else "☀ NẮNG"
+	weather_label.add_theme_color_override("font_color", Color("#7dd3fc") if GameState.rain else Color("#fde68a"))
+	stars_label.text = "★ %.1f" % GameState.stars
+	money_label.text = _vnd(GameState.money)
+
+	stamina_bar.value = GameState.stamina
+	stamina_val.text = "%d%%" % roundi(GameState.stamina)
+	morale_bar.value = GameState.morale
+	morale_val.text = "%d%%" % roundi(GameState.morale)
+
+	var cap := Config.fuel_capacity(int(GameState.upgrades.fuel_tank))
+	fuel_bar.max_value = cap
+	fuel_bar.value = GameState.fuel
+	fuel_val.text = "%.1fL" % GameState.fuel
+	if fuel_fill_style != null:
+		fuel_fill_style.bg_color = COL_CORAL if GameState.fuel < 0.55 else Color("#f59e0b")
+
+	var kmh := roundi(absf(float(player.get("speed"))) * 3.6)
+	speed_label.text = "%d km/h%s" % [kmh, " • Đường trơn" if GameState.rain else ""]
+
 	var order := GameState.order
 	if GameState.phase == "morning":
-		order_label.text = "Chuẩn bị đi làm • 07:00 bắt đầu"
+		quality_row.hide()
+		order_stage_badge.text = "CA SÁNG"
+		order_stage_badge.add_theme_color_override("font_color", Color("#fde68a"))
+		order_deadline_label.text = "07:00 mở app"
+		order_title_label.text = "Chuẩn bị vào ca giao hàng"
+		order_detail_label.text = "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."
+		nav_direction_label.text = "07:00 bắt đầu ca"
+		order_card_style.border_color = COL_BORDER
 	elif order.is_empty():
-		order_label.text = "Đang chờ đơn..."
+		quality_row.hide()
+		order_stage_badge.text = "ĐANG QUÉT ĐƠN"
+		order_stage_badge.add_theme_color_override("font_color", COL_MUTED)
+		order_deadline_label.text = ""
+		order_title_label.text = "Đang tìm đơn quanh khu vực..."
+		order_detail_label.text = "Chạy dạo trên phố hoặc chờ thông báo đơn mới."
 		action_label.text = "TÌM ĐƠN"
+		nav_direction_label.text = "Đang chờ đơn..."
+		order_card_style.border_color = COL_BORDER
+		if _action_rect_style != null:
+			_action_rect_style.bg_color = COL_BG_ELEV
+			_action_rect_style.border_color = COL_BORDER
 	elif order.stage == "offer":
-		order_label.text = "%s → %s\n%.1f km • %s • Hẹn %s" % [Config.STOPS[int(order.from)].name,Config.STOPS[int(order.to)].name,order.km,Config.money_text(int(order.pay)),Config.clock_text(float(order.deadline))]
+		quality_row.hide()
+		order_stage_badge.text = "🔔 ĐƠN ĐỀ NGHỊ MỚI"
+		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24"))
+		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
+		order_title_label.text = "%s → %s" % [Config.STOPS[int(order.from)].name, Config.STOPS[int(order.to)].name]
+		order_detail_label.text = "%.1f km  •  Công %s  •  Tip tối đa %s" % [
+			float(order.km), _vnd(int(order.pay)), _vnd(int(order.tip))
+		]
 		action_label.text = "NHẬN ĐƠN"
+		nav_direction_label.text = "Xem lộ trình • Nhấn NHẬN"
+		order_card_style.border_color = Color("#f59e0b")
+		if _action_rect_style != null:
+			_action_rect_style.bg_color = COL_AMBER
+			_action_rect_style.border_color = Color("#fde68a")
 	else:
 		var index: int = orders.target_index()
-		if index < 0: return
+		if index < 0:
+			return
+		var is_pickup := str(order.stage) == "pickup"
 		var target := Config.stop_position(index)
 		var difference := target - player.position
-		var dist := Vector2(difference.x,difference.z).length()
+		var dist := Vector2(difference.x, difference.z).length()
+		var in_range := dist <= float(Config.ORDER.interaction_radius)
 		var relative := player.global_transform.basis.inverse() * difference
-		var bearing := rad_to_deg(atan2(relative.x,-relative.z))
-		var direction := "THẲNG" if absf(bearing) < 20 else ("QUAY LẠI" if absf(bearing) > 145 else ("PHẢI" if bearing > 0 else "TRÁI"))
-		order_label.text = "%s: %s • %.0fm • %s\nHẹn %s | Nóng %d%% • Nguyên vẹn %d%%" % ["Nhận món" if order.stage == "pickup" else "Giao",Config.STOPS[index].name,dist,direction,Config.clock_text(float(order.deadline)),order.hot,order.integrity]
-		action_label.text = "LẤY MÓN" if order.stage == "pickup" else "GIAO MÓN"
+		var bearing := rad_to_deg(atan2(relative.x, -relative.z))
+		var dir_arrow := "↑ THẲNG" if absf(bearing) < 22.0 else ("↩ QUAY ĐẦU" if absf(bearing) > 142.0 else ("↱ RẼ PHẢI" if bearing > 0.0 else "↰ RẼ TRÁI"))
+
+		order_stage_badge.text = "ĐẾN QUÁN LẤY MÓN" if is_pickup else "ĐANG GIAO KHÁCH"
+		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
+		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
+		order_title_label.text = Config.STOPS[index].name
+		order_detail_label.text = ("Cách %.0fm  •  %s" % [dist, "Đã vào điểm dừng!" if in_range else dir_arrow])
+
+		quality_row.visible = not is_pickup
+		if not is_pickup:
+			hot_bar.value = float(order.hot)
+			hot_val.text = "%d%%" % roundi(float(order.hot))
+			integrity_bar.value = float(order.integrity)
+			integrity_val.text = "%d%%" % roundi(float(order.integrity))
+
+		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else ("%s • %.0fm" % [dir_arrow, dist])
+		action_label.text = ("✓ LẤY MÓN" if is_pickup else "✓ GIAO MÓN") if in_range else ("LẤY MÓN" if is_pickup else "GIAO MÓN")
+		var accent := Color("#f59e0b") if is_pickup else COL_PRIMARY_HI
+		order_card_style.border_color = accent
+		if _action_rect_style != null:
+			_action_rect_style.bg_color = accent if in_range else Color(0.14, 0.28, 0.34, 0.94)
+			_action_rect_style.border_color = Color.WHITE if in_range else accent
 
 func show_message(message: String) -> void:
-	if not is_instance_valid(notification): return
+	if not is_instance_valid(notification_panel):
+		return
 	notification.text = message
-	notification.show()
-	# Tin nhắn luôn trên menu và không chặn thao tác.
-	safe.move_child(notification,safe.get_child_count()-1)
-	_notice_seconds = 4.5
+	notification_panel.modulate.a = 1.0
+	notification_panel.show()
+	# Giữ thông báo nổi trên cùng nhưng không chặn cảm ứng.
+	safe.move_child(notification_panel, safe.get_child_count() - 1)
+	_notice_seconds = 4.2
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(status): return
+	if not is_instance_valid(day_clock_label):
+		return
 	_last_refresh += delta
-	if _last_refresh > 0.15:
-		_last_refresh = 0
+	if _last_refresh > 0.12:
+		_last_refresh = 0.0
 		_update_work()
-	if _notice_seconds > 0:
+	if _notice_seconds > 0.0:
 		_notice_seconds -= delta
-		if _notice_seconds <= 0: notification.hide()
+		if _notice_seconds <= 0.6 and is_instance_valid(notification_panel):
+			notification_panel.modulate.a = clampf(_notice_seconds / 0.6, 0.0, 1.0)
+		if _notice_seconds <= 0.0:
+			notification_panel.hide()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:

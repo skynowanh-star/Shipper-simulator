@@ -1,14 +1,33 @@
 extends CharacterBody3D
-## -Z là hướng tiến. CollisionShape không nghiêng, chỉ nghiêng Visual.
+## -Z là hướng tiến. CollisionShape không nghiêng, chỉ nghiêng và diễn hoạt Visual.
 signal hard_brake(strength: float)
 signal strong_impact(strength: float)
+
 @onready var visual: Node3D = $Visual
+@onready var body_mesh: MeshInstance3D = $Visual/Body
+@onready var steering_pivot: Node3D = $Visual/Body/Steering
+@onready var taillight_mesh: MeshInstance3D = $Visual/Body/Taillight
+@onready var front_wheel: MeshInstance3D = $Visual/FrontWheel
+@onready var rear_wheel: MeshInstance3D = $Visual/RearWheel
+@onready var cargo_mesh: MeshInstance3D = $Visual/Cargo
+@onready var rider_mesh: MeshInstance3D = $Visual/Rider
+@onready var left_arm: MeshInstance3D = $Visual/Rider/LeftArm
+@onready var right_arm: MeshInstance3D = $Visual/Rider/RightArm
+@onready var left_leg: MeshInstance3D = $Visual/Rider/LeftLeg
+@onready var helmet_mesh: MeshInstance3D = $Visual/Helmet
+
 var speed := 0.0
 var _braking := false
 var _impact_cooldown := 0.0
+var _anim_time := 0.0
+var _wheel_spin := 0.0
+var _jolt := 0.0
+var _interact_wave := 0.0
 
 func _ready() -> void:
 	restore_pose()
+	hard_brake.connect(_on_shock)
+	strong_impact.connect(_on_shock)
 
 func restore_pose() -> void:
 	var pose: Array = GameState.bike_pose
@@ -16,6 +35,21 @@ func restore_pose() -> void:
 	rotation.y = float(pose[2])
 	speed = 0.0
 	velocity = Vector3.ZERO
+	_jolt = 0.0
+
+func trigger_interact_anim() -> void:
+	_interact_wave = 1.0
+
+func apply_shirt_material(mat: StandardMaterial3D) -> void:
+	if rider_mesh != null:
+		rider_mesh.material_override = mat
+	if left_arm != null:
+		left_arm.set_surface_override_material(0, mat)
+	if right_arm != null:
+		right_arm.set_surface_override_material(0, mat)
+
+func _on_shock(strength: float) -> void:
+	_jolt = clampf(strength, 0.25, 1.4)
 
 func _physics_process(delta: float) -> void:
 	var active := GameState.running and GameState.phase == "work"
@@ -67,3 +101,69 @@ func _physics_process(delta: float) -> void:
 		var distance := Vector2(position.x - start.x, position.z - start.z).length()
 		GameState.fuel = maxf(0.0, GameState.fuel - distance * float(v.fuel_burn_rate))
 		GameState.bike_pose = [position.x, position.z, rotation.y]
+
+	_animate_visuals(delta, gas, brake_input, steer, speed_ratio)
+
+func _animate_visuals(delta: float, gas: float, brake_input: float, steer: float, speed_ratio: float) -> void:
+	_anim_time += delta * (1.0 + speed_ratio * 2.2)
+	_jolt = move_toward(_jolt, 0.0, delta * 3.4)
+	_interact_wave = move_toward(_interact_wave, 0.0, delta * 2.5)
+	var blend := minf(delta * 10.0, 1.0)
+
+	# Quay bánh xe & bẻ lái cổ phốt / ghi đông.
+	_wheel_spin = wrapf(_wheel_spin - (speed * delta) / 0.36, -TAU, TAU)
+	var target_steer_yaw := -steer * 0.42
+	if front_wheel != null:
+		front_wheel.rotation.y = lerp_angle(front_wheel.rotation.y, target_steer_yaw, blend)
+		front_wheel.rotation.x = _wheel_spin
+	if rear_wheel != null:
+		rear_wheel.rotation.x = _wheel_spin
+	if steering_pivot != null:
+		steering_pivot.rotation.y = lerp_angle(steering_pivot.rotation.y, target_steer_yaw, blend)
+
+	# Nhún giảm xóc thân xe + đèn phanh sáng đỏ khi bóp phanh.
+	var target_pitch := -0.055 * brake_input * clampf(speed / 6.0, 0.0, 1.0) + 0.03 * gas
+	visual.rotation.x = lerp_angle(visual.rotation.x, target_pitch - sin(_jolt * 14.0) * _jolt * 0.07, blend)
+	if taillight_mesh != null and taillight_mesh.mesh != null:
+		var tail_mat := taillight_mesh.get_active_material(0) as StandardMaterial3D
+		if tail_mat != null:
+			tail_mat.albedo_color = Color(1.0, 0.24, 0.20) if brake_input > 0.05 else Color(0.68, 0.12, 0.12)
+
+	# Rung nhẹ thùng hàng giữ nhiệt khi qua ổ gà / phanh gấp.
+	if cargo_mesh != null:
+		var has_delivery := str(GameState.order.get("stage", "")) == "delivery"
+		var road_hum := sin(_anim_time * 9.0) * 0.008 * speed_ratio
+		var shock_bob := absf(sin(_jolt * 18.0)) * _jolt * 0.09
+		cargo_mesh.position.y = 1.05 + road_hum + shock_bob
+		cargo_mesh.rotation.z = sin(_jolt * 16.0) * _jolt * 0.14
+		cargo_mesh.scale = Vector3.ONE * (1.04 if has_delivery else 0.98)
+
+	# Hoạt ảnh nhân vật shipper: thở nhịp idle, chống chân trái khi dừng, cúi người & nghiêng đầu khi ôm cua, gật chào khi nhận/giao.
+	var stopped := 1.0 if absf(speed) < 0.45 else 0.0
+	var breath := sin(_anim_time * 2.5) * 0.015 * (0.4 + 0.6 * stopped)
+	var wave_nod := sin(_interact_wave * PI)
+	if rider_mesh != null:
+		var lean_fwd := -0.15 * speed_ratio - 0.18 * wave_nod
+		rider_mesh.position.y = lerpf(rider_mesh.position.y, 1.25 + breath, blend)
+		rider_mesh.position.x = lerpf(rider_mesh.position.x, steer * 0.05 * speed_ratio, blend)
+		rider_mesh.rotation.x = lerp_angle(rider_mesh.rotation.x, lean_fwd, blend)
+		rider_mesh.rotation.y = lerp_angle(rider_mesh.rotation.y, -steer * 0.14, blend)
+	if left_arm != null and right_arm != null:
+		left_arm.rotation.x = lerp_angle(left_arm.rotation.x, 0.88 + steer * 0.18, blend)
+		right_arm.rotation.x = lerp_angle(right_arm.rotation.x, 0.88 - steer * 0.18 + wave_nod * 0.65, blend)
+	if left_leg != null:
+		# Chống chân trái xuống mặt đường khi xe dừng hẳn, co lên gác chân khi chạy.
+		var leg_y := -0.65 if stopped > 0.5 else -0.56
+		var leg_x := -0.30 if stopped > 0.5 else -0.24
+		var leg_rot_z := 0.22 if stopped > 0.5 else 0.0
+		left_leg.position.y = lerpf(left_leg.position.y, leg_y, blend)
+		left_leg.position.x = lerpf(left_leg.position.x, leg_x, blend)
+		left_leg.rotation.z = lerp_angle(left_leg.rotation.z, leg_rot_z, blend)
+	if helmet_mesh != null:
+		var idle_look := sin(_anim_time * 1.15) * 0.14 * stopped
+		helmet_mesh.position.y = lerpf(helmet_mesh.position.y, 1.78 + breath * 1.1 - 0.04 * speed_ratio, blend)
+		helmet_mesh.position.z = lerpf(helmet_mesh.position.z, -0.16 - 0.06 * speed_ratio, blend)
+		helmet_mesh.rotation.y = lerp_angle(helmet_mesh.rotation.y, -steer * 0.24 + idle_look, blend)
+		helmet_mesh.rotation.x = lerp_angle(helmet_mesh.rotation.x, -0.22 * wave_nod + 0.06 * speed_ratio, blend)
+		# Giữ tầm mắt hơi cân bằng với mặt đường khi xe nghiêng.
+		helmet_mesh.rotation.z = lerp_angle(helmet_mesh.rotation.z, -visual.rotation.z * 0.35, blend)

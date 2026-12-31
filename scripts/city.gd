@@ -1,93 +1,286 @@
 extends Node3D
-## Thành phố nguyên bản, procedural, dùng mesh/material chia sẻ cho mỗi nhóm.
+## Thành phố Sài Gòn low-poly procedural: dùng MultiMesh cho vạch đường/prop lặp và chia sẻ Mesh/Material.
+
 var _materials: Dictionary = {}
 var _meshes: Dictionary = {}
+var _road_material: StandardMaterial3D
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
+	var road_w := float(Config.CITY.road_width)
 	var extent := step * radius + 8.0
 	var span := extent * 2.0
-	_box("Ground", Vector3(0,-0.5,0), Vector3(span,1,span), Color("#a5a99c"), true)
+
+	# Nền đất và mặt nhựa đường chính (giữ mặt phẳng va chạm tại y <= 0).
+	_box("Ground", Vector3(0.0, -0.5, 0.0), Vector3(span + 24.0, 1.0, span + 24.0), Color("#7d8c7c"), true)
+	_road_material = _mat(Color("#39424c"), 0.88)
+	_box_with_mat("AsphaltBase", Vector3(0.0, 0.01, 0.0), Vector3(span, 0.02, span), _road_material)
+
 	for i in range(-radius, radius + 1):
 		var coord := i * step
-		_box("Road", Vector3(coord,0.015,0), Vector3(Config.CITY.road_width,0.03,span), Color("#54616b"))
-		_box("Road", Vector3(0,0.022,coord), Vector3(span,0.04,Config.CITY.road_width), Color("#54616b"))
-	for x in range(-radius, radius):
-		for z in range(-radius, radius):
-			var center := Vector3((x+0.5)*step,0,(z+0.5)*step)
-			_box("Sidewalk", center + Vector3(0,0.09,0), Vector3(22,0.18,22), Color("#d7d4be"))
-			var palette := [Color("#f2c38e"), Color("#a9cfc5"), Color("#c3b5dd"), Color("#ede0b8"), Color("#e59b90")]
-			for side in [-1,1]:
-				var h := float(rng.randi_range(5,10))
-				var pos := center + Vector3(side*5.4,h/2+0.18,0)
-				_box("Townhouse", pos, Vector3(9.0,h,15.0), palette[rng.randi_range(0,palette.size()-1)], true)
-				_box("Roof", pos + Vector3(0,h/2+0.23,0), Vector3(9.5,0.46,15.5), Color("#8a786f"))
-				_box("Awning", pos + Vector3(0,1.4-h/2,-8), Vector3(7.8,0.2,2.1), Color("#2a8277"))
-			_tree(center + Vector3(0,0,9.2))
-	# Va chạm bao quanh bản đồ, tránh rơi khỏi sàn.
-	for sign_value in [-1,1]:
-		_box("Edge", Vector3(sign_value*extent,1,0), Vector3(0.6,2,span), Color("#9da99c"), true)
-		_box("Edge", Vector3(0,1,sign_value*extent), Vector3(span,2,0.6), Color("#9da99c"), true)
-	for i in Config.STOPS.size():
-		var p := Config.stop_position(i)
-		_box("StopPad", p + Vector3(0,0.055,0), Vector3(4,0.06,4), Color("#edb65d") if i < 4 else Color("#58b4ba"))
-		var label := Label3D.new()
-		label.text = Config.STOPS[i].name
-		label.position = p + Vector3(0,2.6,0)
-		label.font_size = 42
-		label.pixel_size = 0.023
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.outline_size = 8
-		add_child(label)
+		_box_with_mat("RoadNS", Vector3(coord, 0.018, 0.0), Vector3(road_w, 0.024, span), _road_material)
+		_box_with_mat("RoadEW", Vector3(0.0, 0.020, coord), Vector3(span, 0.026, road_w), _road_material)
 
-func _mat(color: Color) -> StandardMaterial3D:
-	if not _materials.has(color):
+	_build_road_markings(step, radius, road_w)
+
+	# Các ô phố: vỉa hè, dãy nhà ống Sài Gòn, mái hiên, ban công, bồn nước, cây xanh & đèn đường.
+	var facade_palette := [
+		Color("#f3c995"), Color("#9fd0c4"), Color("#e9dfbe"),
+		Color("#e5a596"), Color("#b8cbe0"), Color("#f0b887"), Color("#c8d7b8")
+	]
+	var awning_palette := [
+		Color("#167c70"), Color("#d9653b"), Color("#2c6fb2"), Color("#d48b28"), Color("#b84444")
+	]
+
+	for gx in range(-radius, radius):
+		for gz in range(-radius, radius):
+			var center := Vector3((gx + 0.5) * step, 0.0, (gz + 0.5) * step)
+			_build_city_block(center, gx, gz, rng, facade_palette, awning_palette)
+
+	# Lan can biên bản đồ (giữ xe không rơi khỏi khu phố).
+	for sign_value in [-1, 1]:
+		_box("Edge", Vector3(sign_value * extent, 0.65, 0.0), Vector3(0.7, 1.3, span), Color("#cbd2c9"), true)
+		_box("Edge", Vector3(0.0, 0.65, sign_value * extent), Vector3(span, 1.3, 0.7), Color("#cbd2c9"), true)
+		_box("EdgeStripe", Vector3(sign_value * extent, 1.15, 0.0), Vector3(0.74, 0.22, span), Color("#e08a2e"))
+		_box("EdgeStripe", Vector3(0.0, 1.15, sign_value * extent), Vector3(span, 0.22, 0.74), Color("#e08a2e"))
+
+	# 8 điểm nhận / giao hàng: vùng sơn mặt đường rõ nét + quầy/biển hiệu bên lề vỉa hè (không cản đường).
+	for i in Config.STOPS.size():
+		_build_stop_zone(i, radius)
+
+func set_rain_wetness(is_raining: bool) -> void:
+	if _road_material != null:
+		_road_material.roughness = 0.34 if is_raining else 0.88
+		_road_material.albedo_color = Color("#2b343e") if is_raining else Color("#39424c")
+
+func _build_road_markings(step: float, radius: int, road_w: float) -> void:
+	var transforms: Array[Transform3D] = []
+	var half_road := road_w * 0.5
+	# Vạch đứt tim đường giữa các ngã tư.
+	for line_i in range(-radius, radius + 1):
+		var line_coord := line_i * step
+		for seg_i in range(-radius, radius):
+			var seg_center := (seg_i + 0.5) * step
+			for d: float in [-6.5, -2.2, 2.2, 6.5]:
+				transforms.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.02, 2.2)), Vector3(line_coord, 0.036, seg_center + d)))
+				transforms.append(Transform3D(Basis.from_scale(Vector3(2.2, 0.02, 0.24)), Vector3(seg_center + d, 0.036, line_coord)))
+	# Vạch qua đường (zebra) ở các ngã tư chính.
+	for ix in range(-radius, radius + 1):
+		for iz in range(-radius, radius + 1):
+			var inter := Vector3(ix * step, 0.036, iz * step)
+			for s: float in [-2.6, -1.3, 0.0, 1.3, 2.6]:
+				for dir_sign: float in [-1.0, 1.0]:
+					var offset: float = dir_sign * (half_road + 1.35)
+					if absf(inter.z + offset) < step * radius + 4.0:
+						transforms.append(Transform3D(Basis.from_scale(Vector3(0.55, 0.02, 2.1)), inter + Vector3(s, 0.0, offset)))
+					if absf(inter.x + offset) < step * radius + 4.0:
+						transforms.append(Transform3D(Basis.from_scale(Vector3(2.1, 0.02, 0.55)), inter + Vector3(offset, 0.0, s)))
+
+	var dash_mat := _mat(Color("#ece5cf"), 0.92)
+	var dash_mesh := BoxMesh.new()
+	dash_mesh.size = Vector3.ONE
+	dash_mesh.material = dash_mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = dash_mesh
+	mm.instance_count = transforms.size()
+	for idx in transforms.size():
+		mm.set_instance_transform(idx, transforms[idx])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "RoadMarkings"
+	mmi.multimesh = mm
+	mmi.material_override = dash_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+func _build_city_block(center: Vector3, gx: int, gz: int, rng: RandomNumberGenerator, facades: Array, awnings: Array) -> void:
+	# Bó vỉa và lát gạch vỉa hè (22.6m nằm gọn trong khoảng 23.0m giữa hai mép đường).
+	_box("Sidewalk", center + Vector3(0.0, 0.09, 0.0), Vector3(22.5, 0.18, 22.5), Color("#bfbba9"))
+	_box("SidewalkTile", center + Vector3(0.0, 0.185, 0.0), Vector3(21.4, 0.03, 21.4), Color("#dcd6c3"))
+	# Lối hẻm nhỏ lát gạch giữa hai dãy nhà ống.
+	_box("AlleyFloor", center + Vector3(0.0, 0.195, 0.0), Vector3(2.4, 0.03, 21.0), Color("#b4afa0"))
+
+	# Khối va chạm gộp gọn cho mỗi dãy nhà (giảm số StaticBody3D nhưng giữ va chạm chuẩn xác).
+	for row_side: int in [-1, 1]:
+		var row_x: float = center.x + row_side * 5.35
+		_collider_only(Vector3(row_x, 5.0, center.z), Vector3(8.2, 10.0, 18.2))
+		# 3 căn nhà ống Sài Gòn mỗi mặt phố.
+		for slot: int in [-1, 0, 1]:
+			var lot_z: float = center.z + slot * 5.95
+			var h := float(rng.randi_range(6, 11)) + rng.randf_range(-0.3, 0.4)
+			var w := 5.75
+			var d := 7.9
+			var facade: Color = facades[rng.randi_range(0, facades.size() - 1)]
+			var awning_col: Color = awnings[rng.randi_range(0, awnings.size() - 1)]
+			var house_pos := Vector3(row_x, h * 0.5 + 0.19, lot_z)
+			_box("Townhouse", house_pos, Vector3(d, h, w), facade)
+			_box("Roof", house_pos + Vector3(0.0, h * 0.5 + 0.18, 0.0), Vector3(d + 0.35, 0.36, w + 0.25), Color("#756860"))
+
+			# Mặt tiền hướng ra đường lớn (row_side = -1 hướng -X, row_side = +1 hướng +X).
+			var front_x: float = row_x + row_side * (d * 0.5 + 0.04)
+			_box("ShopDoor", Vector3(front_x, 1.45, lot_z), Vector3(0.12, 2.45, 3.3), Color("#2c3c46"))
+			_box("Signboard", Vector3(front_x + row_side * 0.05, 3.05, lot_z), Vector3(0.16, 0.68, 4.4), awning_col.darkened(0.12))
+			_box("Awning", Vector3(front_x + row_side * 0.85, 2.62, lot_z), Vector3(1.75, 0.14, 4.9), awning_col)
+
+			# Ban công & cửa sổ tầng lầu.
+			if h >= 6.5:
+				_box("Balcony", Vector3(front_x + row_side * 0.45, 4.55, lot_z), Vector3(0.95, 0.16, 4.3), Color("#d9d4c7"))
+				_box("Railing", Vector3(front_x + row_side * 0.86, 4.98, lot_z), Vector3(0.1, 0.72, 4.3), Color("#46555f"))
+				var win_col := Color("#ffe39f") if rng.randf() < 0.45 else Color("#4a6675")
+				_box("Window", Vector3(front_x, 5.45, lot_z), Vector3(0.1, 1.35, 2.2), win_col)
+			if h >= 9.2:
+				var win_top := Color("#ffe39f") if rng.randf() < 0.35 else Color("#425c6b")
+				_box("WindowTop", Vector3(front_x, 8.1, lot_z), Vector3(0.1, 1.25, 2.2), win_top)
+
+			# Bồn nước sân thượng đặc trưng nhà phố Sài Gòn.
+			if rng.randf() < 0.45:
+				_water_tank(Vector3(row_x - row_side * 1.1, h + 0.55, lot_z + rng.randf_range(-1.2, 1.2)))
+
+	# Cây xanh 2 góc vỉa hè + cột đèn đường & đèn giao thông tại góc ngã tư.
+	_tree(center + Vector3(-9.3, 0.19, -9.3))
+	_tree(center + Vector3(9.3, 0.19, 9.3))
+	_street_lamp(center + Vector3(-9.8, 0.19, 9.8), 1.0)
+	if (gx + gz) % 2 == 0:
+		_traffic_light(center + Vector3(9.9, 0.19, -9.9))
+
+func _build_stop_zone(index: int, radius: int) -> void:
+	var is_pickup := index < 4
+	var p := Config.stop_position(index)
+	var main_col := Color("#f59e0b") if is_pickup else Color("#14b8a6")
+	var inner_col := Color("#fef3c7") if is_pickup else Color("#ccfbf1")
+
+	# Đế điểm dừng mỏng sát mặt đường (không gây cản trở xe).
+	_box_unshaded("StopPad", p + Vector3(0.0, 0.038, 0.0), Vector3(4.4, 0.025, 4.4), main_col)
+	_box_unshaded("StopPadCore", p + Vector3(0.0, 0.044, 0.0), Vector3(2.8, 0.02, 2.8), inner_col)
+
+	# Quầy/bảng hiệu đặt gọn trên góc vỉa hè gần nhất để dễ nhận diện từ xa.
+	var grid: Array = Config.STOPS[index]["grid"]
+	var side_x := -6.1 if int(grid[0]) >= radius else 6.1
+	var side_z := -6.1 if int(grid[1]) >= radius else 6.1
+	var kiosk_pos := p + Vector3(side_x, 0.19, side_z)
+	_box("StopKioskPost", kiosk_pos + Vector3(0.0, 1.15, 0.0), Vector3(0.22, 2.3, 0.22), Color("#334155"))
+	_box_unshaded("StopKioskBoard", kiosk_pos + Vector3(0.0, 2.35, 0.0), Vector3(1.55, 0.72, 0.24), main_col)
+
+	var label := Label3D.new()
+	label.text = ("%s • %s" % ["QUÁN" if is_pickup else "ĐIỂM GIAO", Config.STOPS[index].name])
+	label.position = p + Vector3(0.0, 2.85, 0.0)
+	label.font_size = 40
+	label.pixel_size = 0.021
+	label.modulate = Color("#fff7ed") if is_pickup else Color("#ecfeff")
+	label.outline_modulate = Color("#1c2833")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.outline_size = 9
+	add_child(label)
+
+func _water_tank(pos: Vector3) -> void:
+	_box("TankStand", pos + Vector3(0.0, 0.12, 0.0), Vector3(1.1, 0.24, 0.8), Color("#475569"))
+	var key := "water_tank_cyl"
+	if not _meshes.has(key):
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.42
+		cyl.bottom_radius = 0.42
+		cyl.height = 1.25
+		cyl.radial_segments = 10
+		cyl.rings = 1
+		cyl.material = _mat(Color("#cbd5e1"), 0.35)
+		_meshes[key] = cyl
+	var inst := MeshInstance3D.new()
+	inst.mesh = _meshes[key]
+	inst.position = pos + Vector3(0.0, 0.62, 0.0)
+	inst.rotation.z = PI * 0.5
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(inst)
+
+func _tree(pos: Vector3) -> void:
+	_box("TreePlanter", pos + Vector3(0.0, 0.14, 0.0), Vector3(1.5, 0.28, 1.5), Color("#8c877a"))
+	if not _meshes.has("tree_trunk"):
+		var trunk := CylinderMesh.new()
+		trunk.radial_segments = 7
+		trunk.rings = 1
+		trunk.top_radius = 0.18
+		trunk.bottom_radius = 0.26
+		trunk.height = 2.3
+		trunk.material = _mat(Color("#7c5e42"))
+		_meshes["tree_trunk"] = trunk
+	if not _meshes.has("tree_crown_low"):
+		var low := SphereMesh.new()
+		low.radius = 1.35
+		low.height = 2.1
+		low.radial_segments = 9
+		low.rings = 5
+		low.material = _mat(Color("#478f5b"))
+		_meshes["tree_crown_low"] = low
+	if not _meshes.has("tree_crown_top"):
+		var top := SphereMesh.new()
+		top.radius = 0.95
+		top.height = 1.55
+		top.radial_segments = 8
+		top.rings = 4
+		top.material = _mat(Color("#61ab6e"))
+		_meshes["tree_crown_top"] = top
+	_mesh_inst("TreeTrunk", _meshes["tree_trunk"], pos + Vector3(0.0, 1.25, 0.0))
+	_mesh_inst("TreeCrownA", _meshes["tree_crown_low"], pos + Vector3(0.0, 2.85, 0.0))
+	_mesh_inst("TreeCrownB", _meshes["tree_crown_top"], pos + Vector3(0.25, 3.85, -0.15))
+
+func _street_lamp(pos: Vector3, arm_dir: float) -> void:
+	_box("LampPole", pos + Vector3(0.0, 2.3, 0.0), Vector3(0.16, 4.6, 0.16), Color("#475569"))
+	_box("LampArm", pos + Vector3(arm_dir * 0.55, 4.52, 0.0), Vector3(1.2, 0.12, 0.14), Color("#475569"))
+	_box_unshaded("LampBulb", pos + Vector3(arm_dir * 1.0, 4.42, 0.0), Vector3(0.36, 0.12, 0.24), Color("#fde68a"))
+
+func _traffic_light(pos: Vector3) -> void:
+	_box("SignalPole", pos + Vector3(0.0, 1.9, 0.0), Vector3(0.16, 3.8, 0.16), Color("#334155"))
+	_box("SignalBox", pos + Vector3(0.0, 3.55, 0.0), Vector3(0.38, 1.05, 0.38), Color("#1e293b"))
+	_box_unshaded("RedDot", pos + Vector3(0.0, 3.85, 0.2), Vector3(0.18, 0.18, 0.06), Color("#ef4444"))
+	_box_unshaded("AmberDot", pos + Vector3(0.0, 3.55, 0.2), Vector3(0.18, 0.18, 0.06), Color("#f59e0b"))
+	_box_unshaded("GreenDot", pos + Vector3(0.0, 3.25, 0.2), Vector3(0.18, 0.18, 0.06), Color("#22c55e"))
+
+func _mat(color: Color, rough: float = 0.95, unshaded: bool = false) -> StandardMaterial3D:
+	var key := "%s_%.2f_%s" % [color.to_html(), rough, unshaded]
+	if not _materials.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
-		m.roughness = 1.0
-		_materials[color] = m
-	return _materials[color]
+		m.roughness = rough
+		if unshaded:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_materials[key] = m
+	return _materials[key]
 
-func _box(title: String, pos: Vector3, dimensions: Vector3, color: Color, solid: bool = false) -> void:
-	var key := str(dimensions) + str(color)
+func _mesh_inst(title: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
+	var inst := MeshInstance3D.new()
+	inst.name = title
+	inst.mesh = mesh
+	inst.position = pos
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(inst)
+	return inst
+
+func _box_with_mat(title: String, pos: Vector3, dimensions: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
+	var key := "mat_%s_%s" % [dimensions, material.get_instance_id()]
 	if not _meshes.has(key):
 		var mesh := BoxMesh.new()
 		mesh.size = dimensions
-		mesh.material = _mat(color)
+		mesh.material = material
 		_meshes[key] = mesh
-	var instance := MeshInstance3D.new()
-	instance.name = title
-	instance.mesh = _meshes[key]
-	instance.position = pos
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)
-	if solid:
-		var body := StaticBody3D.new()
-		body.position = pos
-		var shape := BoxShape3D.new()
-		shape.size = dimensions
-		var collider := CollisionShape3D.new()
-		collider.shape = shape
-		body.add_child(collider)
-		add_child(body)
+	return _mesh_inst(title, _meshes[key], pos)
 
-func _tree(pos: Vector3) -> void:
-	for part in [0,1]:
-		var key := "tree_%s" % part
-		if not _meshes.has(key):
-			var mesh := CylinderMesh.new()
-			mesh.radial_segments = 7
-			mesh.rings = 1
-			mesh.top_radius = 0.23 if part == 0 else 0.1
-			mesh.bottom_radius = 0.32 if part == 0 else 1.7
-			mesh.height = 2.5 if part == 0 else 3.2
-			mesh.material = _mat(Color("#96785a") if part == 0 else Color("#539968"))
-			_meshes[key] = mesh
-		var instance := MeshInstance3D.new()
-		instance.mesh = _meshes[key]
-		instance.position = pos + Vector3(0,1.25 if part == 0 else 3.5,0)
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(instance)
+func _box_unshaded(title: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+	return _box_with_mat(title, pos, dimensions, _mat(color, 1.0, true))
+
+func _box(title: String, pos: Vector3, dimensions: Vector3, color: Color, solid: bool = false) -> MeshInstance3D:
+	var inst := _box_with_mat(title, pos, dimensions, _mat(color))
+	if solid:
+		_collider_only(pos, dimensions)
+	return inst
+
+func _collider_only(pos: Vector3, dimensions: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	add_child(body)
