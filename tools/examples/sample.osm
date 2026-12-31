@@ -1,0 +1,138 @@
+<?xml version='1.0' encoding='utf-8'?>
+<osm version="0.6" generator="shipper-synthetic-fixture">
+  <bounds minlon="106.7" minlat="10.77" maxlon="106.703" maxlat="10.773" />
+  <node id="1" lat="10.77150000" lon="106.70150000" />
+  <node id="2" lat="10.77150000" lon="106.70006000" />
+  <node id="3" lat="10.77150000" lon="106.70294000" />
+  <node id="4" lat="10.77006000" lon="106.70150000" />
+  <node id="5" lat="10.77294000" lon="106.70150000" />
+  <node id="6" lat="10.77058500" lon="106.70121500" />
+  <node id="7" lat="10.77058500" lon="106.70136500" />
+  <node id="8" lat="10.77073500" lon="106.70136500" />
+  <node id="9" lat="10.77073500" lon="106.70121500" />
+  <node id="10" lat="10.77082500" lon="106.70121500" />
+  <node id="11" lat="10.77082500" lon="106.70136500" />
+  <node id="12" lat="10.77097500" lon="106.70136500" />
+  <node id="13" lat="10.77097500" lon="106.70121500" />
+  <node id="14" lat="10.77058500" lon="106.70163500" />
+  <node id="15" lat="10.77058500" lon="106.70178500" />
+  <node id="16" lat="10.77073500" lon="106.70178500" />
+  <node id="17" lat="10.77073500" lon="106.70163500" />
+  <node id="18" lat="10.77082500" lon="106.70163500" />
+  <node id="19" lat="10.77082500" lon="106.70178500" />
+  <node id="20" lat="10.77097500" lon="106.70178500" />
+  <node id="21" lat="10.77097500" lon="106.70163500" />
+  <node id="22" lat="10.77202500" lon="106.70121500" />
+  <node id="23" lat="10.77202500" lon="106.70136500" />
+  <node id="24" lat="10.77217500" lon="106.70136500" />
+  <node id="25" lat="10.77217500" lon="106.70121500" />
+  <node id="26" lat="10.77226500" lon="106.70121500" />
+  <node id="27" lat="10.77226500" lon="106.70136500" />
+  <node id="28" lat="10.77241500" lon="106.70136500" />
+  <node id="29" lat="10.77241500" lon="106.70121500" />
+  <node id="30" lat="10.77202500" lon="106.70163500" />
+  <node id="31" lat="10.77202500" lon="106.70178500" />
+  <node id="32" lat="10.77217500" lon="106.70178500" />
+  <node id="33" lat="10.77217500" lon="106.70163500" />
+  <node id="34" lat="10.77226500" lon="106.70163500" />
+  <node id="35" lat="10.77226500" lon="106.70178500" />
+  <node id="36" lat="10.77241500" lon="106.70178500" />
+  <node id="37" lat="10.77241500" lon="106.70163500" />
+  <way id="1000">
+    <nd ref="2" />
+    <nd ref="1" />
+    <nd ref="3" />
+    <tag k="highway" v="residential" />
+    <tag k="width" v="7" />
+  </way>
+  <way id="1001">
+    <nd ref="4" />
+    <nd ref="1" />
+    <nd ref="5" />
+    <tag k="highway" v="tertiary" />
+  </way>
+  <way id="1002">
+    <nd ref="6" />
+    <nd ref="7" />
+    <nd ref="8" />
+    <nd ref="9" />
+    <nd ref="6" />
+    <tag k="building" v="retail" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo shop" />
+    <tag k="amenity" v="cafe" />
+  </way>
+  <way id="1003">
+    <nd ref="10" />
+    <nd ref="11" />
+    <nd ref="12" />
+    <nd ref="13" />
+    <nd ref="10" />
+    <tag k="building" v="apartments" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo home" />
+  </way>
+  <way id="1004">
+    <nd ref="14" />
+    <nd ref="15" />
+    <nd ref="16" />
+    <nd ref="17" />
+    <nd ref="14" />
+    <tag k="building" v="retail" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo shop" />
+    <tag k="amenity" v="cafe" />
+  </way>
+  <way id="1005">
+    <nd ref="18" />
+    <nd ref="19" />
+    <nd ref="20" />
+    <nd ref="21" />
+    <nd ref="18" />
+    <tag k="building" v="apartments" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo home" />
+  </way>
+  <way id="1006">
+    <nd ref="22" />
+    <nd ref="23" />
+    <nd ref="24" />
+    <nd ref="25" />
+    <nd ref="22" />
+    <tag k="building" v="retail" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo shop" />
+    <tag k="amenity" v="cafe" />
+  </way>
+  <way id="1007">
+    <nd ref="26" />
+    <nd ref="27" />
+    <nd ref="28" />
+    <nd ref="29" />
+    <nd ref="26" />
+    <tag k="building" v="apartments" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo home" />
+  </way>
+  <way id="1008">
+    <nd ref="30" />
+    <nd ref="31" />
+    <nd ref="32" />
+    <nd ref="33" />
+    <nd ref="30" />
+    <tag k="building" v="retail" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo shop" />
+    <tag k="amenity" v="cafe" />
+  </way>
+  <way id="1009">
+    <nd ref="34" />
+    <nd ref="35" />
+    <nd ref="36" />
+    <nd ref="37" />
+    <nd ref="34" />
+    <tag k="building" v="apartments" />
+    <tag k="building:levels" v="2" />
+    <tag k="name" v="Demo home" />
+  </way>
+</osm>
