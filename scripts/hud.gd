@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const MinimapScript := preload("res://scripts/minimap.gd")
 const TouchControlsScript := preload("res://scripts/touch_controls.gd")
+const PauseOverlayScript := preload("res://scripts/pause_overlay.gd")
 
 const COL_BG_DARK := Color(0.06, 0.13, 0.17, 0.92)
 const COL_BG_CARD := Color(0.09, 0.18, 0.23, 0.94)
@@ -41,6 +42,7 @@ var job_popup: Control
 var job_popup_box: VBoxContainer
 
 # Mid-left order phone card
+var start_shift_button: Button
 var order_card: PanelContainer
 var order_card_style: StyleBoxFlat
 var order_stage_badge: Label
@@ -71,6 +73,10 @@ var dialogue_line_label: Label
 var action_label: Label
 var _action_rect_style: StyleBoxFlat
 var touch_controls: Control
+var pause_overlay: Control
+var _settings_btn: Button
+var _menu_settings_btn: Button
+var _steering_meter: Label
 var _touch_buttons: Array[Control] = []
 var _safe_poll := 0.0
 var _last_safe_rect := Rect2()
@@ -116,6 +122,20 @@ func configure(bike: CharacterBody3D, manager: Node) -> void:
 	_build_job_popup()
 	_build_dialogue_box()
 	_build_notification_toast()
+	_menu_settings_btn = Button.new()
+	_menu_settings_btn.name = "MenuSettingsButton"
+	_menu_settings_btn.text = "CÀI ĐẶT"
+	_apply_button_theme(_menu_settings_btn, COL_BG_ELEV, Color("#1f5a68"), 14)
+	_menu_settings_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_menu_settings_btn.offset_left = -138
+	_menu_settings_btn.offset_top = 0
+	_menu_settings_btn.offset_bottom = 44
+	_menu_settings_btn.pressed.connect(_open_settings)
+	safe.add_child(_menu_settings_btn)
+	pause_overlay = PauseOverlayScript.new()
+	safe.add_child(pause_overlay)
+	pause_overlay.configure(self)
+	GameSettings.changed.connect(_on_controls_settings_changed)
 
 	GameState.phase_changed.connect(_show_phase)
 	GameState.notice.connect(show_message)
@@ -280,6 +300,8 @@ func _build_order_card() -> void:
 	order_detail_label = _make_label(vbox, "Kiểm tra xăng và sẵn sàng nhận đơn.", 14, COL_MUTED)
 	order_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
+	start_shift_button = _button_in(vbox, "VÀO CA NGAY • 07:00", _start_shift_now, true)
+	start_shift_button.hide()
 	quality_row = HBoxContainer.new()
 	quality_row.add_theme_constant_override("separation", 10)
 	quality_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -291,6 +313,10 @@ func _build_order_card() -> void:
 	var m_int := _make_meter(quality_row, "Nguyên", Color("#2dd4bf"))
 	integrity_bar = m_int[0]
 	integrity_val = m_int[1]
+
+func _start_shift_now() -> void:
+	if GameState.start_shift_now() and GameState.order.is_empty():
+		orders.generate_offer()
 
 func _build_minimap_card() -> void:
 	minimap_card = PanelContainer.new()
@@ -309,22 +335,50 @@ func _build_minimap_card() -> void:
 	var header := HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(header)
-	_make_label(header, "BẢN ĐỒ", 12, COL_MUTED)
+	var map_btn := Button.new()
+	map_btn.name = "ExpandMapButton"
+	map_btn.text = "BẢN ĐỒ +"
+	_apply_button_theme(map_btn, COL_BG_ELEV, Color("#1f5a68"), 12)
+	map_btn.custom_minimum_size.y = 32
+	map_btn.pressed.connect(_open_map)
+	header.add_child(map_btn)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(sp)
-	_make_label(header, "●Nhận", 11, Color("#f59e0b"))
-	_make_label(header, " ●Giao", 11, Color("#2dd4bf"))
+	_make_label(header, "●", 13, Color("#f59e0b"))
+	_make_label(header, "●", 13, Color("#2dd4bf"))
 
 	minimap_ctrl = MinimapScript.new()
 	minimap_ctrl.name = "Minimap"
 	minimap_ctrl.set("player", player)
 	minimap_ctrl.set("orders", orders)
 	vbox.add_child(minimap_ctrl)
+	minimap_ctrl.gui_input.connect(func(event: InputEvent):
+		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or (event is InputEventScreenTouch and not event.pressed and not event.canceled):
+			_open_map())
 
 	nav_direction_label = _make_label(vbox, "Chờ đơn mới", 14, Color("#fde68a"), true)
 	nav_direction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_btn = Button.new()
+	_settings_btn.name = "PauseSettingsButton"
+	_settings_btn.text = "⏸ CÀI ĐẶT"
+	_settings_btn.custom_minimum_size.y = 44
+	_apply_button_theme(_settings_btn, COL_BG_ELEV, Color("#1f5a68"), 14)
+	_settings_btn.pressed.connect(_open_settings)
+	vbox.add_child(_settings_btn)
+
+func _open_map() -> void:
+	if is_instance_valid(pause_overlay) and work_ui.visible and not job_popup.visible:
+		pause_overlay.open_map()
+
+func _open_settings() -> void:
+	if is_instance_valid(pause_overlay) and not job_popup.visible:
+		pause_overlay.open_settings()
+
+func _on_controls_settings_changed() -> void:
+	_release_touch()
+	_position_controls()
 
 func _build_speed_pill() -> void:
 	var pill := PanelContainer.new()
@@ -351,6 +405,10 @@ func _build_touch_controls() -> void:
 	_make_touch("gas", "GA  ▲", Vector2(160, 88), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
 	_make_touch("reverse", "LÙI  ▼", Vector2(160, 68), COL_BG_ELEV, Color("#1f5a68"))
 	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(160, 68), COL_AMBER, COL_AMBER_HI, true)
+	_steering_meter = _make_label(touch_controls, "TRƯỢT NGÓN ĐỂ LÁI", 12, Color("#c4e7e7"), true)
+	_steering_meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	touch_controls.steering_changed.connect(func(value: float):
+		_steering_meter.text = ("TRÁI %d%%" % roundi(-value * 100.0)) if value < -0.001 else (("PHẢI %d%%" % roundi(value * 100.0)) if value > 0.001 else "TRƯỢT NGÓN ĐỂ LÁI"))
 	touch_controls.set_enabled(false)
 	player.touch_controls = touch_controls
 
@@ -695,19 +753,30 @@ func _position_controls() -> void:
 		return
 	# Additional inward grip margin after the projected OS safe rectangle (or fallback).
 	var inset := 12.0
-	var bottom_y := maxf(0.0, s.y - 108.0)
+	var scale := float(GameSettings.values.button_size)
+	# Respect real screen bounds even at largest preference and narrower safe rect.
+	scale = minf(scale, maxf(0.6, (s.x - 2.0 * inset - 110.0) / 620.0))
+	var sizes := [Vector2(134, 88),Vector2(134, 88),Vector2(160, 88),Vector2(160, 88),Vector2(160, 68),Vector2(160, 68)]
+	for i in _touch_buttons.size():
+		var pad := _touch_buttons[i]
+		pad.custom_minimum_size = sizes[i] * scale
+		pad.size = sizes[i] * scale
+	var bottom_y := maxf(0.0, s.y - 108.0 * scale)
 	_touch_buttons[0].position = Vector2(inset, bottom_y)
-	_touch_buttons[1].position = Vector2(inset + 146.0, bottom_y)
-	_touch_buttons[2].position = Vector2(s.x - 332.0 - inset, bottom_y)
-	_touch_buttons[3].position = Vector2(s.x - 160.0 - inset, bottom_y)
-	_touch_buttons[4].position = Vector2(s.x - 332.0 - inset, bottom_y - 80.0)
-	_touch_buttons[5].position = Vector2(s.x - 160.0 - inset, bottom_y - 80.0)
+	_touch_buttons[1].position = Vector2(inset + 146.0 * scale, bottom_y)
+	_touch_buttons[2].position = Vector2(s.x - 332.0 * scale - inset, bottom_y)
+	_touch_buttons[3].position = Vector2(s.x - 160.0 * scale - inset, bottom_y)
+	_touch_buttons[4].position = Vector2(s.x - 332.0 * scale - inset, bottom_y - 80.0 * scale)
+	_touch_buttons[5].position = Vector2(s.x - 160.0 * scale - inset, bottom_y - 80.0 * scale)
+	if is_instance_valid(_steering_meter):
+		_steering_meter.position = Vector2(inset, bottom_y - 28.0)
+		_steering_meter.size = Vector2(280.0 * scale, 24.0)
 	# On a narrow safe rect, dock both banners above the pads. Otherwise use the
 	# center lane between pads and above the speed pill.
-	var available := s.x - 2.0 * (332.0 + inset + 8.0)
+	var available := s.x - 2.0 * (332.0 * scale + inset + 8.0)
 	var wide := available >= 320.0
 	var width := minf(420.0, available) if wide else minf(420.0, s.x - 24.0)
-	var dock := -48.0 if wide else -194.0
+	var dock := -48.0 if wide else -194.0 * scale
 	for panel: PanelContainer in [dialogue_panel, notification_panel]:
 		if not is_instance_valid(panel):
 			continue
@@ -789,6 +858,7 @@ func _start_screen() -> void:
 	touch_controls.set_enabled(false)
 	work_ui.hide()
 	menu.show()
+	_menu_settings_btn.show()
 	_set_menu_dock_right(false, 470.0)
 	_clear_menu()
 	_menu_header("1 NGÀY LÀM SHIPPER SÀI GÒN", "Mô phỏng giao đồ ăn offline • Low-poly Sài Gòn")
@@ -805,6 +875,10 @@ func _start_screen() -> void:
 	else:
 		var tip := _make_label(menu_box, "W/A/S/D lái, R lùi, E tương tác hoặc nút cảm ứng.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
 		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	if bool(ProjectSettings.get_setting("shipper/qa/osm_city_default",false)):
+		var credit := _make_label(menu_box,"MAP V2 • Hồ sơ QA riêng • © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright",12,COL_MUTED)
+		credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_button_in(menu_box, "TIẾP TỤC CA LÀM" if GameState.has_character() else "BẮT ĐẦU TẠO HỒ SƠ", func():
 		if GameState.has_character():
@@ -891,6 +965,7 @@ func _show_phase(phase: String) -> void:
 		_dialogue_seconds = 0.0
 		_flush_pending_notice()
 	work_ui.visible = phase in ["morning", "work"]
+	_menu_settings_btn.visible = not work_ui.visible
 	menu.visible = phase in ["summary", "room"]
 	touch_controls.set_enabled(phase == "work")
 	_refresh()
@@ -1129,6 +1204,7 @@ func _update_work() -> void:
 	speed_label.text = "%d km/h%s" % [kmh, " • Đường trơn" if GameState.rain else ""]
 
 	var order := GameState.order
+	start_shift_button.visible = GameState.phase == "morning"
 	if GameState.phase == "morning":
 		quality_row.hide()
 		var story := GameState.daily_story
@@ -1137,7 +1213,7 @@ func _update_work() -> void:
 		order_deadline_label.text = "07:00 mở app"
 		order_title_label.text = str(story.get("title", "Chuẩn bị vào ca giao hàng"))
 		order_detail_label.text = str(story.get("summary", "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."))
-		nav_direction_label.text = "07:00 bắt đầu ca"
+		nav_direction_label.text = "Bấm VÀO CA NGAY để bắt đầu"
 		order_card_style.border_color = COL_BORDER
 	elif order.is_empty():
 		quality_row.hide()
@@ -1147,7 +1223,11 @@ func _update_work() -> void:
 		order_title_label.text = "Đang tìm đơn quanh khu vực..."
 		order_detail_label.text = "Chạy dạo trên phố hoặc chờ thông báo đơn mới."
 		action_label.text = "TÌM ĐƠN"
-		nav_direction_label.text = "Đang chờ đơn..."
+		if minimap_ctrl.has_destination:
+			var delta: Vector3 = minimap_ctrl.destination - player.global_position
+			nav_direction_label.text = ("✓ ĐẾN NƠI" if delta.length() < 5.0 else "%s • %.0fm" % [minimap_ctrl.nav.label() if minimap_ctrl.route_valid else "VỀ ĐƯỜNG CHÍNH", delta.length()])
+		else:
+			nav_direction_label.text = "Đang chờ đơn..."
 		order_card_style.border_color = COL_BORDER
 		if _action_rect_style != null:
 			_action_rect_style.bg_color = COL_BG_ELEV
@@ -1157,7 +1237,7 @@ func _update_work() -> void:
 		order_stage_badge.text = "🔔 ĐƠN ĐỀ NGHỊ MỚI"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24"))
 		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
-		order_title_label.text = "%s → %s" % [Config.STOPS[int(order.from)].name, Config.STOPS[int(order.to)].name]
+		order_title_label.text = "%s → %s" % [Config.stop_name(int(order.from)), Config.order_destination_label(order)]
 		order_detail_label.text = "%.1f km  •  Công %s  •  Tip tối đa %s" % [
 			float(order.km), _vnd(int(order.pay)), _vnd(int(order.tip))
 		]
@@ -1175,14 +1255,16 @@ func _update_work() -> void:
 		var target := Config.stop_position(index)
 		var difference := target - player.position
 		var dist := Vector2(difference.x, difference.z).length()
-		var in_range := dist <= float(Config.ORDER.interaction_radius)
+		var in_range := Config.is_at_delivery_stop(index,player.position)
 		# Nhãn lấy từ NavHint (debounce) của minimap để đồng bộ với mũi tên trên bản đồ.
 		var dir_arrow: String = str(minimap_ctrl.nav.label()) if is_instance_valid(minimap_ctrl) else "↑ THẲNG"
+		if is_instance_valid(minimap_ctrl) and not minimap_ctrl.route_valid:
+			dir_arrow = "VỀ ĐƯỜNG CHÍNH"
 
-		order_stage_badge.text = "ĐẾN QUÁN LẤY MÓN" if is_pickup else "ĐANG GIAO KHÁCH"
+		order_stage_badge.text = ("ĐẾN QUÁN LẤY MÓN" if GameState.job=="food_shipper" else "ĐẾN CỬA TIỆM LẤY HÀNG") if is_pickup else "ĐANG GIAO KHÁCH"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
 		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
-		order_title_label.text = Config.STOPS[index].name
+		order_title_label.text = Config.stop_name(index) if is_pickup else Config.order_destination_label(order)
 		order_detail_label.text = ("Cách %.0fm  •  %s" % [dist, "Đã vào điểm dừng!" if in_range else dir_arrow])
 
 		quality_row.visible = not is_pickup
@@ -1193,13 +1275,20 @@ func _update_work() -> void:
 			integrity_val.text = "%d%%" % roundi(float(order.integrity))
 
 		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else ("%s • %.0fm" % [dir_arrow, dist])
-		action_label.text = ("✓ LẤY MÓN" if is_pickup else "✓ GIAO MÓN") if in_range else ("LẤY MÓN" if is_pickup else "GIAO MÓN")
+		var verb:="LẤY " if is_pickup else "GIAO "
+		action_label.text=("✓ " if in_range else "")+verb+("MÓN" if GameState.job=="food_shipper" else "HÀNG")
 		var accent := Color("#f59e0b") if is_pickup else COL_PRIMARY_HI
 		order_card_style.border_color = accent
 		if _action_rect_style != null:
 			_action_rect_style.bg_color = accent if in_range else Color(0.14, 0.28, 0.34, 0.94)
 			_action_rect_style.border_color = Color.WHITE if in_range else accent
 
+	if is_instance_valid(action_label):
+		var can_interact := str(order.get("stage", "")) == "offer"
+		var idx: int = orders.target_index()
+		if idx >= 0:
+			can_interact = can_interact or Config.is_at_delivery_stop(idx,player.position)
+		action_label.get_parent().visible = GameState.phase == "work" and (can_interact or not _nearby_service(player.position).is_empty())
 	if GameState.phase == "work" and str(order.get("stage", "")) != "offer" and is_instance_valid(player):
 		var svc := _nearby_service(player.position)
 		if not svc.is_empty():
@@ -1214,7 +1303,8 @@ func _nearby_service(pos: Vector3) -> String:
 	var best := ""
 	var best_d := float(Config.SERVICES.radius)
 	for id: String in ["gas", "repair", "room"]:
-		var p: Array = Config.SERVICES[id].pos
+		var service_world := Config.service_position(id)
+		var p: Array = [service_world.x, service_world.z]
 		var d := Vector2(pos.x - float(p[0]), pos.z - float(p[1])).length()
 		if d <= best_d:
 			best = id
