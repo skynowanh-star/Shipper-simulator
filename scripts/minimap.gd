@@ -140,13 +140,13 @@ func select_near(local: Vector2) -> bool:
 	var best := 30.0
 	var chosen := Vector3.ZERO
 	var chosen_label := ""
-	for i in Config.STOPS.size():
+	for i in Config.delivery_stop_ids():
 		var pos := Config.stop_position(i)
 		var dist := local.distance_to(_to_map(pos.x, pos.z))
 		if dist < best:
 			best = dist
 			chosen = pos
-			chosen_label = str(Config.STOPS[i].name)
+			chosen_label = Config.stop_name(i)
 	for id: String in ["gas", "repair", "room"]:
 		var pos := Config.service_position(id)
 		var dist := local.distance_to(_to_map(pos.x, pos.z))
@@ -298,13 +298,13 @@ func _draw() -> void:
 			draw_line(_to_map(-70.0, c), _to_map(70.0, c), road_col, road_px)
 
 	# Điểm dừng mờ.
-	for i in Config.STOPS.size():
+	for i in Config.delivery_stop_ids():
 		var sp := Config.stop_position(i)
-		var dot_col := Color(0.95, 0.65, 0.20, 0.32) if i < 4 else Color(0.18, 0.78, 0.72, 0.32)
+		var dot_col := Color(0.95, 0.65, 0.20, 0.32) if Config.stop_kind(i)=="pickup" else Color(0.18, 0.78, 0.72, 0.32)
 		var stop_px := _to_map(sp.x, sp.z)
 		draw_circle(stop_px, 4.0 if expanded else 2.2, dot_col.lightened(0.25) if expanded else dot_col)
 		if expanded and zoom >= 1.5 and Rect2(Vector2(8, 8), size - Vector2(16, 16)).has_point(stop_px):
-			draw_string(ThemeDB.fallback_font, stop_px + Vector2(6, -5), str(Config.STOPS[i].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#d0e5ea"))
+			draw_string(ThemeDB.fallback_font, stop_px + Vector2(6, -5), Config.stop_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#d0e5ea"))
 
 	# Lộ trình & ghim.
 	var order := GameState.order

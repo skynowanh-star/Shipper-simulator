@@ -208,7 +208,7 @@ func _orders_tab() -> void:
 	if order.is_empty():
 		_label(content, "Chưa có đơn. Đơn mới đến trong giờ làm việc." if GameState.phase == "work" else "Ngoài giờ làm việc.")
 		return
-	_label(content, "%s → %s" % [Config.STOPS[int(order.from)].name,Config.STOPS[int(order.to)].name], 20)
+	_label(content, "%s → %s" % [Config.stop_name(int(order.from)),Config.order_destination_label(order)], 20)
 	_label(content, "%s  •  %.2f km  •  Hẹn %s" % [Config.money_text(int(order.pay)), float(order.km),Config.clock_text(float(order.deadline))])
 	if str(order.stage) == "offer":
 		var h := HBoxContainer.new()
@@ -240,7 +240,7 @@ func _income_tab() -> void:
 	if records.is_empty(): _label(content, "Chưa có lịch sử đơn từ phiên bản này.")
 	for record in records:
 		var idx := int(record.to)
-		var place: String = str(Config.STOPS[idx].name) if idx >= 0 and idx < Config.STOPS.size() else "Điểm giao"
+		var place: String = Config.order_destination_label(record)
 		_label(content, "Ngày %d • %s • %s  %s" % [int(record.day), place,
 			"Đã giao" if bool(record.success) else "Thất bại",
 			Config.money_text(int(record.pay)+int(record.tip))], 15)

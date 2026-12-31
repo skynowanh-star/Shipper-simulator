@@ -825,7 +825,7 @@ func career_rank() -> String:
 	return "Shipper mới"
 
 func _record_delivery(success: bool, pay: int, tip: int, reason: String) -> void:
-	delivery_history.append({"day": day, "from": int(order.get("from", -1)), "to": int(order.get("to", -1)),
+	delivery_history.append({"day": day, "from": int(order.get("from", -1)), "to": int(order.get("to", -1)), "customer_name":str(order.get("customer_name","")).left(64),
 		"success": success, "pay": pay, "tip": tip, "reason": reason.left(96)})
 	while delivery_history.size() > ECONOMY_HISTORY_LIMIT:
 		delivery_history.pop_front()
@@ -909,7 +909,7 @@ func _read_save(path: String) -> Dictionary:
 		for key in ["stage","from","to","km","pay","tip","deadline","hot","integrity","boom","change_address","address_changed","event_at","spill_reported"]:
 			if not saved_order.has(key): return {}
 		if str(saved_order.stage) not in ["offer","pickup","delivery"]: return {}
-		if int(saved_order.from) not in range(4) or int(saved_order.to) not in range(4,Config.STOPS.size()): return {}
+		if not Config.valid_delivery_pair(int(saved_order.from),int(saved_order.to)): return {}
 	return data
 
 func load_game() -> bool:
@@ -936,7 +936,7 @@ func load_game() -> bool:
 		for item in history.slice(maxi(0, history.size() - ECONOMY_HISTORY_LIMIT)):
 			if item is Dictionary:
 				delivery_history.append({"day": maxi(1, int(item.get("day", 1))),
-					"from": int(item.get("from", -1)), "to": int(item.get("to", -1)),
+					"from": int(item.get("from", -1)), "to": int(item.get("to", -1)), "customer_name":str(item.get("customer_name","")).left(64),
 					"success": bool(item.get("success", false)), "pay": int(item.get("pay", 0)),
 					"tip": maxi(0, int(item.get("tip", 0))), "reason": str(item.get("reason", "")).left(96)})
 	rent_debt = maxi(0, int(data.get("rent_debt", 0)))
@@ -960,7 +960,7 @@ func load_game() -> bool:
 	var saved_order: Variant = data.get("order", {})
 	order = saved_order if saved_order is Dictionary and phase == "work" else {}
 	if not order.is_empty():
-		if str(order.get("stage")) not in ["offer", "pickup", "delivery"] or int(order.get("from", -1)) not in range(Config.STOPS.size()) or int(order.get("to", -1)) not in range(Config.STOPS.size()):
+		if str(order.get("stage")) not in ["offer", "pickup", "delivery"] or not Config.valid_delivery_pair(int(order.get("from",-1)),int(order.get("to",-1))):
 			order.clear()
 	next_offer = float(data.get("next_offer", Config.WORK_START))
 	var saved_ledger: Variant = data.get("ledger", {})

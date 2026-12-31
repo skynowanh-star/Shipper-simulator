@@ -100,12 +100,69 @@ const SHIRT_COLORS := {
 ## Keep the stable stop indices (old orders/save state remain compatible).
 const RoadGraphScript := preload("res://scripts/road_graph.gd")
 var active_road_graph: RefCounted
-func activate_osm_city() -> bool:
+var _osm_catalog: RefCounted
+
+## Catalog available even before the startup scene activates the map, so saves
+## with new stable delivery IDs validate without resetting character progress.
+func osm_catalog() -> RefCounted:
+	if _osm_catalog != null: return _osm_catalog
 	var graph := RoadGraphScript.new()
 	if not graph.load_data("res://assets/zones/osm_city_v2/road_graph.tres"):
-		return false
-	active_road_graph = graph
-	return true
+		return null
+	_osm_catalog=graph
+	return graph
+
+func activate_osm_city() -> bool:
+	active_road_graph=osm_catalog()
+	return active_road_graph!=null
+
+func delivery_stop_ids(kind: String = "") -> Array[int]:
+	var result: Array[int]=[]
+	if active_road_graph!=null:
+		for stop in active_road_graph.stops:
+			if str(stop.kind) in ["pickup","dropoff"] and (kind.is_empty() or str(stop.kind)==kind):
+				result.append(int(stop.id))
+	else:
+		for i in STOPS.size():
+			if kind.is_empty() or kind==("pickup" if i<4 else "dropoff"): result.append(i)
+	return result
+
+func stop_kind(index: int) -> String:
+	if index<0: return ""
+	if index<4: return "pickup"
+	if index<8: return "dropoff"
+	if index<11: return "service"
+	if index==11: return "spawn"
+	var graph:=osm_catalog()
+	if graph!=null and index<graph.stops.size(): return str(graph.stops[index].kind)
+	return ""
+
+func valid_delivery_pair(from: int,to: int) -> bool:
+	return stop_kind(from)=="pickup" and stop_kind(to)=="dropoff"
+
+func stop_name(index: int) -> String:
+	if index<0: return "Điểm giao"
+	if active_road_graph!=null and index<active_road_graph.stops.size(): return str(active_road_graph.stops[index].name)
+	if index<STOPS.size(): return str(STOPS[index].name)
+	var graph:=osm_catalog()
+	return str(graph.stops[index].name) if graph!=null and index<graph.stops.size() else "Điểm giao"
+
+func order_destination_label(order: Dictionary) -> String:
+	var name:=str(order.get("customer_name","")).strip_edges()
+	var place:=stop_name(int(order.get("to",-1)))
+	return place if name.is_empty() else "%s • %s" % [name,place]
+
+## Physical bay interaction: a rider must actually enter the narrow parking pad
+## at the door. The old grid retains the original larger interaction radius.
+func is_at_delivery_stop(index: int,position: Vector3) -> bool:
+	var center:=stop_position(index)
+	var delta:=Vector3(position.x-center.x,0,position.z-center.z)
+	if active_road_graph==null or not active_road_graph.stops[index].has("frontage_xz"):
+		return delta.length()<=float(ORDER.interaction_radius)
+	var direction:Vector3=active_road_graph.point_xz(active_road_graph.stops[index].approach_xz)
+	var side:=Vector3(-direction.z,0,direction.x)
+	return absf(delta.dot(direction))<=1.8 and absf(delta.dot(side))<=.65
+
 func deactivate_osm_city() -> void:
 	active_road_graph = null
 
@@ -121,6 +178,9 @@ const STOP_BAY_ALONG := 16.0
 func stop_position(index: int) -> Vector3:
 	if active_road_graph != null:
 		return active_road_graph.stop_at(index)
+	if index>=STOPS.size():
+		var graph:=osm_catalog()
+		return graph.stop_at(index) if graph!=null and index<graph.stops.size() else Vector3.ZERO
 	var grid: Array = STOPS[index]["grid"]
 	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
 	var along := -1.0 if int(grid[1]) >= int(CITY.grid_radius) else 1.0
@@ -129,7 +189,8 @@ func stop_position(index: int) -> Vector3:
 ## Position of restaurant/customer frontage (different from where the bike parks).
 func stop_frontage(index: int) -> Vector3:
 	if active_road_graph != null:
-		return active_road_graph.stop_at(index)
+		var stop:Dictionary=active_road_graph.stops[index]
+		return active_road_graph.point_xz(stop.frontage_xz) if stop.has("frontage_xz") else active_road_graph.stop_at(index)
 	var grid: Array = STOPS[index]["grid"]
 	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
 	return stop_position(index) + Vector3(side * 1.25, 0.0, 0.0)

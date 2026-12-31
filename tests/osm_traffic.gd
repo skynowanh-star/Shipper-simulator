@@ -44,7 +44,7 @@ func _run()->void:
 		var anchor:Vector3=Config.active_road_graph.point_xz(stop.anchor_xz)
 		var park:Vector3=Config.active_road_graph.point_xz(stop.position_xz)
 		safe_bays=safe_bays and traffic.signal_crossing(anchor,park).is_empty() and traffic.signal_crossing(park,anchor).is_empty()
-	print("All 12 curb bays away from signals: ",safe_bays)
+	print("All 40 curb bays away from signals: ",safe_bays)
 	var police_safe:bool=traffic.officers.size()>=3
 	var models_live:=true
 	for a in traffic.approaches:

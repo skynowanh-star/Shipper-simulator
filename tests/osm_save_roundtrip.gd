@@ -19,6 +19,10 @@ func _run()->void:
 		game.set_process(false)
 		game.advance_clock(30)
 		main.orders.generate_offer()
+		game.order.from=12
+		game.order.to=24
+		game.order.km=config.route_km(12,24)
+		game.order.customer_name="Nguyễn Minh An"
 		game.order.boom=false
 		game.order.change_address=false
 		main.orders.interact_at(main.player.position)
@@ -28,7 +32,7 @@ func _run()->void:
 		game.bike_pose=[p.x,p.z,0.0]
 		ok=ok and game.save_game()
 	else:
-		ok=ok and game.has_character() and str(game.order.stage)=="delivery"
+		ok=ok and game.has_character() and str(game.order.stage)=="delivery" and int(game.order.from)==12 and int(game.order.to)==24 and str(game.order.customer_name)=="Nguyễn Minh An"
 		var p:Vector3=config.stop_position(int(game.order.to))
 		ok=ok and main.player.position.distance_to(p)<0.5
 		game.resume_game()

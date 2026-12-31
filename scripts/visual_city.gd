@@ -130,6 +130,9 @@ func _finish_batches() -> void:
 
 func _make_frontage() -> void:
 	var modules_to_place: Array[Dictionary]=[]
+	var reserved_buildings:Dictionary={}
+	for stop in graph.stops:
+		if stop.has("frontage_building"):reserved_buildings[int(stop.frontage_building)]=stop
 	# Use a stable hash for facade choice; fit to the real footprint width/height.
 	# Existing OSM walls and roofs remain the backing mass, so only the front
 	# 0.5–0.8 m of each model extends from the wall into verified clearance.
@@ -157,7 +160,7 @@ func _make_frontage() -> void:
 			var gap := float(road.distance)-float(road.edge.width_m)*.5
 			if gap<1.6:continue
 			if best.is_empty() or float(road.distance)<float(best.distance):
-				best={"center":center,"outward":outward,"length":length,"distance":road.distance,"gap":gap}
+				best={"center":center,"outward":outward,"length":length,"distance":road.distance,"gap":gap,"edge":j}
 		if best.is_empty():continue
 		var outward: Vector3 = best.outward
 		var center: Vector3 = best.center
@@ -170,6 +173,14 @@ func _make_frontage() -> void:
 			var outward_offset:=minf(float(best.gap)-.75,1.10)
 			var front:=center+tangent*((k+.5)*width-float(best.length)*.5)+outward*outward_offset
 			var clear:=true
+			# Keep attractive modules on the other real frontage or beside a reserved
+			# door. Suppress only a module whose width would obscure that doorway.
+			if reserved_buildings.has(i):
+				var reserved_stop:Dictionary=reserved_buildings[i]
+				if int(best.edge)==int(reserved_stop.frontage_edge):
+					var door:Vector3=graph.point_xz(reserved_stop.frontage_xz)
+					if absf((front-door).dot(tangent))<width*.5+float(reserved_stop.frontage_width_m)*.5+.45:
+						clear=false
 			for stop in graph.stops:
 				if graph.point_xz(stop.position_xz).distance_to(front)<2.7:
 					clear=false

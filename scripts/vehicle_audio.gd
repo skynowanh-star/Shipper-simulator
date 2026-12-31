@@ -193,3 +193,5 @@ func _exit_tree()->void:
 	_stop_all()
 	for audio in get_children():
 		if audio is AudioStreamPlayer:audio.stream=null
+	_cache.clear()
+	_gain.clear()

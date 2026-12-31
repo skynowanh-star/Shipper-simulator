@@ -3,6 +3,18 @@ extends Node
 signal target_changed(index: int)
 signal message_received(message: String)
 var rng := RandomNumberGenerator.new()
+const CUSTOMER_FAMILY := ["Nguyễn","Trần","Lê","Phạm","Võ","Huỳnh","Đặng","Bùi","Phan","Trương","Hồ","Đỗ","Ngô","Dương","Lý"]
+const CUSTOMER_GIVEN := ["Minh An","Thanh Mai","Gia Hân","Quang Huy","Ngọc Anh","Thảo Vy","Tuấn Kiệt","Hoàng Nam","Khánh Linh","Bảo Ngọc","Nhật Minh","Mỹ Duyên","Anh Khoa","Hải Yến","Thiên Phúc","Diệu Linh","Hà My","Phương Thảo","Đức Long","Thành Đạt","Gia Bảo","Thu Trang","Ngọc Hà","Hữu Tài"]
+
+func _new_customer_name() -> String:
+	return "%s %s" % [CUSTOMER_FAMILY[rng.randi_range(0,CUSTOMER_FAMILY.size()-1)],CUSTOMER_GIVEN[rng.randi_range(0,CUSTOMER_GIVEN.size()-1)]]
+
+func _cargo_word() -> String:
+	return "món" if GameState.job=="food_shipper" else "hàng"
+
+func _random_stop(kind: String) -> int:
+	var choices:=Config.delivery_stop_ids(kind)
+	return choices[rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else -1
 
 func _ready() -> void:
 	rng.randomize()
@@ -36,8 +48,7 @@ func _on_time(previous: float, current: float) -> void:
 			GameState.next_offer = current + Config.ORDER.offer_every_minutes
 			GameState.changed.emit()
 		else:
-			var stop_to := int(order.get("to", 4))
-			var cust_name := str(Config.STOPS[stop_to].name) if stop_to in range(Config.STOPS.size()) else "Khách nhận"
+			var cust_name := Config.order_destination_label(order)
 			GameState.emit_npc_dialogue("customer_late", "Khách nhận • %s" % cust_name, -4)
 			GameState.fail_order("Giao trễ giờ hẹn.")
 		return
@@ -50,7 +61,7 @@ func _on_time(previous: float, current: float) -> void:
 			order.address_changed = true
 			var old := int(order.to)
 			var choices: Array[int] = []
-			for i in range(4, Config.STOPS.size()):
+			for i in Config.delivery_stop_ids("dropoff"):
 				if i != old: choices.append(i)
 			order.to = choices[rng.randi_range(0, choices.size() - 1)]
 			order.km = Config.route_km(int(order.from), int(order.to))
@@ -60,8 +71,8 @@ func _on_time(previous: float, current: float) -> void:
 				extension=maxf(extension,Config.route_km(old,int(order.to))*1000.0/7.0*0.9)
 			order.deadline=minf(Config.WORK_END,float(order.deadline)+extension)
 			var reroute_line := RpgData.dialogue_line("customer_address_change")
-			GameState.emit_npc_dialogue("customer_address_change", "Khách nhận • %s" % Config.STOPS[int(order.to)].name)
-			_message("Khách đổi địa chỉ -> %s. %s" % [Config.STOPS[int(order.to)].name, reroute_line])
+			GameState.emit_npc_dialogue("customer_address_change", "Khách nhận • %s" % Config.order_destination_label(order))
+			_message("Khách đổi địa chỉ -> %s. %s" % [Config.order_destination_label(order), reroute_line])
 			GameState.save_game()
 			GameState.changed.emit()
 
@@ -83,7 +94,7 @@ func _expanded_deadline_minutes(from: int,to: int,job: String) -> float:
 ## when map geometry changes. World origin is unchanged, so bike pose needs no
 ## coordinate transform; main's existing collision-safe restore remains authoritative.
 func _migrate_expanded_order(order: Dictionary) -> void:
-	if Config.active_road_graph == null or Config.active_road_graph.bounds.size.x<1000.0 or int(order.get("map_revision",0))>=2: return
+	if Config.active_road_graph == null or Config.active_road_graph.bounds.size.x<1000.0 or int(order.get("map_revision",0))>=3: return
 	var from := int(order.from)
 	var to := int(order.to)
 	var duration := _expanded_deadline_minutes(from,to,GameState.job)
@@ -95,13 +106,15 @@ func _migrate_expanded_order(order: Dictionary) -> void:
 		duration=maxf(40.0,meters/7.0*0.9+35.0)
 	order["km"]=Config.route_km(from,to)
 	order["deadline"]=minf(Config.WORK_END,maxf(float(order.deadline),GameState.minute+duration))
-	order["map_revision"]=2
+	order["map_revision"]=3
+	if str(order.get("customer_name","")).strip_edges().is_empty(): order["customer_name"]=_new_customer_name()
 	GameState.save_game()
 
 func generate_offer() -> void:
 	if GameState.phase != "work" or not GameState.order.is_empty(): return
-	var from := rng.randi_range(0, 3)
-	var to := rng.randi_range(4, Config.STOPS.size() - 1)
+	var from := _random_stop("pickup")
+	var to := _random_stop("dropoff")
+	if not Config.valid_delivery_pair(from,to): return
 	var km := Config.route_km(from, to)
 	var job := GameState.job
 	# Don't offer impossible cross-city runs near closing. Try several legal stop
@@ -110,8 +123,8 @@ func generate_offer() -> void:
 	if Config.active_road_graph != null:
 		for attempt in 15:
 			if duration <= Config.WORK_END-GameState.minute: break
-			from=rng.randi_range(0,3)
-			to=rng.randi_range(4,Config.STOPS.size()-1)
+			from=_random_stop("pickup")
+			to=_random_stop("dropoff")
 			duration=_expanded_deadline_minutes(from,to,job)
 		if duration>Config.WORK_END-GameState.minute:
 			GameState.next_offer=GameState.minute+Config.ORDER.offer_every_minutes
@@ -130,7 +143,8 @@ func generate_offer() -> void:
 		"boom": rng.randf() < boom_chance,
 		"change_address": rng.randf() < Config.ORDER.address_change_chance,
 		"address_changed": false, "event_at": 0.0, "spill_reported": false,
-		"map_revision": 2 if Config.active_road_graph != null and Config.active_road_graph.bounds.size.x>=1000.0 else 0,
+		"map_revision": 3 if Config.active_road_graph != null and Config.active_road_graph.bounds.size.x>=1000.0 else 0,
+		"customer_name": _new_customer_name(),
 	}
 	GameState.save_game()
 	GameState.changed.emit()
@@ -163,12 +177,12 @@ func interact_at(position: Vector3) -> void:
 		order.stage = "pickup"
 		GameState.save_game()
 		GameState.changed.emit()
-		_message("Đến %s nhận món." % Config.STOPS[int(order.from)].name)
+		_message("Đến %s nhận %s." % [Config.stop_name(int(order.from)),_cargo_word()])
 		return
 	var index := target_index()
 	var flat := Vector3(position.x, 0, position.z)
-	if index < 0 or flat.distance_to(Config.stop_position(index)) > Config.ORDER.interaction_radius:
-		_message("Hãy đến gần điểm đánh dấu.")
+	if index < 0 or not Config.is_at_delivery_stop(index,flat):
+		_message("Hãy tấp xe vào ô dừng ngay cửa nhận/giao hàng.")
 		return
 	if order.stage == "pickup":
 		order.stage = "delivery"
@@ -182,14 +196,13 @@ func interact_at(position: Vector3) -> void:
 			pickup_ev = "restaurant_liquid"
 		elif RpgData.is_peak_hour(GameState.minute):
 			pickup_ev = "restaurant_busy" if rng.randf() < 0.25 else "restaurant_rush"
-		var pickup_payload := GameState.emit_npc_dialogue(pickup_ev, "Chủ quán • %s" % Config.STOPS[from_idx].name, 2)
+		var pickup_payload := GameState.emit_npc_dialogue(pickup_ev, "Điểm nhận • %s" % Config.stop_name(from_idx), 2)
 		var pickup_line := str(pickup_payload.get("line", RpgData.dialogue_line("restaurant_ready")))
 		GameState.save_game()
 		GameState.changed.emit()
-		_message("Đã nhận món -> %s. %s" % [Config.STOPS[int(order.to)].name, pickup_line])
+		_message("Đã nhận %s → %s. %s" % [_cargo_word(),Config.order_destination_label(order),pickup_line])
 	elif order.stage == "delivery":
-		var to_idx := int(order.to)
-		var cust_speaker := "Khách nhận • %s" % Config.STOPS[to_idx].name
+		var cust_speaker := "Khách nhận • %s" % Config.order_destination_label(order)
 		if bool(order.get("boom", false)):
 			var boom_ev := "customer_no_answer" if rng.randi_range(0, 1) == 0 else "customer_refuse"
 			GameState.emit_npc_dialogue(boom_ev, cust_speaker, -4)

@@ -1229,7 +1229,7 @@ func _update_work() -> void:
 		order_stage_badge.text = "🔔 ĐƠN ĐỀ NGHỊ MỚI"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24"))
 		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
-		order_title_label.text = "%s → %s" % [Config.STOPS[int(order.from)].name, Config.STOPS[int(order.to)].name]
+		order_title_label.text = "%s → %s" % [Config.stop_name(int(order.from)), Config.order_destination_label(order)]
 		order_detail_label.text = "%.1f km  •  Công %s  •  Tip tối đa %s" % [
 			float(order.km), _vnd(int(order.pay)), _vnd(int(order.tip))
 		]
@@ -1247,16 +1247,16 @@ func _update_work() -> void:
 		var target := Config.stop_position(index)
 		var difference := target - player.position
 		var dist := Vector2(difference.x, difference.z).length()
-		var in_range := dist <= float(Config.ORDER.interaction_radius)
+		var in_range := Config.is_at_delivery_stop(index,player.position)
 		# Nhãn lấy từ NavHint (debounce) của minimap để đồng bộ với mũi tên trên bản đồ.
 		var dir_arrow: String = str(minimap_ctrl.nav.label()) if is_instance_valid(minimap_ctrl) else "↑ THẲNG"
 		if is_instance_valid(minimap_ctrl) and not minimap_ctrl.route_valid:
 			dir_arrow = "VỀ ĐƯỜNG CHÍNH"
 
-		order_stage_badge.text = "ĐẾN QUÁN LẤY MÓN" if is_pickup else "ĐANG GIAO KHÁCH"
+		order_stage_badge.text = ("ĐẾN QUÁN LẤY MÓN" if GameState.job=="food_shipper" else "ĐẾN CỬA TIỆM LẤY HÀNG") if is_pickup else "ĐANG GIAO KHÁCH"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
 		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
-		order_title_label.text = Config.STOPS[index].name
+		order_title_label.text = Config.stop_name(index) if is_pickup else Config.order_destination_label(order)
 		order_detail_label.text = ("Cách %.0fm  •  %s" % [dist, "Đã vào điểm dừng!" if in_range else dir_arrow])
 
 		quality_row.visible = not is_pickup
@@ -1267,7 +1267,8 @@ func _update_work() -> void:
 			integrity_val.text = "%d%%" % roundi(float(order.integrity))
 
 		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else ("%s • %.0fm" % [dir_arrow, dist])
-		action_label.text = ("✓ LẤY MÓN" if is_pickup else "✓ GIAO MÓN") if in_range else ("LẤY MÓN" if is_pickup else "GIAO MÓN")
+		var verb:="LẤY " if is_pickup else "GIAO "
+		action_label.text=("✓ " if in_range else "")+verb+("MÓN" if GameState.job=="food_shipper" else "HÀNG")
 		var accent := Color("#f59e0b") if is_pickup else COL_PRIMARY_HI
 		order_card_style.border_color = accent
 		if _action_rect_style != null:
@@ -1278,9 +1279,7 @@ func _update_work() -> void:
 		var can_interact := str(order.get("stage", "")) == "offer"
 		var idx: int = orders.target_index()
 		if idx >= 0:
-			var target := Config.stop_position(idx)
-			var d := Vector2(target.x - player.position.x, target.z - player.position.z).length()
-			can_interact = can_interact or d <= float(Config.ORDER.interaction_radius)
+			can_interact = can_interact or Config.is_at_delivery_stop(idx,player.position)
 		action_label.get_parent().visible = GameState.phase == "work" and (can_interact or not _nearby_service(player.position).is_empty())
 	if GameState.phase == "work" and str(order.get("stage", "")) != "offer" and is_instance_valid(player):
 		var svc := _nearby_service(player.position)

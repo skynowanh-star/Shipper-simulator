@@ -69,7 +69,7 @@ func _run() -> void:
 	var orders=world.get_node("OrderManager")
 	# Simulate a valid old save with stable moved destination ID and old 50m/km
 	# distance field. The order may be mid-delivery with preserved cargo state.
-	GameState.order={"stage":"delivery","from":2,"to":6,"km":8.0,"pay":54321,"tip":1234,"deadline":GameState.minute+10,"hot":73.0,"integrity":85.0,"boom":false,"change_address":false,"address_changed":false,"event_at":0.0,"spill_reported":false}
+	GameState.order={"stage":"delivery","from":2,"to":6,"map_revision":2,"km":8.0,"pay":54321,"tip":1234,"deadline":GameState.minute+10,"hot":73.0,"integrity":85.0,"boom":false,"change_address":false,"address_changed":false,"event_at":0.0,"spill_reported":false}
 	var saved: Dictionary=GameState.order.duplicate(true)
 	var pose: Array=GameState.bike_pose.duplicate()
 	check(GameState.save_game(),"write stale active-order save")
@@ -77,7 +77,7 @@ func _run() -> void:
 	check(GameState.load_game(),"read stale active-order save")
 	check(Vector3(float(GameState.bike_pose[0]),float(GameState.bike_pose[1]),float(GameState.bike_pose[2])).is_equal_approx(Vector3(float(pose[0]),float(pose[1]),float(pose[2]))),"old projection/pose retained")
 	orders._migrate_expanded_order(GameState.order)
-	check(GameState.order.map_revision==2,"map revision tagged")
+	check(GameState.order.map_revision==3,"map revision tagged")
 	check(float(GameState.order.deadline)>float(saved.deadline),"stale short deadline extended")
 	check(int(GameState.order.pay)==int(saved.pay) and int(GameState.order.tip)==int(saved.tip) and float(GameState.order.hot)==float(saved.hot) and float(GameState.order.integrity)==float(saved.integrity) and GameState.order.stage==saved.stage and int(GameState.order.from)==int(saved.from) and int(GameState.order.to)==int(saved.to),"old payout, cargo, destination IDs preserved")
 	check(float(GameState.order.km)<3.0 and float(GameState.order.km)>0.1,"old inflated distance remapped to actual kilometers")
@@ -87,7 +87,7 @@ func _run() -> void:
 	check(is_equal_approx(float(GameState.order.deadline),deadline),"migration idempotent after reload")
 	GameState.order.clear()
 	orders.generate_offer()
-	check(not GameState.order.is_empty() and int(GameState.order.get("map_revision",0))==2,"new offers use expanded revision")
+	check(not GameState.order.is_empty() and int(GameState.order.get("map_revision",0))==3,"new offers use expanded revision")
 	check(float(GameState.order.km)>0 and float(GameState.order.km)<3.0 and float(GameState.order.deadline)>GameState.minute,"new offers real distance and feasible timing")
 	print("Expanded OSM: %d/%d PASS; sampled %d lanes"%[checks-failures,checks,sampled])
 	get_tree().quit(0 if failures==0 else 1)

@@ -102,6 +102,9 @@ func load_data(path: String) -> bool:
 	for stop in raw.get("stops", []):
 		if not edge_by_id.has(int(stop.road_id)): return false
 		if int(stop.id) != stops.size(): return false
+		var id:=int(stop.id)
+		var kind:=str(stop.get("kind",""))
+		if id<4 and kind!="pickup" or id>=4 and id<8 and kind!="dropoff" or id>=8 and id<11 and kind!="service" or id==11 and kind!="spawn" or id>11 and kind not in ["pickup","dropoff"]: return false
 		stops.append(stop)
 	for polygon in raw.get("building_footprints_xz", []):
 		if not polygon is Array or polygon.size()<3: return false
@@ -114,7 +117,7 @@ func load_data(path: String) -> bool:
 		footprints.append(polygon)
 	building_heights = raw.get("building_heights_m", [])
 	street_furniture = raw.get("street_furniture", [])
-	active = stops.size() == 12 and edges.size() > 5
+	active = stops.size() >= 12 and edges.size() > 5
 	return active
 
 func _directed(a: int,b: int) -> void:

@@ -314,7 +314,7 @@ func _update_target(index: int) -> void:
 	if index >= 0:
 		marker.position = Config.stop_position(index)
 		var is_pickup := str(GameState.order.get("stage", "")) == "pickup"
-		var stop_name := str(Config.STOPS[index].name)
+		var stop_name := Config.stop_name(index) if is_pickup else Config.order_destination_label(GameState.order)
 		marker_label.text = "%s\n%s" % ["QUÁN NHẬN" if is_pickup else "ĐIỂM GIAO", stop_name]
 		_marker_beam_alpha = 0.56
 		var tint := Color(1.0, 0.72, 0.18, _marker_beam_alpha) if is_pickup else Color(0.12, 0.86, 0.76, _marker_beam_alpha)
