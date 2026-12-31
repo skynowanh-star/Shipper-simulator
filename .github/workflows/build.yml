@@ -18,6 +18,14 @@ on:
         description: "Build unsigned iOS IPA (macOS minutes)"
         type: boolean
         default: false
+      ios_runner:
+        description: "macOS runner for the iOS job (choose Intel if Arm runners are queued)"
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26-intel
+          - macos-15-intel
 
 permissions:
   contents: read
@@ -129,7 +137,7 @@ jobs:
 
   ios:
     if: ${{ inputs.ios }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.ios_runner }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
