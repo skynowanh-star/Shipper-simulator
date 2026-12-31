@@ -3,9 +3,13 @@ extends CharacterBody3D
 signal hard_brake(strength: float)
 signal strong_impact(strength: float)
 
+const PropAssets := preload("res://scripts/prop_assets.gd")
+const PLAYER_BIKE_GLB := "res://assets/props/player_bike.glb"
+
 @onready var visual: Node3D = $Visual
 @onready var body_mesh: MeshInstance3D = $Visual/Body
 @onready var steering_pivot: Node3D = $Visual/Body/Steering
+@onready var steering_visual: MeshInstance3D = $Visual/Body/Steering/SteeringVisual
 @onready var taillight_mesh: MeshInstance3D = $Visual/Body/Taillight
 @onready var front_wheel: MeshInstance3D = $Visual/FrontWheel
 @onready var rear_wheel: MeshInstance3D = $Visual/RearWheel
@@ -13,7 +17,9 @@ signal strong_impact(strength: float)
 @onready var rider_mesh: MeshInstance3D = $Visual/Rider
 @onready var left_arm: MeshInstance3D = $Visual/Rider/LeftArm
 @onready var right_arm: MeshInstance3D = $Visual/Rider/RightArm
+@onready var hips_mesh: MeshInstance3D = $Visual/Rider/Hips
 @onready var left_leg: MeshInstance3D = $Visual/Rider/LeftLeg
+@onready var right_leg: MeshInstance3D = $Visual/Rider/RightLeg
 @onready var helmet_mesh: MeshInstance3D = $Visual/Helmet
 
 var touch_controls: Node # HUD/ SafeArea/ WorkUI/ TouchControls (optional)
@@ -27,9 +33,40 @@ var _jolt := 0.0
 var _interact_wave := 0.0
 
 func _ready() -> void:
+	_apply_lowpoly_meshes()
 	restore_pose()
 	hard_brake.connect(_on_shock)
 	strong_impact.connect(_on_shock)
+
+func _apply_lowpoly_meshes() -> void:
+	var meshes := PropAssets.load_meshes(PLAYER_BIKE_GLB)
+	if meshes.is_empty():
+		return
+	var bike_mat := PropAssets.vertex_color_material(0.58, 0.1)
+	var rider_mat := PropAssets.vertex_color_material(0.82, 0.0)
+	_assign_mesh(body_mesh, meshes.get("BikeBody") as Mesh, bike_mat)
+	_assign_mesh(steering_visual, meshes.get("BikeSteering") as Mesh, bike_mat)
+	_assign_mesh(front_wheel, meshes.get("BikeWheel") as Mesh, bike_mat)
+	_assign_mesh(rear_wheel, meshes.get("BikeWheel") as Mesh, bike_mat)
+	_assign_mesh(cargo_mesh, meshes.get("BikeCargo") as Mesh, bike_mat)
+	_assign_mesh(hips_mesh, meshes.get("RiderHips") as Mesh, rider_mat)
+	_assign_mesh(left_leg, meshes.get("RiderLeg") as Mesh, rider_mat)
+	_assign_mesh(right_leg, meshes.get("RiderLeg") as Mesh, rider_mat)
+	_assign_mesh(helmet_mesh, meshes.get("RiderHelmet") as Mesh, bike_mat)
+	# Giữ nguyên material riêng cho đèn hậu (đổi sáng khi phanh) và áo shipper (đổi màu theo hồ sơ).
+	if taillight_mesh != null and meshes.has("BikeTaillight"):
+		taillight_mesh.mesh = meshes["BikeTaillight"] as Mesh
+	if rider_mesh != null and meshes.has("RiderTorso"):
+		rider_mesh.mesh = meshes["RiderTorso"] as Mesh
+	if left_arm != null and meshes.has("RiderArm"):
+		left_arm.mesh = meshes["RiderArm"] as Mesh
+	if right_arm != null and meshes.has("RiderArm"):
+		right_arm.mesh = meshes["RiderArm"] as Mesh
+
+func _assign_mesh(target: MeshInstance3D, m: Mesh, mat: StandardMaterial3D) -> void:
+	if target != null and m != null:
+		target.mesh = m
+		target.material_override = mat
 
 func restore_pose() -> void:
 	var pose: Array = GameState.bike_pose

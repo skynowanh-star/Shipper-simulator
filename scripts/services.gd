@@ -2,9 +2,15 @@ extends Node3D
 ## Dịch vụ ven đường (trạm xăng, tiệm sửa xe, phòng trọ). Tương tác bằng nút `interact` khi đứng trong
 ## Config.SERVICES.radius. Chỉ gọi API GameState (UI/Service không tự cộng trừ tiền).
 
+const PropAssets := preload("res://scripts/prop_assets.gd")
+const SERVICE_GLB := "res://assets/props/service_stations.glb"
+const SERVICE_MESH_NAMES := {"gas": "ServiceGas", "repair": "ServiceRepair", "room": "ServiceRoom"}
+
 func _ready() -> void:
+	var meshes := PropAssets.load_meshes(SERVICE_GLB)
+	var mat := PropAssets.vertex_color_material(0.76, 0.05)
 	for id: String in ["gas", "repair", "room"]:
-		_build_pad(id)
+		_build_pad(id, meshes.get(SERVICE_MESH_NAMES[id], null) as Mesh, mat)
 
 ## Trả về id dịch vụ gần nhất trong tầm, hoặc "".
 static func service_at(pos: Vector3) -> String:
@@ -38,17 +44,20 @@ func try_interact(pos: Vector3) -> bool:
 			return true
 	return false
 
-func _build_pad(id: String) -> void:
+func _build_pad(id: String, station_mesh: Mesh, mat: StandardMaterial3D) -> void:
 	var cfg: Dictionary = Config.SERVICES[id]
 	var p := Vector3(float(cfg.pos[0]), 0.0, float(cfg.pos[1]))
-	var col := Color(str(cfg.color))
-	var pad := _mesh("Pad_%s" % id, p + Vector3(0, 0.04, 0), Vector3(5.0, 0.03, 5.0), col, true)
-	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mesh("PadCore_%s" % id, p + Vector3(0, 0.05, 0), Vector3(3.2, 0.02, 3.2), col.lightened(0.55), true)
-	# Cột biển hiệu ở mép đường (không cản làn).
-	var post := p + Vector3(5.2, 0, 0)
-	_mesh("Post_%s" % id, post + Vector3(0, 1.4, 0), Vector3(0.2, 2.8, 0.2), Color("#334155"), false)
-	_mesh("Board_%s" % id, post + Vector3(0, 3.0, 0), Vector3(1.9, 0.9, 0.2), col, true)
+	if station_mesh != null:
+		var mi := MeshInstance3D.new()
+		mi.name = "Station_%s" % id
+		mi.mesh = station_mesh
+		mi.material_override = mat
+		mi.position = p
+		# `room` nằm trên trục đường Đông-Tây (z = 0): xoay -90° để hiên phòng trọ nằm gọn trên vỉa hè phía Nam (+Z).
+		if id == "room":
+			mi.rotation.y = -PI * 0.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 	var label := Label3D.new()
 	label.name = "Label_%s" % id
 	label.text = str(cfg.label)
@@ -56,20 +65,5 @@ func _build_pad(id: String) -> void:
 	label.pixel_size = 0.0135
 	label.outline_size = 8
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = p + Vector3(0, 3.4, 0)
+	label.position = p + Vector3(0, 3.8, 0)
 	add_child(label)
-
-func _mesh(title: String, pos: Vector3, dims: Vector3, color: Color, unshaded: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = title
-	var bm := BoxMesh.new()
-	bm.size = dims
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	if unshaded:
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.material = mat
-	mi.mesh = bm
-	mi.position = pos
-	add_child(mi)
-	return mi

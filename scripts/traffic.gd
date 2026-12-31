@@ -13,6 +13,9 @@ extends Node3D
 
 signal red_light_violation(pos: Vector3, witnessed: bool)
 
+const PropAssets := preload("res://scripts/prop_assets.gd")
+const STREET_PROPS_GLB := "res://assets/props/street_props.glb"
+const TRAFFIC_VEHICLES_GLB := "res://assets/props/traffic_vehicles.glb"
 const COL_OFF := Color("#27303a")
 
 var time := 0.0
@@ -25,10 +28,18 @@ var _ai: Array[Dictionary] = []
 var _prev_player := Vector3.ZERO
 var _have_prev := false
 var _cooldown := 0.0
-var _shared: Dictionary = {}
+var _paint_mats: Dictionary = {}
+var _street_meshes: Dictionary = {}
+var _vehicle_meshes: Dictionary = {}
+var _vcol_street_mat: StandardMaterial3D
+var _vcol_vehicle_mat: StandardMaterial3D
 
 func _ready() -> void:
 	player = get_parent().get_node_or_null("Player") as Node3D
+	_street_meshes = PropAssets.load_meshes(STREET_PROPS_GLB)
+	_vehicle_meshes = PropAssets.load_meshes(TRAFFIC_VEHICLES_GLB)
+	_vcol_street_mat = PropAssets.vertex_color_material(0.72, 0.1)
+	_vcol_vehicle_mat = PropAssets.vertex_color_material(0.72, 0.05)
 	for c in ["red", "yellow", "green"]:
 		var bright := Color({"red": "#ef4444", "yellow": "#fbbf24", "green": "#22c55e"}[c])
 		_bulb_mats[c] = _unshaded(bright)
@@ -143,30 +154,28 @@ func _unshaded(c: Color) -> StandardMaterial3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
-func _box(title: String, pos: Vector3, dims: Vector3, color: Color, parent: Node3D = null) -> MeshInstance3D:
-	var key := "%s_%s" % [dims, color.to_html()]
-	if not _shared.has(key):
-		var bm := BoxMesh.new()
-		bm.size = dims
+func _paint_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _paint_mats.has(key):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.9
-		bm.material = mat
-		_shared[key] = bm
-	var mi := MeshInstance3D.new()
-	mi.name = title
-	mi.mesh = _shared[key]
-	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(parent if parent != null else self).add_child(mi)
-	return mi
+		mat.roughness = 0.48
+		mat.metallic = 0.1
+		_paint_mats[key] = mat
+	return _paint_mats[key]
 
 func _build_signals() -> void:
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
 	var corner := float(Config.CITY.road_width) * 0.5 + 0.5
-	var bulb_mesh := BoxMesh.new()
-	bulb_mesh.size = Vector3(0.2, 0.2, 0.06)
+	var pole_mesh := _street_meshes.get("TrafficSignalPole", null) as Mesh
+	var bulb_mesh := CylinderMesh.new()
+	bulb_mesh.top_radius = 0.095
+	bulb_mesh.bottom_radius = 0.095
+	bulb_mesh.height = 0.04
+	bulb_mesh.radial_segments = 6
+	bulb_mesh.rings = 0
+	bulb_mesh.cap_bottom = false
 	for ix in range(-radius, radius + 1):
 		for iz in range(-radius, radius + 1):
 			var center := Vector3(ix * step, 0.0, iz * step)
@@ -177,23 +186,29 @@ func _build_signals() -> void:
 				pole.name = "Signal_%d_%d_%d" % [ix, iz, axis]
 				pole.position = center + off + Vector3(0, 0.19, 0)
 				add_child(pole)
-				_box("Pole", Vector3(0, 1.9, 0), Vector3(0.16, 3.8, 0.16), Color("#334155"), pole)
-				_box("Head", Vector3(0, 3.55, 0), Vector3(0.42, 1.05, 0.42), Color("#1e293b"), pole)
+				if pole_mesh != null:
+					var post_mi := MeshInstance3D.new()
+					post_mi.name = "SignalPost"
+					post_mi.mesh = pole_mesh
+					post_mi.material_override = _vcol_street_mat
+					if axis == 1:
+						post_mi.rotation.y = PI * 0.5
+					post_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					pole.add_child(post_mi)
 				var bulbs: Array[MeshInstance3D] = []
-				# Hai mặt đèn (trước/sau theo trục) cho xe tới từ cả hai chiều.
+				# Hai mặt đèn tròn (trước/sau theo trục) nằm trong mái che chống chói.
 				for face in [-1.0, 1.0]:
 					for k in 3:
 						var b := MeshInstance3D.new()
 						b.mesh = bulb_mesh
-						b.position = Vector3(0, 3.85 - k * 0.3, 0.22 * face) if axis == 0 else Vector3(0.22 * face, 3.85 - k * 0.3, 0)
-						if axis == 1:
-							b.rotation.y = PI * 0.5
+						b.position = Vector3(0, 3.85 - k * 0.3, 0.21 * face) if axis == 0 else Vector3(0.21 * face, 3.85 - k * 0.3, 0)
+						b.rotation = Vector3(PI * 0.5, 0.0, 0.0) if axis == 0 else Vector3(0.0, 0.0, PI * 0.5)
 						b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 						pole.add_child(b)
 						bulbs.append(b)
 				var label := Label3D.new()
 				label.name = "Countdown"
-				label.position = Vector3(0, 4.55, 0)
+				label.position = Vector3(0, 4.65, 0)
 				label.font_size = 40
 				label.pixel_size = 0.012
 				label.outline_size = 8
@@ -226,6 +241,7 @@ func _refresh_signals(force: bool) -> void:
 
 func _build_police_posts() -> void:
 	var step := float(Config.CITY.grid_step)
+	var booth_mesh := _street_meshes.get("PoliceBooth", null) as Mesh
 	for post in Config.POLICE.posts:
 		var center := Vector3(float(post.grid[0]) * step, 0.19, float(post.grid[1]) * step)
 		var corner: Array = post.corner
@@ -234,16 +250,20 @@ func _build_police_posts() -> void:
 		booth.name = "PoliceBooth"
 		booth.position = p
 		add_child(booth)
-		_box("Booth", Vector3(0, 1.1, 0), Vector3(1.4, 2.2, 1.4), Color("#2563eb"), booth)
-		_box("BoothRoof", Vector3(0, 2.3, 0), Vector3(1.8, 0.2, 1.8), Color("#e5e7eb"), booth)
-		_box("Officer", Vector3(0.0, 0.9, 1.3), Vector3(0.5, 1.8, 0.4), Color("#a3a380"), booth)
+		if booth_mesh != null:
+			var mi := MeshInstance3D.new()
+			mi.name = "BoothMesh"
+			mi.mesh = booth_mesh
+			mi.material_override = _vcol_street_mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			booth.add_child(mi)
 		var lbl := Label3D.new()
 		lbl.text = "CSGT"
 		lbl.font_size = 40
 		lbl.pixel_size = 0.014
 		lbl.outline_size = 8
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lbl.position = Vector3(0, 3.0, 0)
+		lbl.position = Vector3(0, 3.25, 0)
 		lbl.modulate = Color("#bfdbfe")
 		booth.add_child(lbl)
 
@@ -303,13 +323,18 @@ func _build_ai() -> void:
 func _build_ai_visual(body: Node3D, is_car: bool, seed_i: int) -> void:
 	var palette := [Color("#e11d48"), Color("#0ea5e9"), Color("#f59e0b"), Color("#8b5cf6"), Color("#10b981"), Color("#f8fafc")]
 	var col: Color = palette[seed_i % palette.size()]
-	if is_car:
-		_box("Body", Vector3(0, 0.6, 0), Vector3(1.8, 0.8, 4.0), col, body)
-		_box("Cabin", Vector3(0, 1.2, 0.2), Vector3(1.5, 0.7, 2.0), Color("#1e293b"), body)
-	else:
-		_box("Body", Vector3(0, 0.5, 0), Vector3(0.45, 0.6, 1.7), col, body)
-		_box("Rider", Vector3(0, 1.15, 0.1), Vector3(0.45, 0.8, 0.35), Color("#475569"), body)
-		_box("Helmet", Vector3(0, 1.7, 0.05), Vector3(0.34, 0.3, 0.34), col.lightened(0.25), body)
+	var mesh_name := "AiCar" if is_car else "AiBike"
+	var veh_mesh := _vehicle_meshes.get(mesh_name, null) as Mesh
+	if veh_mesh == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "VehicleMesh"
+	mi.mesh = veh_mesh
+	mi.set_surface_override_material(0, _paint_material(col))
+	if veh_mesh.get_surface_count() > 1:
+		mi.set_surface_override_material(1, _vcol_vehicle_mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(mi)
 
 func _place_on_route(ai: Dictionary, dist: float) -> void:
 	var wps: Array = ai.wps
