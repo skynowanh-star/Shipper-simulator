@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "currency": "VND",
+  "legal_as_of": "2026-12-31",
+  "scope": "Xe mô tô/xe gắn máy tại Việt Nam. Trừ điểm chỉ cho GPLX thuộc trường hợp áp dụng. Mức phạt là khung luật, không phải kết luận xử phạt cá nhân.",
+  "balance_note": "Tiền bồi thường, phân độ và sao uy tín là giả lập; không suy ra trách nhiệm pháp lý chỉ từ mức va chạm.",
+  "police_policy": {
+    "license_points_max": 12,
+    "warning_event_id": "police_warning",
+    "record_event_id": "police_record",
+    "impound_review_event_id": "police_impound_review",
+    "warning_rule": "Nhắc phòng ngừa khi chưa đủ căn cứ xác định vi phạm; không tự thay biên bản với lỗi đã xác định.",
+    "impound_rule": "Tái phạm kích hoạt kiểm tra trong game, không tự tạm giữ. Chỉ khi có căn cứ pháp luật và quyết định có thẩm quyền mới chuyển trạng thái tạm giữ.",
+    "automatic_repeat_impound": false,
+    "source_ids": [
+      "law_168",
+      "law_238"
+    ],
+    "fine_selection": "legal_range_only_on_confirmed_violation",
+    "accident_rule": "Chỉ áp dụng lỗi gây tai nạn tại khoản 10 nếu xác định hành vi và quan hệ nhân quả; không cộng lại mức cơ bản cho chính hành vi đó."
+  },
+  "violations": [
+    {
+      "id": "red_light",
+      "label": "Không tuân thủ đèn tín hiệu",
+      "legal": {
+        "fine_vnd": {
+          "min": 4000000,
+          "max": 6000000
+        },
+        "license_points_deducted": 4,
+        "article": "Điều 7 khoản 7(c), khoản 13(b)",
+        "conditions": "Vi phạm hiệu lệnh đèn tín hiệu, không thuộc trường hợp xử lý gây tai nạn.",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.25,
+        "event_id": "police_red_light",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    },
+    {
+      "id": "wrong_way",
+      "label": "Đi ngược chiều đường một chiều / đường cấm ngược chiều",
+      "legal": {
+        "fine_vnd": {
+          "min": 4000000,
+          "max": 6000000
+        },
+        "license_points_deducted": 2,
+        "article": "Điều 7 khoản 7(a), khoản 13(a)",
+        "conditions": "Áp dụng đường một chiều/biển cấm ngược chiều; không áp dụng ngoại lệ xe ưu tiên làm nhiệm vụ khẩn cấp.",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.25,
+        "event_id": "police_wrong_way",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    },
+    {
+      "id": "wrong_lane",
+      "label": "Đi sai phần đường / làn đường",
+      "legal": {
+        "fine_vnd": {
+          "min": 600000,
+          "max": 800000
+        },
+        "license_points_deducted": 0,
+        "article": "Điều 7 khoản 3(d)",
+        "conditions": "Sai làn/phần đường được quy định, không gộp với lỗi đi ngược chiều theo khoản 7(a).",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.1,
+        "event_id": "police_wrong_lane",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    },
+    {
+      "id": "no_helmet",
+      "label": "Không đội mũ hoặc không cài quai đúng",
+      "legal": {
+        "fine_vnd": {
+          "min": 400000,
+          "max": 600000
+        },
+        "license_points_deducted": 0,
+        "article": "Điều 7 khoản 2(h)",
+        "conditions": "Người điều khiển xe tham gia giao thông đường bộ.",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.1,
+        "event_id": "police_no_helmet",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    },
+    {
+      "id": "unsafe_gap_collision",
+      "label": "Không giữ khoảng cách an toàn gây va chạm xe trước",
+      "legal": {
+        "fine_vnd": {
+          "min": 600000,
+          "max": 800000
+        },
+        "license_points_deducted": 0,
+        "article": "Điều 7 khoản 3(i)",
+        "conditions": "Đủ căn cứ xác định lỗi khoảng cách gây va chạm xe ngay trước; không tự áp dụng cho mọi va quẹt.",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.1,
+        "event_id": "police_collision",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    },
+    {
+      "id": "violation_causing_accident",
+      "label": "Hành vi luật định gây tai nạn giao thông",
+      "legal": {
+        "fine_vnd": {
+          "min": 10000000,
+          "max": 14000000
+        },
+        "license_points_deducted": 10,
+        "article": "Điều 7 khoản 10(a,b), khoản 13(d)",
+        "conditions": "Xác định hành vi thuộc khoản 10 gây tai nạn; mức độ nhẹ không tự miễn trừ. Có thể có trách nhiệm khác ngoài dữ liệu game.",
+        "source_ids": [
+          "law_168",
+          "law_238"
+        ]
+      },
+      "gameplay": {
+        "reputation_loss_stars": 0.5,
+        "event_id": "police_collision",
+        "handling": "record_and_decision",
+        "repeat_handling": "review_by_police",
+        "automatic_impound": false
+      }
+    }
+  ],
+  "accidents": [
+    {
+      "id": "collision_light",
+      "label": "Va quẹt nhẹ",
+      "impact_score": {
+        "min": 0,
+        "max": 25
+      },
+      "gameplay_compensation_vnd": {
+        "min": 50000,
+        "max": 300000
+      },
+      "cargo_damage_pct": {
+        "min": 0,
+        "max": 12
+      },
+      "reputation_loss_stars": 0.05,
+      "event_id": "road_minor_collision",
+      "police_trigger": "report_or_dispute",
+      "stop_delivery": false
+    },
+    {
+      "id": "collision_medium",
+      "label": "Va chạm vừa",
+      "impact_score": {
+        "min": 25,
+        "max": 65
+      },
+      "gameplay_compensation_vnd": {
+        "min": 300000,
+        "max": 1500000
+      },
+      "cargo_damage_pct": {
+        "min": 12,
+        "max": 45
+      },
+      "reputation_loss_stars": 0.2,
+      "event_id": "road_medium_collision",
+      "police_trigger": "report_or_injury_or_dispute",
+      "stop_delivery": true
+    },
+    {
+      "id": "collision_severe",
+      "label": "Tai nạn nặng",
+      "impact_score": {
+        "min": 65,
+        "max": 100
+      },
+      "gameplay_compensation_vnd": {
+        "min": 1500000,
+        "max": 5000000
+      },
+      "cargo_damage_pct": {
+        "min": 45,
+        "max": 100
+      },
+      "reputation_loss_stars": 0.5,
+      "event_id": "road_severe_collision",
+      "police_trigger": "always",
+      "stop_delivery": true
+    }
+  ]
+}
