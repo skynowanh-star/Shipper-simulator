@@ -1,0 +1,3500 @@
+{
+  "pack_name": "Shipper Simulator — Visual V2 Vietnam Road Details, Traffic & CSGT Pack",
+  "version": "2.2.0",
+  "target_engine": "Godot 4.8 Mobile (iPhone 13 Pro Max & low-end Android)",
+  "units": "meters",
+  "coordinate_system": "Right-handed Y-up, forward -Z, ground contact pivot (0, 0, 0)",
+  "shared_textures": [
+    {
+      "path": "textures/road_details_atlas_albedo.png",
+      "resolution": "2048x2048",
+      "usage": "Shared PBR BaseColor atlas (traffic lights/countdown, VN signs, CSGT khaki uniform, patrol bike, street details & fictional signage)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_details_atlas_orm.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR ORM (R=AO, G=Roughness, B=Metallic)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_details_atlas_normal.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR tangent-space Normal map",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_surface_old_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Tileable weathered Saigon asphalt BaseColor",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_surface_new_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Tileable fresh dark asphalt BaseColor",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_surface_wet_orm.png",
+      "resolution": "512x512",
+      "usage": "Tileable wet/puddle asphalt ORM (low roughness in puddles)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_surface_normal.png",
+      "resolution": "1024x1024",
+      "usage": "Tileable asphalt aggregate & crack Normal map",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/road_decals_atlas_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "RGBA decal atlas (pothole, fresh tar patch, cracks/dust, glossy wet puddle)",
+      "license": "CC0-1.0"
+    }
+  ],
+  "previews": [
+    "preview/intersection_csgt_preview.jpg",
+    "preview/street_alley_details_preview.jpg",
+    "preview/road_details_asset_lineup.jpg"
+  ],
+  "summary": {
+    "total_glb_files": 52,
+    "traffic_lod0": 13,
+    "csgt_lod0": 6,
+    "street_details_lod0": 17,
+    "lod1_proxies": 16,
+    "total_glb_bytes": 8653800,
+    "total_pack_bytes": 13831226,
+    "total_pack_mib": 13.19
+  },
+  "assets": [
+    {
+      "id": "road_marking_crosswalk",
+      "path": "traffic/road_marking_crosswalk.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.42,
+        "y": 0.008,
+        "z": 2.8
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "nodes": [
+        {
+          "name": "RoadMarkingCrosswalk",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 172532,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_marking_lane_strip",
+      "path": "traffic/road_marking_lane_strip.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.16,
+        "y": 0.008,
+        "z": 2.4
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 12,
+      "vertices": 24,
+      "nodes": [
+        {
+          "name": "RoadMarkingLaneStrip",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 168324,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_marking_stop_line",
+      "path": "traffic/road_marking_stop_line.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.6,
+        "y": 0.008,
+        "z": 0.42
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 12,
+      "vertices": 24,
+      "nodes": [
+        {
+          "name": "RoadMarkingStopLine",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 168324,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_median_barrier",
+      "path": "traffic/road_median_barrier.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.44,
+        "y": 1.0,
+        "z": 3.0
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 268,
+      "vertices": 480,
+      "nodes": [
+        {
+          "name": "RoadMedianBarrier",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 184416,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_reflective_bollard",
+      "path": "traffic/road_reflective_bollard.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.234,
+        "y": 0.855,
+        "z": 0.24
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 156,
+      "vertices": 246,
+      "nodes": [
+        {
+          "name": "RoadReflectiveBollard",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 176308,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_speed_bump",
+      "path": "traffic/road_speed_bump.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.4,
+        "y": 0.075,
+        "z": 0.44
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 16,
+      "vertices": 32,
+      "nodes": [
+        {
+          "name": "RoadSpeedBump",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 168592,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sign_no_entry",
+      "path": "traffic/sign_no_entry.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.68,
+        "y": 2.72,
+        "z": 0.22
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 148,
+      "vertices": 232,
+      "nodes": [
+        {
+          "name": "SignNoEntry",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SignNoEntry_Mesh",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "SignNoEntry"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175840,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sign_one_way",
+      "path": "traffic/sign_one_way.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.68,
+        "y": 2.72,
+        "z": 0.22
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 148,
+      "vertices": 232,
+      "nodes": [
+        {
+          "name": "SignOneWay",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SignOneWay_Mesh",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "SignOneWay"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175836,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sign_speed_limit_40",
+      "path": "traffic/sign_speed_limit_40.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.68,
+        "y": 2.72,
+        "z": 0.22
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 148,
+      "vertices": 232,
+      "nodes": [
+        {
+          "name": "SignSpeedLimit40",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SignSpeedLimit40_Mesh",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "SignSpeedLimit40"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175856,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sign_street_alley_name",
+      "path": "traffic/sign_street_alley_name.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.96,
+        "y": 2.72,
+        "z": 0.22
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 132,
+      "vertices": 234,
+      "nodes": [
+        {
+          "name": "SignStreetAlleyName",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SignStreetAlleyName_Mesh",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "SignStreetAlleyName"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175832,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sign_warning_crossing",
+      "path": "traffic/sign_warning_crossing.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.72,
+        "y": 2.72,
+        "z": 0.22
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 80,
+      "vertices": 132,
+      "nodes": [
+        {
+          "name": "SignWarningCrossing",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SignWarningCrossing_Mesh",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "SignWarningCrossing"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 172256,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "traffic_light_cantilever",
+      "path": "traffic/traffic_light_cantilever.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.923,
+        "y": 5.79,
+        "z": 0.725
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 628,
+      "vertices": 1144,
+      "nodes": [
+        {
+          "name": "Countdown",
+          "local_pivot_godot": [
+            -3.28,
+            5.38,
+            -0.215
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampGreen",
+          "local_pivot_godot": [
+            -1.99,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampRed",
+          "local_pivot_godot": [
+            -2.71,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampYellow",
+          "local_pivot_godot": [
+            -2.35,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "PoleFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "TrafficLightCantilever",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_Countdown_Emissive",
+        "Mat_LampGreen_Emissive",
+        "Mat_LampRed_Emissive",
+        "Mat_LampYellow_Emissive",
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 211976,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "traffic_light_pole_vertical",
+      "path": "traffic/traffic_light_pole_vertical.glb",
+      "category": "traffic",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.665,
+        "y": 3.875,
+        "z": 0.625
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 492,
+      "vertices": 861,
+      "nodes": [
+        {
+          "name": "Countdown",
+          "local_pivot_godot": [
+            0.34,
+            3.25,
+            -0.245
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampGreen",
+          "local_pivot_godot": [
+            0.0,
+            2.64,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampRed",
+          "local_pivot_godot": [
+            0.0,
+            3.26,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampYellow",
+          "local_pivot_godot": [
+            0.0,
+            2.95,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "PoleFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "TrafficLightPoleVertical",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_Countdown_Emissive",
+        "Mat_LampGreen_Emissive",
+        "Mat_LampRed_Emissive",
+        "Mat_LampYellow_Emissive",
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 202192,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_checkpoint_booth",
+      "path": "csgt/csgt_checkpoint_booth.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.695,
+        "y": 2.82,
+        "z": 2.37
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 632,
+      "vertices": 1289,
+      "nodes": [
+        {
+          "name": "CSGTCheckpointBooth",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 212532,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_female_directing",
+      "path": "csgt/csgt_officer_female_directing.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.922,
+        "y": 1.849,
+        "z": 0.538
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1788,
+      "vertices": 3267,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1519,
+            1.3236,
+            -0.0096
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1519,
+            1.3236,
+            -0.0096
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "CSGTFemaleDirecting",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0886,
+            0.8412,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0886,
+            0.8412,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8412,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 286396,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_female_standing",
+      "path": "csgt/csgt_officer_female_standing.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.411,
+        "y": 1.649,
+        "z": 0.296
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1816,
+      "vertices": 3321,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1458,
+            1.2994,
+            -0.0095
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1458,
+            1.2994,
+            -0.0095
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "CSGTFemaleStanding",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0852,
+            0.8258,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0852,
+            0.8258,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8258,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 287296,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_male_clipboard",
+      "path": "csgt/csgt_officer_male_clipboard.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.562,
+        "y": 1.76,
+        "z": 0.594
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1748,
+      "vertices": 3183,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2054,
+            1.3881,
+            -0.0101
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2054,
+            1.3881,
+            -0.0101
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "CSGTMaleClipboard",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0947,
+            0.8823,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0947,
+            0.8823,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8823,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 282468,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_male_directing",
+      "path": "csgt/csgt_officer_male_directing.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.777,
+        "y": 2.068,
+        "z": 0.473
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1708,
+      "vertices": 3105,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1957,
+            1.4204,
+            -0.0104
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1957,
+            1.4204,
+            -0.0104
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "CSGTMaleDirecting",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0913,
+            0.9028,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0913,
+            0.9028,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.9028,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 280728,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_patrol_motorbike",
+      "path": "csgt/csgt_patrol_motorbike.glb",
+      "category": "csgt",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.77,
+        "y": 1.515,
+        "z": 1.94
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 2176,
+      "vertices": 4394,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTPatrolMotorbike"
+        },
+        {
+          "name": "CSGTPatrolMotorbike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.96,
+            -0.56
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.67,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.64
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 323868,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "curb_ramp_driveway",
+      "path": "street_details/curb_ramp_driveway.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.8,
+        "y": 0.248,
+        "z": 0.932
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 120,
+      "vertices": 240,
+      "nodes": [
+        {
+          "name": "CurbRampDriveway",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175888,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "curb_straight_4m",
+      "path": "street_details/curb_straight_4m.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.98,
+        "y": 0.18,
+        "z": 0.24
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 240,
+      "vertices": 480,
+      "nodes": [
+        {
+          "name": "CurbStraight4m",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 184292,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "drain_manhole_grate",
+      "path": "street_details/drain_manhole_grate.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.814,
+        "y": 0.024,
+        "z": 0.76
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 128,
+      "vertices": 226,
+      "nodes": [
+        {
+          "name": "DrainManholeGrate",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 175492,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_curved_canopy_awning",
+      "path": "street_details/prop_curved_canopy_awning.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.35,
+        "y": 3.26,
+        "z": 2.95
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 224,
+      "vertices": 392,
+      "nodes": [
+        {
+          "name": "PropCurvedCanopyAwning",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 181384,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_eatery_table_stools",
+      "path": "street_details/prop_eatery_table_stools.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.55,
+        "y": 0.74,
+        "z": 1.35
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 832,
+      "vertices": 1594,
+      "nodes": [
+        {
+          "name": "PropEateryTableStools",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 223508,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_gas_station_canopy",
+      "path": "street_details/prop_gas_station_canopy.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 9.2,
+        "y": 5.54,
+        "z": 5.2
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 796,
+      "vertices": 1432,
+      "nodes": [
+        {
+          "name": "PropGasStationCanopy",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 218104,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_parked_motorbike_curved",
+      "path": "street_details/prop_parked_motorbike_curved.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.71,
+        "y": 1.166,
+        "z": 1.66
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 776,
+      "vertices": 1478,
+      "nodes": [
+        {
+          "name": "PropParkedMotorbikeCurved",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 219472,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_street_fence_railing",
+      "path": "street_details/prop_street_fence_railing.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.44,
+        "y": 0.975,
+        "z": 0.14
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 352,
+      "vertices": 590,
+      "nodes": [
+        {
+          "name": "PropStreetFenceRailing",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 188500,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_street_vendor_cart",
+      "path": "street_details/prop_street_vendor_cart.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.635,
+        "y": 2.18,
+        "z": 0.96
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 568,
+      "vertices": 1009,
+      "nodes": [
+        {
+          "name": "PropStreetVendorCart",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 203204,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_terracotta_planter",
+      "path": "street_details/prop_terracotta_planter.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.788,
+        "y": 1.1,
+        "z": 0.72
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 372,
+      "vertices": 688,
+      "nodes": [
+        {
+          "name": "PropTerracottaPlanter",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 191752,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_trash_bin_vn",
+      "path": "street_details/prop_trash_bin_vn.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.5,
+        "y": 0.95,
+        "z": 0.45
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 288,
+      "vertices": 572,
+      "nodes": [
+        {
+          "name": "PropTrashBinVN",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 187492,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_urban_tree_bush",
+      "path": "street_details/prop_urban_tree_bush.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.4,
+        "y": 4.67,
+        "z": 2.98
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1188,
+      "vertices": 2305,
+      "nodes": [
+        {
+          "name": "PropUrbanTreeBush",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 248372,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_warehouse_loading_canopy",
+      "path": "street_details/prop_warehouse_loading_canopy.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 8.6,
+        "y": 5.33,
+        "z": 3.92
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 408,
+      "vertices": 696,
+      "nodes": [
+        {
+          "name": "PropWarehouseLoadingCanopy",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 192228,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_pothole_patch_decal",
+      "path": "street_details/road_pothole_patch_decal.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.973,
+        "y": 0.014,
+        "z": 0.92
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 112,
+      "vertices": 204,
+      "nodes": [
+        {
+          "name": "RoadPotholePatchDecal",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 174700,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "sidewalk_terrazzo_tile_4m",
+      "path": "street_details/sidewalk_terrazzo_tile_4m.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.0,
+        "y": 0.17,
+        "z": 2.655
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 300,
+      "vertices": 600,
+      "nodes": [
+        {
+          "name": "SidewalkTerrazzoTile4m",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 188468,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "street_lamp_modern_vn",
+      "path": "street_details/street_lamp_modern_vn.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.342,
+        "y": 6.222,
+        "z": 2.08
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 312,
+      "vertices": 630,
+      "nodes": [
+        {
+          "name": "StreetLampModernVN",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 189532,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "utility_pole_wires_vn",
+      "path": "street_details/utility_pole_wires_vn.glb",
+      "category": "street_details",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 6.007,
+        "y": 7.2,
+        "z": 0.33
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 556,
+      "vertices": 1058,
+      "nodes": [
+        {
+          "name": "UtilityPoleWiresVN",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_1024",
+          "resolution": "1024x1024"
+        },
+        {
+          "name": "rd_nrm_512",
+          "resolution": "512x512"
+        },
+        {
+          "name": "rd_orm_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 204696,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_checkpoint_booth_lod1",
+      "path": "lod/csgt_checkpoint_booth_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 2.5,
+        "y": 2.82,
+        "z": 2.13
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 300,
+      "vertices": 617,
+      "nodes": [
+        {
+          "name": "CSGTCheckpointBooth",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 65892,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_female_directing_lod1",
+      "path": "lod/csgt_officer_female_directing_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.921,
+        "y": 1.849,
+        "z": 0.538
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1068,
+      "vertices": 2069,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1519,
+            1.3236,
+            -0.0096
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1519,
+            1.3236,
+            -0.0096
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "CSGTFemaleDirecting",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0886,
+            0.8412,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0886,
+            0.8412,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8412,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleDirecting"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 120600,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_female_standing_lod1",
+      "path": "lod/csgt_officer_female_standing_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.409,
+        "y": 1.649,
+        "z": 0.296
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1096,
+      "vertices": 2123,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1458,
+            1.2994,
+            -0.0095
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1458,
+            1.2994,
+            -0.0095
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "CSGTFemaleStanding",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0852,
+            0.8258,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0852,
+            0.8258,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8258,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTFemaleStanding"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 122496,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_male_clipboard_lod1",
+      "path": "lod/csgt_officer_male_clipboard_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.558,
+        "y": 1.76,
+        "z": 0.583
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 1028,
+      "vertices": 1985,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.2054,
+            1.3881,
+            -0.0101
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.2054,
+            1.3881,
+            -0.0101
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "CSGTMaleClipboard",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0947,
+            0.8823,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0947,
+            0.8823,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.8823,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleClipboard"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 117668,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_officer_male_directing_lod1",
+      "path": "lod/csgt_officer_male_directing_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.775,
+        "y": 2.068,
+        "z": 0.461
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 988,
+      "vertices": 1907,
+      "nodes": [
+        {
+          "name": "ArmLeft",
+          "local_pivot_godot": [
+            -0.1957,
+            1.4204,
+            -0.0104
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "ArmRight",
+          "local_pivot_godot": [
+            0.1957,
+            1.4204,
+            -0.0104
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "CSGTMaleDirecting",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "LegLeft",
+          "local_pivot_godot": [
+            -0.0913,
+            0.9028,
+            0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "LegRight",
+          "local_pivot_godot": [
+            0.0913,
+            0.9028,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        },
+        {
+          "name": "TorsoRoot",
+          "local_pivot_godot": [
+            0.0,
+            0.9028,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTMaleDirecting"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 114928,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "csgt_patrol_motorbike_lod1",
+      "path": "lod/csgt_patrol_motorbike_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.77,
+        "y": 1.501,
+        "z": 1.94
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0142,
+      "forward_axis": "-Z",
+      "triangles": 1728,
+      "vertices": 3498,
+      "nodes": [
+        {
+          "name": "BodyFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "CSGTPatrolMotorbike"
+        },
+        {
+          "name": "CSGTPatrolMotorbike",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        },
+        {
+          "name": "SteeringAssembly",
+          "local_pivot_godot": [
+            0.0,
+            0.96,
+            -0.56
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        },
+        {
+          "name": "WheelFront",
+          "local_pivot_godot": [
+            0.0,
+            -0.67,
+            -0.16
+          ],
+          "has_mesh": true,
+          "parent": "SteeringAssembly"
+        },
+        {
+          "name": "WheelRear",
+          "local_pivot_godot": [
+            0.0,
+            0.29,
+            0.64
+          ],
+          "has_mesh": true,
+          "parent": "BodyFrame"
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 169376,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_gas_station_canopy_lod1",
+      "path": "lod/prop_gas_station_canopy_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 9.2,
+        "y": 5.54,
+        "z": 5.2
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 348,
+      "vertices": 636,
+      "nodes": [
+        {
+          "name": "PropGasStationCanopy",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 66816,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_parked_motorbike_curved_lod1",
+      "path": "lod/prop_parked_motorbike_curved_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.6,
+        "y": 1.008,
+        "z": 1.66
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 320,
+      "vertices": 602,
+      "nodes": [
+        {
+          "name": "PropParkedMotorbikeCurved",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 65572,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_street_vendor_cart_lod1",
+      "path": "lod/prop_street_vendor_cart_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 1.56,
+        "y": 2.169,
+        "z": 0.96
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 280,
+      "vertices": 496,
+      "nodes": [
+        {
+          "name": "PropStreetVendorCart",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 61932,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_urban_tree_bush_lod1",
+      "path": "lod/prop_urban_tree_bush_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 2.76,
+        "y": 4.63,
+        "z": 2.64
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 148,
+      "vertices": 264,
+      "nodes": [
+        {
+          "name": "PropUrbanTreeBush",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 53704,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "prop_warehouse_loading_canopy_lod1",
+      "path": "lod/prop_warehouse_loading_canopy_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 8.6,
+        "y": 5.33,
+        "z": 3.92
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 228,
+      "vertices": 384,
+      "nodes": [
+        {
+          "name": "PropWarehouseLoadingCanopy",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 58040,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "road_median_barrier_lod1",
+      "path": "lod/road_median_barrier_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.44,
+        "y": 0.5,
+        "z": 3.0
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 24,
+      "vertices": 48,
+      "nodes": [
+        {
+          "name": "RoadMedianBarrier",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 45996,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "street_lamp_modern_vn_lod1",
+      "path": "lod/street_lamp_modern_vn_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.342,
+        "y": 6.222,
+        "z": 2.08
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 280,
+      "vertices": 566,
+      "nodes": [
+        {
+          "name": "StreetLampModernVN",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 64168,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "traffic_light_cantilever_lod1",
+      "path": "lod/traffic_light_cantilever_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 3.93,
+        "y": 5.792,
+        "z": 0.56
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 316,
+      "vertices": 564,
+      "nodes": [
+        {
+          "name": "Countdown",
+          "local_pivot_godot": [
+            -3.28,
+            5.38,
+            -0.215
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampGreen",
+          "local_pivot_godot": [
+            -1.99,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampRed",
+          "local_pivot_godot": [
+            -2.71,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "LampYellow",
+          "local_pivot_godot": [
+            -2.35,
+            5.38,
+            -0.235
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "PoleFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightCantilever"
+        },
+        {
+          "name": "TrafficLightCantilever",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_Countdown_Emissive",
+        "Mat_LampGreen_Emissive",
+        "Mat_LampRed_Emissive",
+        "Mat_LampYellow_Emissive",
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 68592,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "traffic_light_pole_vertical_lod1",
+      "path": "lod/traffic_light_pole_vertical_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 0.67,
+        "y": 3.875,
+        "z": 0.471
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 216,
+      "vertices": 366,
+      "nodes": [
+        {
+          "name": "Countdown",
+          "local_pivot_godot": [
+            0.34,
+            3.25,
+            -0.245
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampGreen",
+          "local_pivot_godot": [
+            0.0,
+            2.64,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampRed",
+          "local_pivot_godot": [
+            0.0,
+            3.26,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "LampYellow",
+          "local_pivot_godot": [
+            0.0,
+            2.95,
+            -0.275
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "PoleFrame",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": "TrafficLightPoleVertical"
+        },
+        {
+          "name": "TrafficLightPoleVertical",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": false,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_Countdown_Emissive",
+        "Mat_LampGreen_Emissive",
+        "Mat_LampRed_Emissive",
+        "Mat_LampYellow_Emissive",
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 61744,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "utility_pole_wires_vn_lod1",
+      "path": "lod/utility_pole_wires_vn_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 1.35,
+        "y": 7.2,
+        "z": 0.28
+      },
+      "root_pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "ground_contact_center"
+      },
+      "min_y_godot": 0.0,
+      "forward_axis": "-Z",
+      "triangles": 52,
+      "vertices": 92,
+      "nodes": [
+        {
+          "name": "UtilityPoleWiresVN",
+          "local_pivot_godot": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "has_mesh": true,
+          "parent": null
+        }
+      ],
+      "materials": [
+        "Mat_RoadDetails_Atlas"
+      ],
+      "textures": [
+        {
+          "name": "rd_atlas_512",
+          "resolution": "512x512"
+        }
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 47620,
+      "source": "Original procedural semi-realistic stylized asset for Shipper Simulator (Visual V2 Road Details)",
+      "license": "CC0-1.0"
+    }
+  ]
+}
