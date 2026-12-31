@@ -13,6 +13,47 @@ var adjacency: Dictionary = {}
 var edge_by_id: Dictionary = {}
 var active := false
 
+const CELL_SIZE := 48.0
+const ROUTE_CACHE_LIMIT := 192
+var _edge_cells: Dictionary = {}
+var _footprint_cells: Dictionary = {}
+var _path_cache: Dictionary = {}
+
+func _cell(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x/CELL_SIZE),floori(z/CELL_SIZE))
+
+func _insert_cells(index: Dictionary, id: int, lo: Vector2, hi: Vector2) -> void:
+	var a := _cell(lo.x, lo.y)
+	var b := _cell(hi.x, hi.y)
+	for x in range(a.x,b.x+1):
+		for z in range(a.y,b.y+1):
+			var key := Vector2i(x,z)
+			if not index.has(key): index[key] = []
+			index[key].append(id)
+
+func _near_ids(index: Dictionary, position: Vector3, radius: float) -> Array:
+	var a := _cell(position.x-radius,position.z-radius)
+	var b := _cell(position.x+radius,position.z+radius)
+	var seen: Dictionary = {}
+	for x in range(a.x,b.x+1):
+		for z in range(a.y,b.y+1):
+			for id in index.get(Vector2i(x,z),[]):
+				seen[id] = true
+	return seen.keys()
+
+## Conservative AABB bucket query for minimap/visual culling.
+func edges_near(position: Vector3, radius: float) -> Array:
+	var result: Array=[]
+	for id in _near_ids(_edge_cells,position,maxf(0.0,radius)):
+		result.append(edges[int(id)])
+	return result
+
+func footprints_near(position: Vector3, radius: float) -> Array:
+	var result: Array=[]
+	for id in _near_ids(_footprint_cells,position,maxf(0.0,radius)):
+		result.append(footprints[int(id)])
+	return result
+
 func load_data(path: String) -> bool:
 	var raw: Variant
 	if path.ends_with(".tres"):
@@ -34,6 +75,9 @@ func load_data(path: String) -> bool:
 	adjacency.clear()
 	reverse_adjacency.clear()
 	edge_by_id.clear()
+	_edge_cells.clear()
+	_footprint_cells.clear()
+	_path_cache.clear()
 	active = false
 	for p in raw.get("node_positions_xz", []):
 		if not p is Array or p.size() != 2: return false
@@ -47,6 +91,10 @@ func load_data(path: String) -> bool:
 		if mini(a, c) < 0 or maxi(a, c) >= positions.size() or a == c: return false
 		var width := float(r.get("width_m", 0.0))
 		if width < 2.5 or width > 16.0: return false
+		var p0 := positions[a]
+		var p1 := positions[c]
+		var half := Vector2.ONE * width * 0.5
+		_insert_cells(_edge_cells,edges.size(),Vector2(minf(p0.x,p1.x),minf(p0.z,p1.z))-half,Vector2(maxf(p0.x,p1.x),maxf(p0.z,p1.z))+half)
 		edges.append(r)
 		edge_by_id[int(r.id)] = r
 		if bool(r.allow_ab): _directed(a,c)
@@ -56,6 +104,13 @@ func load_data(path: String) -> bool:
 		if int(stop.id) != stops.size(): return false
 		stops.append(stop)
 	for polygon in raw.get("building_footprints_xz", []):
+		if not polygon is Array or polygon.size()<3: return false
+		var lo := Vector2(INF,INF)
+		var hi := Vector2(-INF,-INF)
+		for p in polygon:
+			lo=Vector2(minf(lo.x,float(p[0])),minf(lo.y,float(p[1])))
+			hi=Vector2(maxf(hi.x,float(p[0])),maxf(hi.y,float(p[1])))
+		_insert_cells(_footprint_cells,footprints.size(),lo,hi)
 		footprints.append(polygon)
 	building_heights = raw.get("building_heights_m", [])
 	street_furniture = raw.get("street_furniture", [])
@@ -77,48 +132,86 @@ func stop_at(index: int) -> Vector3:
 func stop_anchor(index: int) -> Vector3:
 	return point_xz(stops[index].anchor_xz)
 
-## Dijkstra over a small graph. Deterministic tie-breaking by node ID.
+## A* with a binary heap and bounded endpoint cache. Same optimal metric as Dijkstra,
+## but city-scale routes avoid full scans as the minimap updates every frame.
+func _heap_less(a: Vector2, b: Vector2) -> bool:
+	return a.x<b.x or (is_equal_approx(a.x,b.x) and a.y<b.y)
+
+func _heap_push(heap: Array[Vector2], value: Vector2) -> void:
+	heap.append(value)
+	var i := heap.size()-1
+	while i>0:
+		var p := (i-1) >> 1
+		if not _heap_less(heap[i],heap[p]): break
+		var old := heap[p]
+		heap[p]=heap[i]
+		heap[i]=old
+		i=p
+
+func _heap_pop(heap: Array[Vector2]) -> Vector2:
+	var value := heap[0]
+	var last: Vector2 = heap.pop_back()
+	if heap.is_empty(): return value
+	heap[0]=last
+	var i := 0
+	while i*2+1 < heap.size():
+		var c := i*2+1
+		if c+1<heap.size() and _heap_less(heap[c+1],heap[c]): c+=1
+		if not _heap_less(heap[c],heap[i]): break
+		var old := heap[c]
+		heap[c]=heap[i]
+		heap[i]=old
+		i=c
+	return value
+
 func shortest(start: int, target: int) -> PackedInt32Array:
+	var key := Vector2i(start,target)
+	if _path_cache.has(key): return _path_cache[key]
 	var costs: Dictionary = {start:0.0}
 	var parent: Dictionary = {}
-	var queue: Array[int] = [start]
+	var queue: Array[Vector2] = [Vector2(positions[start].distance_to(positions[target]),float(start))]
 	var visited: Dictionary = {}
+	var out := PackedInt32Array()
 	while not queue.is_empty():
-		var best := 0
-		for i in range(1,queue.size()):
-			if float(costs[queue[i]]) < float(costs[queue[best]]):
-				best = i
-		var node: int = queue[best]
-		queue.remove_at(best)
+		var node := int(_heap_pop(queue).y)
 		if visited.has(node): continue
-		visited[node] = true
+		visited[node]=true
 		if node == target:
-			var out := PackedInt32Array([node])
+			out.append(node)
 			while node != start:
 				node = int(parent[node])
 				out.insert(0,node)
-			return out
+			break
 		for neighbor in adjacency.get(node,[]):
 			var nxt := int(neighbor)
+			if visited.has(nxt): continue
 			var cost := float(costs[node])+positions[node].distance_to(positions[nxt])
 			if cost < float(costs.get(nxt,INF)):
-				costs[nxt] = cost
-				parent[nxt] = node
-				if not visited.has(nxt): queue.append(nxt)
-	return PackedInt32Array()
+				costs[nxt]=cost
+				parent[nxt]=node
+				_heap_push(queue,Vector2(cost+positions[nxt].distance_to(positions[target]),float(nxt)))
+	if _path_cache.size()>=ROUTE_CACHE_LIMIT:
+		_path_cache.erase(_path_cache.keys()[0])
+	_path_cache[key]=out
+	return out
 
 func nearest_edge(position: Vector3) -> Dictionary:
 	var p := Vector3(position.x,0,position.z)
 	var best := INF
 	var result: Dictionary = {}
-	for r in edges:
-		var a: Vector3 = positions[int(r.a)]
-		var b: Vector3 = positions[int(r.b)]
-		var anchor := Geometry3D.get_closest_point_to_segment(p,a,b)
-		var distance := p.distance_squared_to(anchor)
-		if distance < best:
-			best = distance
-			result = {"edge":r,"anchor":anchor,"distance":sqrt(best)}
+	# Radius is an exact stopping condition: any unqueried AABB is farther away.
+	var radius := 12.0
+	while radius<maxf(bounds.size.x,bounds.size.y)*2.0:
+		for r in edges_near(p,radius):
+			var a: Vector3 = positions[int(r.a)]
+			var b: Vector3 = positions[int(r.b)]
+			var anchor := Geometry3D.get_closest_point_to_segment(p,a,b)
+			var distance := p.distance_squared_to(anchor)
+			if distance<best or (is_equal_approx(distance,best) and not result.is_empty() and int(r.id)<int(result.edge.id)):
+				best=distance
+				result={"edge":r,"anchor":anchor,"distance":sqrt(best)}
+		if best<=radius*radius: return result
+		radius*=2.0
 	return result
 
 func _unique(points: PackedVector3Array) -> PackedVector3Array:

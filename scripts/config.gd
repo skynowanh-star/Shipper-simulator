@@ -173,7 +173,7 @@ func route_km(from: int, to: int) -> float:
 	var meters := 0.0
 	for i in range(1, points.size()):
 		meters += points[i - 1].distance_to(points[i])
-	return meters / float(CITY.world_meters_per_km)
+	return meters / (1000.0 if active_road_graph != null else float(CITY.world_meters_per_km))
 
 func clock_text(minutes: float) -> String:
 	var total := int(minutes)

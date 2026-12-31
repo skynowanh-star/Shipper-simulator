@@ -7,14 +7,30 @@ signal day_started
 signal notice(message: String)
 signal save_failed(message: String)
 signal npc_dialogue(payload: Dictionary)
+signal vehicle_changed(id: String)
 
 const SAVE_PATH := "user://city_v2_qa_save.json"
 const SAVE_VERSION := 1
 const PHASES := ["morning", "work", "summary", "room"]
+# Giá cân bằng game (VND ảo), không phải giá thị trường. Xe đầu tiên luôn miễn phí.
+const VEHICLE_CATALOG := {
+	"starter": {"label": "Xe máy khởi nghiệp", "cost": 0, "deliveries": 0, "speed":1.0, "accel":1.0, "grip":1.0, "fuel":1.0, "brake":1.0, "detail":"Xe tiêu chuẩn"},
+	"underbone": {"label": "Xe số giao hàng", "cost": 600000, "deliveries": 5, "speed":1.02, "accel":.98, "grip":1.08, "fuel":.82, "brake":1.0, "detail":"Tiết kiệm xăng, dễ luồn hẻm"},
+	"scooter": {"label": "Xe tay ga giao hàng", "cost": 1800000, "deliveries": 15, "speed":1.08, "accel":1.12, "grip":.96, "fuel":.96, "brake":1.08, "detail":"Tăng tốc và phanh tốt hơn"},
+}
+const ECONOMY_HISTORY_LIMIT := 48
+const MAX_BANK_BALANCE := 1000000000
 
 var profile: Dictionary = {}
 var money := Config.INITIAL_MONEY
 var rent_debt := 0
+var bank_balance := 0
+var selected_vehicle := "starter"
+var owned_vehicles: Array[String] = ["starter"]
+var career_deliveries := 0
+var career_failed := 0
+var career_income := 0
+var delivery_history: Array[Dictionary] = []
 var day := 1
 var stars := Config.INITIAL_STARS
 var stamina := 100.0
@@ -81,7 +97,10 @@ func resume_game() -> void:
 func _process(delta: float) -> void:
 	if not running or phase == "room":
 		return
-	advance_clock(delta * Config.GAME_MINUTES_PER_REAL_SECOND)
+	# OSM uses true city scale: a full shift takes ~11 minutes of real play,
+	# leaving time for round trips across districts. The legacy grid keeps its old pacing.
+	var clock_rate := 0.9 if Config.active_road_graph != null else Config.GAME_MINUTES_PER_REAL_SECOND
+	advance_clock(delta * clock_rate)
 	_autosave += delta
 	if _autosave >= Config.AUTOSAVE_SECONDS:
 		_autosave = 0.0
@@ -129,6 +148,7 @@ func close_shift() -> void:
 	var salary := Config.salary_due(job, day)
 	money += salary
 	ledger.salary += salary
+	career_income += salary
 	if int(ledger.completed) >= 1 and int(ledger.failed) == 0:
 		shift_streak += 1
 	else:
@@ -150,6 +170,8 @@ func fail_order(message: String, persist: bool = true) -> void:
 	morale = maxf(0.0, morale - Config.MORALE_PER_FAILED_ORDER)
 	ledger.penalty += penalty
 	ledger.failed += 1
+	career_failed += 1
+	_record_delivery(false, -penalty, 0, message)
 	if stage_before == "pickup":
 		adjust_npc_relation("restaurant", -2)
 	else:
@@ -168,6 +190,9 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	ledger.delivery += pay
 	ledger.tips += tip
 	ledger.completed += 1
+	career_deliveries += 1
+	career_income += pay + tip
+	_record_delivery(true, pay, tip, "")
 	var good := quality >= Config.ORDER.quality_tip_threshold
 	var damaged := float(order.get("integrity", 100.0)) < 70.0 or not good
 	stars = clampf(stars + (Config.ORDER.success_stars if good else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
@@ -714,12 +739,96 @@ func refuel() -> void:
 func buy_upgrade(id: String) -> void:
 	if phase != "room" or not upgrades.has(id):
 		return
+	_purchase_upgrade(id)
+
+func _purchase_upgrade(id: String) -> void:
+	if not upgrades.has(id): return
 	var price := Config.upgrade_price(id, int(upgrades[id]))
 	if price < 0 or not _spend(price):
 		return
 	upgrades[id] = int(upgrades[id]) + 1
 	save_game()
 	changed.emit()
+
+## Economy facilities share existing safe roadside bays during QA. They never place a service in a travel lane.
+func facility_position(id: String) -> Vector3:
+	return Config.service_position("room" if id == "bank" else "repair")
+
+func can_use_facility(id: String, position: Vector3) -> bool:
+	if not has_character() or not running or phase != "work" or id not in ["bank", "shop"]:
+		return false
+	var p := facility_position(id)
+	return Vector2(position.x - p.x, position.z - p.z).length() <= float(Config.SERVICES.radius)
+
+func bank_transfer(amount: int, deposit: bool, position: Vector3) -> bool:
+	if not can_use_facility("bank", position):
+		notice.emit("Hãy đến ATM cạnh phòng trọ và dừng xe.")
+		return false
+	if amount <= 0 or amount > MAX_BANK_BALANCE:
+		return false
+	if (deposit and (amount > money or bank_balance + amount > MAX_BANK_BALANCE)) or (not deposit and amount > bank_balance):
+		notice.emit("Số dư không đủ.")
+		return false
+	var previous_money := money
+	var previous_bank := bank_balance
+	var delta := amount if deposit else -amount
+	money -= delta
+	bank_balance += delta
+	if not save_game():
+		money = previous_money
+		bank_balance = previous_bank
+		return false
+	changed.emit()
+	return true
+
+func can_purchase_vehicle(id: String) -> bool:
+	if not VEHICLE_CATALOG.has(id) or owned_vehicles.has(id):
+		return false
+	var spec: Dictionary = VEHICLE_CATALOG[id]
+	return career_deliveries >= int(spec.deliveries) and money >= int(spec.cost)
+
+func purchase_vehicle(id: String, position: Vector3) -> bool:
+	if not can_use_facility("shop", position) or has_active_order() or not can_purchase_vehicle(id):
+		return false
+	var previous_money := money
+	money -= int(VEHICLE_CATALOG[id].cost)
+	owned_vehicles.append(id)
+	if not save_game():
+		money = previous_money
+		owned_vehicles.erase(id)
+		return false
+	changed.emit()
+	return true
+
+func select_vehicle(id: String, position: Vector3) -> bool:
+	if not can_use_facility("shop", position) or has_active_order() or not owned_vehicles.has(id) or not VEHICLE_CATALOG.has(id):
+		return false
+	if selected_vehicle == id: return true
+	var previous := selected_vehicle
+	selected_vehicle = id
+	# Preserve current wear, fuel, and upgrades across vehicle swaps; no free repair/refuel exploit.
+	if not save_game():
+		selected_vehicle = previous
+		return false
+	vehicle_changed.emit(id)
+	changed.emit()
+	return true
+
+func buy_upgrade_at_shop(id: String, position: Vector3) -> void:
+	if can_use_facility("shop", position) and not has_active_order():
+		_purchase_upgrade(id)
+
+func career_rank() -> String:
+	if career_deliveries >= 30: return "Shipper chuyên nghiệp"
+	if career_deliveries >= 10: return "Shipper kinh nghiệm"
+	if career_deliveries >= 5: return "Shipper tin cậy"
+	return "Shipper mới"
+
+func _record_delivery(success: bool, pay: int, tip: int, reason: String) -> void:
+	delivery_history.append({"day": day, "from": int(order.get("from", -1)), "to": int(order.get("to", -1)),
+		"success": success, "pay": pay, "tip": tip, "reason": reason.left(96)})
+	while delivery_history.size() > ECONOMY_HISTORY_LIMIT:
+		delivery_history.pop_front()
 
 func sleep_next_day() -> void:
 	if phase != "room":
@@ -756,7 +865,10 @@ func snapshot() -> Dictionary:
 		"traffic_warnings": traffic_warnings, "traffic_record_count": traffic_record_count,
 		"license_points": license_points, "bike_condition": bike_condition, "part_conditions": part_conditions,
 		"npc_relations": npc_relations, "shift_streak": shift_streak,
-		"shift_violations": shift_violations, "daily_story": daily_story}
+		"shift_violations": shift_violations, "daily_story": daily_story,
+		"bank_balance": bank_balance, "selected_vehicle": selected_vehicle, "owned_vehicles": owned_vehicles,
+		"career_deliveries": career_deliveries, "career_failed": career_failed, "career_income": career_income,
+		"delivery_history": delivery_history}
 
 func save_game() -> bool:
 	if not has_character(): return false
@@ -806,6 +918,27 @@ func load_game() -> bool:
 	if data.is_empty(): return false
 	profile = data.profile
 	money = int(data.get("money", Config.INITIAL_MONEY))
+	bank_balance = clampi(int(data.get("bank_balance", 0)), 0, MAX_BANK_BALANCE)
+	owned_vehicles.assign(["starter"])
+	var saved_vehicles: Variant = data.get("owned_vehicles", [])
+	if saved_vehicles is Array:
+		for entry in saved_vehicles:
+			var id := str(entry)
+			if VEHICLE_CATALOG.has(id) and not owned_vehicles.has(id): owned_vehicles.append(id)
+	var selected := str(data.get("selected_vehicle", "starter"))
+	selected_vehicle = selected if owned_vehicles.has(selected) else "starter"
+	career_deliveries = maxi(0, int(data.get("career_deliveries", data.get("ledger", {}).get("completed", 0) if data.get("ledger") is Dictionary else 0)))
+	career_failed = maxi(0, int(data.get("career_failed", data.get("ledger", {}).get("failed", 0) if data.get("ledger") is Dictionary else 0)))
+	career_income = maxi(0, int(data.get("career_income", 0)))
+	delivery_history.clear()
+	var history: Variant = data.get("delivery_history", [])
+	if history is Array:
+		for item in history.slice(maxi(0, history.size() - ECONOMY_HISTORY_LIMIT)):
+			if item is Dictionary:
+				delivery_history.append({"day": maxi(1, int(item.get("day", 1))),
+					"from": int(item.get("from", -1)), "to": int(item.get("to", -1)),
+					"success": bool(item.get("success", false)), "pay": int(item.get("pay", 0)),
+					"tip": maxi(0, int(item.get("tip", 0))), "reason": str(item.get("reason", "")).left(96)})
 	rent_debt = maxi(0, int(data.get("rent_debt", 0)))
 	day = maxi(1, int(data.get("day", 1)))
 	stars = clampf(float(data.get("stars", 4.5)), 0, 5)

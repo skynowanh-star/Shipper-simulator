@@ -5,6 +5,7 @@ signal strong_impact(strength: float)
 signal collision_impact(impact_speed: float, collider: Object, is_ai_vehicle: bool)
 
 const PropAssets := preload("res://scripts/prop_assets.gd")
+const VisualBike := preload("res://scripts/visual_bike.gd")
 const PLAYER_BIKE_GLB := "res://assets/props/player_bike.glb"
 
 @onready var visual: Node3D = $Visual
@@ -40,11 +41,19 @@ var _headlight_fx: Node3D
 var _smoke_fx: Node3D
 var _smoke_puffs: Array[MeshInstance3D] = []
 var _smoke_mat: StandardMaterial3D
+var _visual_bike: Node3D
 
 func _ready() -> void:
+	add_to_group("shipper_player")
 	_apply_lowpoly_meshes()
 	_build_headlight_fx()
 	_build_exhaust_smoke_fx()
+	_visual_bike=VisualBike.new()
+	_visual_bike.name="VisualBikeAdapter"
+	visual.add_child(_visual_bike)
+	_visual_bike.setup(visual)
+	if GameState.has_signal("vehicle_changed"):
+		GameState.connect("vehicle_changed",_refresh_visual_bike)
 	restore_pose()
 	hard_brake.connect(_on_shock)
 	strong_impact.connect(_on_shock)
@@ -73,6 +82,9 @@ func _apply_lowpoly_meshes() -> void:
 		left_arm.mesh = meshes["RiderArm"] as Mesh
 	if right_arm != null and meshes.has("RiderArm"):
 		right_arm.mesh = meshes["RiderArm"] as Mesh
+
+func _refresh_visual_bike(_id: String = "") -> void:
+	if is_instance_valid(_visual_bike):_visual_bike.refresh()
 
 func _assign_mesh(target: MeshInstance3D, m: Mesh, mat: StandardMaterial3D) -> void:
 	if target != null and m != null:
@@ -190,10 +202,11 @@ func _physics_process(delta: float) -> void:
 	elif speed < 0.0 and gas > 0.0:
 		brake_input = maxf(brake_input, gas)
 	var v := Config.VEHICLE
-	var dry_max := float(v.max_speed)
-	var tire_mult := lerpf(1.0, GameState.part_multiplier("tires"), 0.45)
-	var brake_mult := lerpf(1.0, GameState.part_multiplier("brake_pads"), 0.55)
-	var engine_mult := lerpf(1.0, GameState.part_multiplier("engine"), 0.55)
+	var vehicle_spec: Dictionary = GameState.VEHICLE_CATALOG.get(GameState.selected_vehicle,GameState.VEHICLE_CATALOG.starter)
+	var dry_max := float(v.max_speed)*float(vehicle_spec.speed)
+	var tire_mult := lerpf(1.0, GameState.part_multiplier("tires"), 0.45)*float(vehicle_spec.grip)
+	var brake_mult := lerpf(1.0, GameState.part_multiplier("brake_pads"), 0.55)*float(vehicle_spec.brake)
+	var engine_mult := lerpf(1.0, GameState.part_multiplier("engine"), 0.55)*float(vehicle_spec.accel)
 	var grip := int(GameState.upgrades.grip_tires) * float(Config.UPGRADES.grip_tires.effect_per_level)
 	var rain_factor := minf(1.0, (float(v.rain_speed_factor) + grip) * tire_mult) if GameState.rain else 1.0
 	var condition_factor := lerpf(0.6, 1.0, GameState.stamina / 100.0)
@@ -260,11 +273,12 @@ func _physics_process(delta: float) -> void:
 	position.z = clampf(position.z, -lim, lim)
 	if active:
 		var distance := Vector2(position.x - start.x, position.z - start.z).length()
-		var burn := float(v.fuel_burn_rate) * float(Config.job_value(GameState.job, "fuel_mult", 1.0))
+		var unit_burn := .000035 if Config.active_road_graph != null else float(v.fuel_burn_rate)
+		var burn := unit_burn * float(vehicle_spec.fuel) * float(Config.job_value(GameState.job, "fuel_mult", 1.0))
 		if GameState.bike_is_worn():
 			burn *= float(Config.SERVICES.repair.worn_fuel_mult)
 		GameState.fuel = maxf(0.0, GameState.fuel - distance * burn)
-		_wear_km_accum += distance / float(Config.CITY.world_meters_per_km)
+		_wear_km_accum += distance / (1000.0 if Config.active_road_graph != null else float(Config.CITY.world_meters_per_km))
 		if _wear_km_accum >= 0.05:
 			GameState.apply_distance_wear(_wear_km_accum)
 			_wear_km_accum = 0.0
@@ -273,6 +287,7 @@ func _physics_process(delta: float) -> void:
 	_animate_visuals(delta, gas, brake_input, steer, speed_ratio)
 
 func _animate_visuals(delta: float, gas: float, brake_input: float, steer: float, speed_ratio: float) -> void:
+	if is_instance_valid(_visual_bike):_visual_bike.animate(delta,speed,steer,_jolt,brake_input)
 	_anim_time += delta * (1.0 + speed_ratio * 2.2)
 	_jolt = move_toward(_jolt, 0.0, delta * 3.4)
 	_interact_wave = move_toward(_interact_wave, 0.0, delta * 2.5)

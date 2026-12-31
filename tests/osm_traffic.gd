@@ -25,7 +25,7 @@ func _run()->void:
 			if not a.started:continue
 			for b in traffic.vehicles:
 				if a==b or not b.started:continue
-				if LegacyTraffic.footprints_overlap(a.body.position,a.body.rotation.y,Vector2(.48,1.04),b.body.position,b.body.rotation.y,Vector2(.48,1.04)):overlaps+=1
+				if LegacyTraffic.footprints_overlap(a.body.position,a.body.rotation.y,a.half,b.body.position,b.body.rotation.y,b.half):overlaps+=1
 	var moving:=0
 	for body in starts:
 		if body.position.distance_to(starts[body])>5:moving+=1

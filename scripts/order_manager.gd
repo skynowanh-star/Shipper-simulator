@@ -25,6 +25,7 @@ func _on_time(previous: float, current: float) -> void:
 		GameState.save_game()
 	if current >= Config.WORK_END: return # GameState xử lý phạt 17:00.
 	var order := GameState.order
+	if not order.is_empty(): _migrate_expanded_order(order)
 	if order.is_empty():
 		if current >= GameState.next_offer:
 			generate_offer()
@@ -54,12 +55,48 @@ func _on_time(previous: float, current: float) -> void:
 			order.to = choices[rng.randi_range(0, choices.size() - 1)]
 			order.km = Config.route_km(int(order.from), int(order.to))
 			# Giữ nguyên tiền đề nghị, gia hạn deadline có giới hạn bởi ca.
-			order.deadline = minf(Config.WORK_END, float(order.deadline) + Config.ORDER.deadline_minutes * Config.ORDER.address_extension_factor)
+			var extension := float(Config.ORDER.deadline_minutes)*float(Config.ORDER.address_extension_factor)
+			if Config.active_road_graph != null:
+				extension=maxf(extension,Config.route_km(old,int(order.to))*1000.0/7.0*0.9)
+			order.deadline=minf(Config.WORK_END,float(order.deadline)+extension)
 			var reroute_line := RpgData.dialogue_line("customer_address_change")
 			GameState.emit_npc_dialogue("customer_address_change", "Khách nhận • %s" % Config.STOPS[int(order.to)].name)
 			_message("Khách đổi địa chỉ -> %s. %s" % [Config.STOPS[int(order.to)].name, reroute_line])
 			GameState.save_game()
 			GameState.changed.emit()
+
+## A larger 1:1 road network needs travel-time-based deadlines, not the old grid's
+## uniform 95 minutes. Estimate the route via pickup plus delivery at a forgiving
+## 7m/s average, add stop/wait buffer. Legacy city progression remains unchanged.
+func _expanded_deadline_minutes(from: int,to: int,job: String) -> float:
+	var base := float(Config.ORDER.deadline_minutes)*float(Config.job_value(job,"deadline_mult",1.0))
+	if Config.active_road_graph == null: return base
+	var pose: Array = GameState.bike_pose
+	var path := Config.road_route_points(Vector3(float(pose[0]),0,float(pose[1])),Config.stop_position(from))
+	var meters := Config.route_km(from,to)*1000.0
+	for i in range(1,path.size()): meters+=path[i-1].distance_to(path[i])
+	var expected := meters/7.0*0.9+35.0
+	return maxf(base,expected*maxf(0.85,float(Config.job_value(job,"deadline_mult",1.0))))
+
+## Active orders saved by the smaller QA map still point to stable stop IDs.
+## Preserve payout, stage and cargo condition; adapt their distance/deadline once
+## when map geometry changes. World origin is unchanged, so bike pose needs no
+## coordinate transform; main's existing collision-safe restore remains authoritative.
+func _migrate_expanded_order(order: Dictionary) -> void:
+	if Config.active_road_graph == null or Config.active_road_graph.bounds.size.x<1000.0 or int(order.get("map_revision",0))>=2: return
+	var from := int(order.from)
+	var to := int(order.to)
+	var duration := _expanded_deadline_minutes(from,to,GameState.job)
+	if str(order.stage)=="delivery":
+		var pose: Array=GameState.bike_pose
+		var route := Config.road_route_points(Vector3(float(pose[0]),0,float(pose[1])),Config.stop_position(to))
+		var meters := 0.0
+		for i in range(1,route.size()): meters+=route[i-1].distance_to(route[i])
+		duration=maxf(40.0,meters/7.0*0.9+35.0)
+	order["km"]=Config.route_km(from,to)
+	order["deadline"]=minf(Config.WORK_END,maxf(float(order.deadline),GameState.minute+duration))
+	order["map_revision"]=2
+	GameState.save_game()
 
 func generate_offer() -> void:
 	if GameState.phase != "work" or not GameState.order.is_empty(): return
@@ -67,6 +104,19 @@ func generate_offer() -> void:
 	var to := rng.randi_range(4, Config.STOPS.size() - 1)
 	var km := Config.route_km(from, to)
 	var job := GameState.job
+	# Don't offer impossible cross-city runs near closing. Try several legal stop
+	# pairs; wait until next offer tick if no feasible pair remains.
+	var duration := _expanded_deadline_minutes(from,to,job)
+	if Config.active_road_graph != null:
+		for attempt in 15:
+			if duration <= Config.WORK_END-GameState.minute: break
+			from=rng.randi_range(0,3)
+			to=rng.randi_range(4,Config.STOPS.size()-1)
+			duration=_expanded_deadline_minutes(from,to,job)
+		if duration>Config.WORK_END-GameState.minute:
+			GameState.next_offer=GameState.minute+Config.ORDER.offer_every_minutes
+			return
+		km=Config.route_km(from,to)
 	var gig_fee := int(Config.JOBS[job].salary) if str(Config.JOBS[job].pay_period) == "gig" else 0
 	var boom_chance := float(Config.job_value(job, "boom_chance", Config.ORDER.boom_chance))
 	var econ_mult := RpgData.order_economy_multiplier(job, GameState.minute, GameState.rain)
@@ -75,11 +125,12 @@ func generate_offer() -> void:
 		"stage": "offer", "from": from, "to": to, "km": km,
 		"pay": roundi(base_payout) + gig_fee,
 		"tip": roundi(rng.randi_range(0, int(Config.ORDER.tip_max)) * float(Config.job_value(job, "tip_mult", 1.0))),
-		"deadline": minf(Config.WORK_END, GameState.minute + float(Config.ORDER.deadline_minutes) * float(Config.job_value(job, "deadline_mult", 1.0))),
+		"deadline": minf(Config.WORK_END,GameState.minute+duration),
 		"hot": 100.0, "integrity": 100.0,
 		"boom": rng.randf() < boom_chance,
 		"change_address": rng.randf() < Config.ORDER.address_change_chance,
 		"address_changed": false, "event_at": 0.0, "spill_reported": false,
+		"map_revision": 2 if Config.active_road_graph != null and Config.active_road_graph.bounds.size.x>=1000.0 else 0,
 	}
 	GameState.save_game()
 	GameState.changed.emit()
@@ -87,6 +138,17 @@ func generate_offer() -> void:
 		GameState.emit_npc_dialogue("cargo_phone_offer", "Khách gọi kèo • Ba gác")
 	var surge_txt := " (x%.2f cao điểm/mưa)" % econ_mult if econ_mult > 1.01 else ""
 	_message("Có %s mới%s! Nhấn NHẬN ĐƠN để bắt đầu." % [str(Config.job_value(job, "noun", "đơn đồ ăn")), surge_txt])
+
+## Phone can decline only an unaccepted offer; accepted jobs still use the original failure flow.
+func decline_offer() -> bool:
+	if GameState.phase != "work" or str(GameState.order.get("stage", "")) != "offer":
+		return false
+	GameState.order.clear()
+	GameState.next_offer = GameState.minute + float(Config.ORDER.offer_every_minutes)
+	GameState.save_game()
+	GameState.changed.emit()
+	_message("Đã bỏ qua đơn; đợi đơn mới.")
+	return true
 
 func interact_at(position: Vector3) -> void:
 	if GameState.phase != "work": return

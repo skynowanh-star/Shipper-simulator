@@ -13,9 +13,24 @@ var _card_style: StyleBoxFlat
 var nav = NavHintScript.new()
 var _nav_key := -1
 var route_valid := true
+signal destination_chosen(world: Vector3, label: String)
+var expanded := false
+var zoom := 1.0
+var pan_world := Vector2.ZERO
+var has_destination := false
+var destination := Vector3.ZERO
+var destination_label := ""
+var _touches: Dictionary = {}
+var _initial_touch := Vector2.ZERO
+var _dragged := false
+var _mouse_down := false
+var _refresh_delay := 0.0
+var _route_cache: Dictionary = {}
+var _last_graph: RefCounted
+
 
 func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(156, 156)
 	clip_contents = true
 	_card_style = StyleBoxFlat.new()
@@ -23,30 +38,39 @@ func _ready() -> void:
 	_card_style.border_color = Color(0.20, 0.42, 0.49, 0.95)
 	_card_style.set_border_width_all(2)
 	_card_style.set_corner_radius_all(12)
+	resized.connect(queue_redraw)
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or expanded:
 		return
-	_update_nav(delta)
 	_pulse += delta * 4.0
+	_refresh_delay += delta
+	if _refresh_delay < 0.12: return
+	if _last_graph != Config.active_road_graph or _route_cache.size() > 32:
+		_route_cache.clear()
+		_last_graph = Config.active_road_graph
+	_update_nav(_refresh_delay)
+	_refresh_delay = 0.0
 	queue_redraw()
 
 func _update_nav(delta: float) -> void:
 	route_valid = true
 	var idx: int = int(orders.target_index()) if is_instance_valid(orders) else -1
-	if idx < 0 or not is_instance_valid(player):
+	var manual := idx < 0 and has_destination and GameState.order.is_empty()
+	if (idx < 0 and not manual) or not is_instance_valid(player):
 		nav.reset()
 		_nav_key = -1
 		return
-	var key := idx * 4 + (1 if str(GameState.order.get("stage", "")) == "pickup" else 2)
+	var key := 100000 if manual else idx * 4 + (1 if str(GameState.order.get("stage", "")) == "pickup" else 2)
 	if key != _nav_key:
 		nav.reset()
 		_nav_key = key
-	var diff: Vector3 = Config.stop_position(idx) - player.global_position
+	var target := destination if manual else Config.stop_position(idx)
+	var diff: Vector3 = target - player.global_position
 	var distance := Vector2(diff.x, diff.z).length()
-	var goal := Config.stop_position(idx)
+	var goal := target
 	if distance > 11.0:
-		var path := Config.road_route_points(player.global_position, goal)
+		var path := _cached_route(player.global_position, goal)
 		if Config.active_road_graph != null and path.is_empty():
 			route_valid = false
 			return
@@ -57,6 +81,144 @@ func _update_nav(delta: float) -> void:
 	var rel: Vector3 = player.global_transform.basis.inverse() * (goal - player.global_position)
 	nav.update(rad_to_deg(atan2(rel.x, -rel.z)), distance, delta)
 
+func set_destination(world: Vector3, label: String) -> void:
+	destination = world
+	destination_label = label
+	has_destination = true
+	_nav_key = -1
+	queue_redraw()
+
+func clear_destination() -> void:
+	has_destination = false
+	destination_label = ""
+	_nav_key = -1
+	queue_redraw()
+
+# Cache path computation over ~5 m cells, not every drawn frame. Update the first
+# point to the precise player pose; computing a fresh graph path occurs on cell change.
+func _cached_route(from_pos: Vector3, to_pos: Vector3) -> PackedVector3Array:
+	var key := Vector4i(roundi(from_pos.x / 5.0), roundi(from_pos.z / 5.0), roundi(to_pos.x * 10), roundi(to_pos.z * 10))
+	if not _route_cache.has(key):
+		_route_cache[key] = Config.road_route_points(from_pos, to_pos)
+	var path: PackedVector3Array = _route_cache[key]
+	if not path.is_empty():
+		path = path.duplicate()
+		path[0] = from_pos
+	return path
+
+func _bounds() -> Rect2:
+	if Config.active_road_graph != null:
+		return Config.active_road_graph.bounds
+	var extent := Config.world_extent()
+	return Rect2(Vector2.ONE * -extent, Vector2.ONE * extent * 2.0)
+
+func zoom_by(factor: float, focus: Vector2 = Vector2(-1, -1)) -> void:
+	var origin := _center() if focus.x < 0.0 else focus
+	var old_world := _world_at(origin)
+	zoom = clampf(zoom * factor, 1.0, 8.0)
+	pan_world += old_world - _world_at(origin)
+	_clamp_pan()
+	queue_redraw()
+
+func recenter() -> void:
+	zoom = 1.0
+	pan_world = Vector2.ZERO
+	queue_redraw()
+
+func _clamp_pan() -> void:
+	var half := _bounds().size * 0.5
+	pan_world = pan_world.clamp(-half, half)
+
+func _world_at(local: Vector2) -> Vector2:
+	var origin := _origin_world()
+	return Vector2(origin.x, origin.z) + (local - _center()) / maxf(_scale_px(), 0.001)
+
+func select_near(local: Vector2) -> bool:
+	# Manual waypoints don't supersede an ongoing order.
+	if not GameState.order.is_empty():
+		return false
+	var best := 30.0
+	var chosen := Vector3.ZERO
+	var chosen_label := ""
+	for i in Config.STOPS.size():
+		var pos := Config.stop_position(i)
+		var dist := local.distance_to(_to_map(pos.x, pos.z))
+		if dist < best:
+			best = dist
+			chosen = pos
+			chosen_label = str(Config.STOPS[i].name)
+	for id: String in ["gas", "repair", "room"]:
+		var pos := Config.service_position(id)
+		var dist := local.distance_to(_to_map(pos.x, pos.z))
+		if dist < best:
+			best = dist
+			chosen = pos
+			chosen_label = str(Config.SERVICES[id].get("label", id))
+			if GameState.has_method("facility_position"):
+				if id == "repair": chosen_label += " / cửa hàng xe"
+				elif id == "room": chosen_label += " / ATM"
+	if chosen_label.is_empty():
+		return false
+	set_destination(chosen, chosen_label)
+	destination_chosen.emit(chosen, chosen_label)
+	return true
+
+func _gui_input(event: InputEvent) -> void:
+	if not expanded:
+		return
+	if event is InputEventScreenTouch:
+		# Use native touch first; ignore emulated mouse below.
+		if event.pressed and not event.canceled:
+			_touches[event.index] = event.position
+			if _touches.size() == 1:
+				_initial_touch = event.position
+				_dragged = false
+			else:
+				_dragged = true
+		elif _touches.has(event.index):
+			_touches.erase(event.index)
+			if _touches.is_empty() and not _dragged and not event.canceled:
+				select_near(event.position)
+		accept_event()
+	elif event is InputEventScreenDrag and _touches.has(event.index):
+		var old: Vector2 = _touches[event.index]
+		_touches[event.index] = event.position
+		if _touches.size() == 1:
+			_dragged = _dragged or event.position.distance_to(_initial_touch) > 8.0
+			if _dragged:
+				pan_world -= (event.position - old) / maxf(_scale_px(), 0.001)
+		elif _touches.size() == 2:
+			var other: Vector2
+			for id in _touches:
+				if id != event.index:
+					other = _touches[id]
+			var factor: float = event.position.distance_to(other) / maxf(old.distance_to(other), 2.0)
+			zoom_by(factor, (old + other) * 0.5)
+			pan_world -= (event.position - old) * 0.5 / maxf(_scale_px(), 0.001)
+			_dragged = true
+		_clamp_pan()
+		queue_redraw()
+		accept_event()
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_down = event.pressed
+			if event.pressed:
+				_initial_touch = event.position
+				_dragged = false
+			elif not _dragged:
+				select_near(event.position)
+			accept_event()
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom_by(1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2, event.position)
+			accept_event()
+	elif event is InputEventMouseMotion and _mouse_down and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_dragged = _dragged or event.position.distance_to(_initial_touch) > 5.0
+		if _dragged:
+			pan_world -= event.relative / maxf(_scale_px(), 0.001)
+			_clamp_pan()
+			queue_redraw()
+		accept_event()
+
 ## Vector offset (mét, trục x/z) từ xe → toạ độ màn hình tương đối tâm, xe hướng lên.
 ## Forward của xe là (-sin y, -cos y); right là (cos y, -sin y).
 static func rotate_offset(dx: float, dz: float, yaw: float) -> Vector2:
@@ -65,15 +227,21 @@ static func rotate_offset(dx: float, dz: float, yaw: float) -> Vector2:
 	return Vector2(dx * c - dz * s, dx * s + dz * c)
 
 func _yaw() -> float:
-	return player.rotation.y if is_instance_valid(player) else 0.0
+	return 0.0 if expanded else (player.rotation.y if is_instance_valid(player) else 0.0)
 
 func _center() -> Vector2:
 	return size * 0.5
 
 func _scale_px() -> float:
+	if expanded:
+		var bounds := _bounds()
+		return minf(size.x / maxf(1.0, bounds.size.x), size.y / maxf(1.0, bounds.size.y)) * 0.92 * zoom
 	return size.x / VIEW_SPAN
 
 func _origin_world() -> Vector3:
+	if expanded:
+		var center := _bounds().get_center() + pan_world
+		return Vector3(center.x, 0, center.y)
 	return player.global_position if is_instance_valid(player) else Vector3.ZERO
 
 func _to_map(world_x: float, world_z: float) -> Vector2:
@@ -82,7 +250,7 @@ func _to_map(world_x: float, world_z: float) -> Vector2:
 
 func _road_route_points(from_pos: Vector3, to_pos: Vector3) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	for point in Config.road_route_points(from_pos, to_pos):
+	for point in _cached_route(from_pos, to_pos):
 		pts.append(_to_map(point.x, point.z))
 	return pts
 
@@ -93,13 +261,16 @@ func _draw() -> void:
 
 	if Config.active_road_graph != null:
 		var graph = Config.active_road_graph
-		for footprint in graph.footprints:
+		var radius_m := size.length() / maxf(_scale_px(), 0.001) * 0.5 + 24.0
+		var visible_footprints: Array = graph.footprints_near(_origin_world(), radius_m) if graph.has_method("footprints_near") else graph.footprints
+		var visible_edges: Array = graph.edges_near(_origin_world(), radius_m) if graph.has_method("edges_near") else graph.edges
+		for footprint in visible_footprints:
 			var poly := PackedVector2Array()
 			for v in footprint:
 				poly.append(_to_map(float(v[0]),float(v[1])))
 			if poly.size() >= 3:
 				draw_colored_polygon(poly, Color(0.12,0.23,0.28,0.85))
-		for road in graph.edges:
+		for road in visible_edges:
 			var a: Vector3 = graph.positions[int(road.a)]
 			var b: Vector3 = graph.positions[int(road.b)]
 			draw_line(_to_map(a.x,a.z),_to_map(b.x,b.z),Color(0.24,0.35,0.41,0.95), maxf(1.5,float(road.width_m)*_scale_px()))
@@ -130,7 +301,10 @@ func _draw() -> void:
 	for i in Config.STOPS.size():
 		var sp := Config.stop_position(i)
 		var dot_col := Color(0.95, 0.65, 0.20, 0.32) if i < 4 else Color(0.18, 0.78, 0.72, 0.32)
-		draw_circle(_to_map(sp.x, sp.z), 2.2, dot_col)
+		var stop_px := _to_map(sp.x, sp.z)
+		draw_circle(stop_px, 4.0 if expanded else 2.2, dot_col.lightened(0.25) if expanded else dot_col)
+		if expanded and zoom >= 1.5 and Rect2(Vector2(8, 8), size - Vector2(16, 16)).has_point(stop_px):
+			draw_string(ThemeDB.fallback_font, stop_px + Vector2(6, -5), str(Config.STOPS[i].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#d0e5ea"))
 
 	# Lộ trình & ghim.
 	var order := GameState.order
@@ -142,14 +316,16 @@ func _draw() -> void:
 		if stage == "offer" and from_idx >= 0 and to_idx >= 0:
 			var p_from := Config.stop_position(from_idx)
 			var p_to := Config.stop_position(to_idx)
-			draw_polyline(_road_route_points(p_from, p_to), Color(0.96, 0.73, 0.22, 0.65), 2.4, true)
+			var offered := _road_route_points(p_from, p_to)
+			if offered.size() >= 2: draw_polyline(offered, Color(0.96, 0.73, 0.22, 0.65), 2.4, true)
 			_draw_pin(p_from, Color("#f59e0b"), pulse_r)
 			_draw_pin(p_to, Color("#14b8a6"), 5.0)
 		elif stage == "pickup" and from_idx >= 0 and is_instance_valid(player):
 			var p_pickup := Config.stop_position(from_idx)
 			if to_idx >= 0:
 				var p_drop := Config.stop_position(to_idx)
-				draw_polyline(_road_route_points(p_pickup, p_drop), Color(0.15, 0.80, 0.74, 0.38), 2.0, true)
+				var planned := _road_route_points(p_pickup, p_drop)
+				if planned.size() >= 2: draw_polyline(planned, Color(0.15, 0.80, 0.74, 0.38), 2.0, true)
 				_draw_pin(p_drop, Color("#2dd4bf"), 3.6, false)
 			_draw_active_route(_road_route_points(player.global_position, p_pickup), Color("#fbbf24"))
 			_draw_pin(p_pickup, Color("#f59e0b"), pulse_r)
@@ -158,25 +334,35 @@ func _draw() -> void:
 			_draw_active_route(_road_route_points(player.global_position, p_target), Color("#2dd4bf"))
 			_draw_pin(p_target, Color("#14b8a6"), pulse_r)
 
+	if has_destination and order.is_empty() and is_instance_valid(player):
+		_draw_active_route(_road_route_points(player.global_position, destination), Color("#7dd3fc"))
+		_draw_pin(destination, Color("#38bdf8"), 8.0)
 	# Dịch vụ ven đường (xăng / sửa xe / phòng trọ).
 	for id: String in ["gas", "repair", "room"]:
 		var service_world := Config.service_position(id)
 		var sv: Array = [service_world.x, service_world.z]
 		var sp2 := _to_map(float(sv[0]), float(sv[1]))
 		if Rect2(Vector2(6, 6), size - Vector2(12, 12)).has_point(sp2):
-			draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(str(Config.SERVICES[id]["color"])))
+			draw_rect(Rect2(sp2 - Vector2(4, 4), Vector2(8, 8)) if expanded else Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(str(Config.SERVICES[id]["color"])))
+			if expanded:
+				var label: String = {"gas":"Xăng", "repair":"Sửa xe", "room":"Trọ"}[id]
+				if GameState.has_method("facility_position"):
+					if id == "repair": label = "Sửa xe / XE"
+					elif id == "room": label = "Trọ / ATM"
+				draw_string(ThemeDB.fallback_font, sp2 + Vector2(7, -5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#e4f4f5"))
 
 	# Mũi tên xe: luôn ở tâm, hướng lên (bản đồ xoay theo xe).
-	var p_map := _center()
-	var tip := p_map + Vector2(0, -10.5)
-	var left_wing := p_map + Vector2(-7.0, 7.0)
-	var back_notch := p_map + Vector2(0, 3.0)
-	var right_wing := p_map + Vector2(7.0, 7.0)
+	var p_map := _to_map(player.global_position.x, player.global_position.z) if expanded and is_instance_valid(player) else _center()
+	var player_yaw := -player.rotation.y if expanded and is_instance_valid(player) else 0.0
+	var tip := p_map + Vector2(0, -10.5).rotated(player_yaw)
+	var left_wing := p_map + Vector2(-7.0, 7.0).rotated(player_yaw)
+	var back_notch := p_map + Vector2(0, 3.0).rotated(player_yaw)
+	var right_wing := p_map + Vector2(7.0, 7.0).rotated(player_yaw)
 	draw_circle(p_map, 10.5, Color(0.04, 0.10, 0.14, 0.7))
 	draw_colored_polygon(PackedVector2Array([tip, left_wing, back_notch, right_wing]), Color("#ffffff"))
 	draw_polyline(PackedVector2Array([tip, left_wing, back_notch, right_wing, tip]), Color("#0ea5e9"), 2.0, true)
 	# Mũi tên dẫn hướng tới đích dùng chung bearing đã làm mượt với nhãn HUD.
-	if _nav_key >= 0 and route_valid:
+	if not expanded and _nav_key >= 0 and route_valid:
 		var b := deg_to_rad(float(nav.bearing))
 		var dir := Vector2(sin(b), -cos(b))
 		var col := Color("#fbbf24") if nav.hint == "uturn" else Color("#7dd3fc")
@@ -184,7 +370,7 @@ func _draw() -> void:
 	# Chỉ báo Bắc nhỏ ở mép để người chơi biết bản đồ đang xoay.
 	if Config.active_road_graph != null:
 		draw_string(ThemeDB.fallback_font, Vector2(4,size.y-4), "© OSM", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0e5ea"))
-	var north := _center() + rotate_offset(0.0, -1.0, _yaw()) * (size.x * 0.5 - 9.0)
+	var north := _center() + rotate_offset(0.0, -1.0, _yaw()) * (minf(size.x, size.y) * 0.5 - 9.0)
 	draw_circle(north, 7.0, Color(0.05, 0.12, 0.16, 0.85))
 	draw_string(ThemeDB.fallback_font, north + Vector2(-4.0, 4.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fca5a5"))
 
@@ -215,6 +401,8 @@ func _draw_pin(world_pos: Vector3, col: Color, ring_r: float, with_ring: bool = 
 		draw_circle(raw, 4.4, col)
 		draw_circle(raw, 1.9, Color.WHITE)
 		return
+	# In the overview a panned-away pin must not falsely point to the player.
+	if expanded: return
 	# Ngoài tầm nhìn: kẹp vào mép và vẽ mũi tên chỉ hướng.
 	var c := _center()
 	var dir := (raw - c).normalized()

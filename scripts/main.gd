@@ -17,6 +17,7 @@ extends Node3D
 const CityScript := preload("res://scripts/city.gd")
 const TrafficScript := preload("res://scripts/traffic.gd")
 const GraphTrafficScript := preload("res://scripts/graph_traffic.gd")
+const VehicleAudioScript := preload("res://scripts/vehicle_audio.gd")
 var graph_traffic: Node3D
 
 var _was_raining := false
@@ -34,6 +35,10 @@ var _last_window_size := Vector2i.ZERO
 var _edge_cooldown := 0.0
 var _orientation_retry_timer := 0.0
 var _orientation_retries := 0
+var _camera_yaw := 0.0
+var _camera_touch := -1
+var _camera_mouse := false
+var _camera_hold := 0.0
 
 static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> DisplayServer.ScreenOrientation:
 	# On iPhone, Godot maps SCREEN_REVERSE_LANDSCAPE to UIInterfaceOrientationLandscapeRight
@@ -115,7 +120,17 @@ func _ready() -> void:
 	GameState.phase_changed.connect(_on_phase_changed)
 	_build_startup_cover()
 	hud.configure(player, orders)
+	preload("res://scripts/career_phone.gd").new().configure(hud, player, orders)
+	GameSettings.changed.connect(_apply_visual_preferences)
+	var audio := VehicleAudioScript.new()
+	audio.name = "VehicleAudio"
+	add_child(audio)
+	audio.configure(player)
 	hud.touch_controls.interact_requested.connect(_interact)
+	hud.pause_overlay.closed.connect(func():
+		_camera_touch = -1
+		_camera_mouse = false
+		_camera_hold = 0.0)
 	_apply_zone_contract()
 	_update_target(orders.target_index())
 	_apply_profile()
@@ -208,6 +223,10 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	return true
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_camera_touch = -1
+		_camera_mouse = false
+		_camera_hold = 0.0
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_enforce_landscape()
 		_orientation_retry_timer = 0.0
@@ -337,9 +356,7 @@ func _sync_environment(force: bool) -> void:
 	var zone_traffic := bool(city.has_traffic()) if city != null and city.has_method("has_traffic") else true
 	# Short-distance sun shadows & light haze for the OSM pilot, no Forward+ effects.
 	var visual_city_v2 := Config.active_road_graph != null and not in_room
-	$Sun.shadow_enabled = visual_city_v2
-	$Sun.directional_shadow_max_distance = 42.0
-	$WorldEnvironment.environment.fog_enabled = visual_city_v2
+	GameSettings.apply_city_quality($Sun, $WorldEnvironment.environment, visual_city_v2)
 	$WorldEnvironment.environment.fog_density = 0.0045
 	$WorldEnvironment.environment.fog_light_color = Color("#b5c7d1")
 	room.visible = in_room
@@ -381,6 +398,45 @@ func _sync_environment(force: bool) -> void:
 		$WorldEnvironment.environment.background_color = Color("#748899") if _was_raining else Color("#9ec8dc")
 		$WorldEnvironment.environment.ambient_light_energy = 0.65 if _was_raining else 0.78
 
+
+func _apply_visual_preferences() -> void:
+	GameSettings.apply_city_quality($Sun, $WorldEnvironment.environment, Config.active_road_graph != null and not (GameState.running and GameState.phase == "room"))
+
+func _camera_can_drag() -> bool:
+	return is_instance_valid(hud) and is_instance_valid(hud.job_popup) and GameState.running and GameState.phase == "work" and not get_tree().paused and not hud.job_popup.visible
+
+# New camera gestures begin only on free scene space after HUD has handled controls.
+# Once a finger starts an orbit, it owns that gesture until release/cancel.
+func _unhandled_input(event: InputEvent) -> void:
+	if not _camera_can_drag():
+		return
+	if event is InputEventScreenTouch and event.pressed and not event.canceled and _camera_touch < 0:
+		_camera_touch = event.index
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_camera_mouse = true
+		get_viewport().set_input_as_handled()
+
+func _input(event: InputEvent) -> void:
+	if not _camera_can_drag():
+		_camera_touch = -1
+		_camera_mouse = false
+		return
+	if event is InputEventScreenTouch and event.index == _camera_touch and (not event.pressed or event.canceled):
+		_camera_touch = -1
+		_camera_hold = 0.65
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and event.index == _camera_touch:
+		_camera_yaw = clampf(_camera_yaw - event.relative.x * 0.006 * float(GameSettings.values.camera), -PI * 0.8, PI * 0.8)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _camera_mouse:
+		_camera_mouse = false
+		_camera_hold = 0.65
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and _camera_mouse:
+		_camera_yaw = clampf(_camera_yaw - event.relative.x * 0.006 * float(GameSettings.values.camera), -PI * 0.8, PI * 0.8)
+		get_viewport().set_input_as_handled()
+
 static func constrain_camera(desired: Vector3, extent: float) -> Vector3:
 	# No camera outside the map looking through the opaque perimeter gate.
 	var limit := maxf(1.0, extent - 0.9)
@@ -404,6 +460,10 @@ func _safe_follow_camera(desired: Vector3) -> Vector3:
 	return candidate
 
 func _snap_camera() -> void:
+	_camera_yaw = 0.0
+	_camera_hold = 0.0
+	_camera_touch = -1
+	_camera_mouse = false
 	if GameState.running and GameState.phase == "room":
 		camera.fov = 52.0
 		camera.position = room.get_camera_position()
@@ -432,9 +492,14 @@ func _process(delta: float) -> void:
 		camera.look_at(room.get_camera_target())
 	else:
 		var speed_pull := clampf(absf(float(player.speed)) / 17.0, 0.0, 1.0)
-		var desired: Vector3 = player.position + player.transform.basis.z * (6.0 + speed_pull * 1.1) + Vector3.UP * (3.5 + speed_pull * 0.4)
+		if _camera_touch < 0 and not _camera_mouse:
+			_camera_hold = maxf(0.0, _camera_hold - delta)
+			if _camera_hold <= 0.0:
+				_camera_yaw = lerp_angle(_camera_yaw, 0.0, 1.0 - exp(-delta * 4.0))
+		var camera_back: Vector3 = player.transform.basis.z.rotated(Vector3.UP, _camera_yaw)
+		var desired: Vector3 = player.position + camera_back * (6.0 + speed_pull * 1.1) + Vector3.UP * (3.5 + speed_pull * 0.4)
 		camera.position = _safe_follow_camera(camera.position.lerp(_safe_follow_camera(desired), 1.0 - exp(-delta * 8.0)))
-		camera.look_at(player.position + Vector3.UP * 1.35 - player.transform.basis.z * (1.15 + speed_pull * 0.8))
+		camera.look_at(player.position + Vector3.UP * 1.35 - camera_back * (1.15 + speed_pull * 0.8))
 
 	if rain_fx.visible and _rain_layer_a != null and _rain_layer_b != null:
 		for layer: Node3D in [_rain_layer_a, _rain_layer_b]:

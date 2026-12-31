@@ -674,6 +674,31 @@ def snap_candidates(pois,edges,terrain,lift,max_snap,max_per_kind):
     return grouped
 
 
+def tile_meshes(meshes, tile_m):
+    """Partition road/building triangles by centroid without clipping or changing geometry.
+    Each tile origin is local, enabling engine frustum/distance culling and bounded collision shapes.
+    Terrain remains one plane. Road UV sample coordinates remain globally consistent.
+    """
+    out=[]
+    for mesh in meshes:
+        if mesh.name=="Terrain":
+            out.append(mesh);continue
+        tiles={}
+        for i in range(0,len(mesh.indices),3):
+            tri=[mesh.position[idx] for idx in mesh.indices[i:i+3]]
+            x=math.floor(sum(v[0] for v in tri)/3/tile_m)
+            z=math.floor(sum(v[2] for v in tri)/3/tile_m)
+            key=(x,z)
+            if key not in tiles:
+                part=Mesh(f"{mesh.name}_Tile_{x+100}_{z+100}",mesh.material)
+                part.origin=((x+.5)*tile_m,0.,(z+.5)*tile_m)
+                tiles[key]=part
+            part=tiles[key]; ox,_,oz=part.origin
+            part.tri(*[(p[0]-ox,p[1],p[2]-oz) for p in tri])
+        out.extend(tiles[k] for k in sorted(tiles))
+    return out
+
+
 def glb_bytes(meshes, road_uv=False):
     """Indexed glTF 2.0, little-endian aligned accessors; 1 material/mesh = <=4 draws."""
     data=bytearray()
@@ -707,11 +732,12 @@ def glb_bytes(meshes, road_uv=False):
         indices=accessor(struct.pack(f"<{len(mesh.indices)}{fmt}",*mesh.indices),34963,typ,"SCALAR",len(mesh.indices))
         m=len(doc["meshes"])
         attributes={"POSITION":pos,"NORMAL":normal}
-        if road_uv and mesh.name=="Roads":
-            attributes["TEXCOORD_0"]=accessor(b"".join(struct.pack("<2f",x/4.0,z/4.0) for x,_y,z in mesh.position),34962,5126,"VEC2",n)
+        if road_uv and mesh.name.startswith("Roads"):
+            ox,_,oz=getattr(mesh,"origin",(0.,0.,0.))
+            attributes["TEXCOORD_0"]=accessor(b"".join(struct.pack("<2f",(x+ox)/4.0,(z+oz)/4.0) for x,_y,z in mesh.position),34962,5126,"VEC2",n)
         doc["meshes"].append({"name":mesh.name,"primitives":[{"attributes":attributes,"indices":indices,"material":mesh.material,"mode":4}]})
         node=len(doc["nodes"])
-        doc["nodes"].append({"name":mesh.name,"mesh":m})
+        doc["nodes"].append({"name":mesh.name,"mesh":m,**({"translation":list(mesh.origin)} if hasattr(mesh,"origin") else {})})
         doc["scenes"][0]["nodes"].append(node)
     doc["buffers"]=[{"byteLength":len(data)}]
     js=json.dumps(doc,separators=(",",":"),ensure_ascii=False).encode()
@@ -766,6 +792,8 @@ def bake(args):
         warnings.append("Fewer than four pickup/dropoff candidates; review before Zone integration.")
     counts["road_segments"]=len(edges)
     counts["skipped_non_ground_roads"]=sum(1 for w in ways if w.tags.get("highway") in ROAD_WIDTHS and not ground_road(w))
+    if getattr(args,"tile_m",None):
+        meshes=tile_meshes(meshes,args.tile_m)
     triangles=sum(m.triangles for m in meshes)
     if triangles>args.max_triangles:
         raise ValueError(f"{triangles:,} triangles exceed budget {args.max_triangles:,}; crop bbox, raise --terrain-step or --simplify")
@@ -909,6 +937,7 @@ def parser(defaults=None):
     p.add_argument("--terrain-step",type=positive,default=8.,help="DEM terrain grid spacing in m")
     p.add_argument("--simplify",type=positive,default=.75,help="Road centerline RDP tolerance m")
     p.add_argument("--road-uv",action="store_true",help="Optional planar 4m road UVs for textured mobile maps")
+    p.add_argument("--tile-m",type=positive,help="Optional mesh tile size in meters for engine frustum/distance culling")
     p.add_argument("--road-lift",type=positive,default=.05,help="Road height above terrain in m")
     p.add_argument("--max-snap",type=positive,default=30.,help="Maximum POI distance to road center in m")
     p.add_argument("--max-points-per-kind",type=positive_int,default=32)

@@ -2,9 +2,12 @@ extends "res://scripts/zone.gd"
 ## Graph-backed city pilot. Real geometry from OpenStreetMap data (ODbL).
 ## Separate from the shipping grid: no legacy signal logic operates here.
 const GraphScript := preload("res://scripts/road_graph.gd")
+const VisualCity := preload("res://scripts/visual_city.gd")
 const MAP_PATH := "res://assets/zones/osm_city_v2/road_graph.tres"
 var graph = GraphScript.new()
 var _road: StandardMaterial3D
+var _bay_labels: Array[Label3D] = []
+var _attribution_label: Label3D
 const ASPHALT_ALBEDO := preload("res://assets/vendor/polyhaven/asphalt_02/albedo.png")
 const ASPHALT_NORMAL := preload("res://assets/vendor/polyhaven/asphalt_02/normal.png")
 const ASPHALT_ROUGHNESS := preload("res://assets/vendor/polyhaven/asphalt_02/roughness.png")
@@ -26,6 +29,9 @@ func _build_zone() -> void:
 	for mesh in root.find_children("*","MeshInstance3D",true,false):
 		var mi := mesh as MeshInstance3D
 		if "Building" in mi.name:
+			if "Tile" in mi.name:
+				mi.visibility_range_end = 280.0
+				mi.visibility_range_end_margin = 25.0
 			var shape := mi.mesh.create_trimesh_shape()
 			shape.backface_collision = true
 			var body := StaticBody3D.new()
@@ -35,18 +41,24 @@ func _build_zone() -> void:
 			cs.shape = shape
 			body.add_child(cs)
 		if "Roads" in mi.name:
-			# Planar 4m UVs baked: one texture lookup per material channel.
-			_road = StandardMaterial3D.new()
-			_road.albedo_texture = ASPHALT_ALBEDO
-			_road.normal_enabled = true
-			_road.normal_texture = ASPHALT_NORMAL
-			_road.normal_scale = 0.55
-			_road.roughness = 0.9
-			_road.roughness_texture = ASPHALT_ROUGHNESS
-			_road.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			if _road == null:
+				_road = StandardMaterial3D.new()
+				_road.albedo_texture = ASPHALT_ALBEDO
+				_road.normal_enabled = true
+				_road.normal_texture = ASPHALT_NORMAL
+				_road.normal_scale = 0.55
+				_road.roughness = 0.9
+				_road.roughness_texture = ASPHALT_ROUGHNESS
+				_road.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 			mi.material_override = _road
+			if "Tile" in mi.name:
+				mi.visibility_range_end = 300.0
+				mi.visibility_range_end_margin = 25.0
 	_build_facades()
-	_build_furniture()
+	var detail := VisualCity.new()
+	detail.name = "VisualCityV2"
+	add_child(detail)
+	detail.setup(graph)
 	for i in graph.stops.size():
 		_build_bay(i)
 	# Attribution visible in scene; must also be accessible from any shipped map UI.
@@ -58,6 +70,7 @@ func _build_zone() -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = graph.stop_at(11) + Vector3.UP*3.3
 	add_child(l)
+	_attribution_label = l
 
 func _build_furniture() -> void:
 	for i in mini(graph.street_furniture.size(),18):
@@ -175,12 +188,13 @@ func _build_bay(index: int) -> void:
 	label.name = "StopLabel_%d" % index
 	label.text = str(stop.name)
 	label.position = p + Vector3.UP * 2.7
-	label.pixel_size = 0.011
-	label.font_size = 34
+	label.pixel_size = 0.0075
+	label.font_size = 28
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.outline_size = 8
 	label.modulate = color.lightened(0.18)
 	add_child(label)
+	_bay_labels.append(label)
 
 func get_stop_positions() -> PackedVector3Array:
 	var pts := PackedVector3Array()
@@ -200,3 +214,17 @@ func set_rain_wetness(wet: bool) -> void:
 	if _road != null:
 		_road.roughness = 0.42 if wet else 0.9
 		_road.albedo_color = Color("#cad0d5") if wet else Color.WHITE
+
+func update_stop_labels(player_pos: Vector3, camera_pos: Vector3, active_idx: int) -> void:
+	for i in _bay_labels.size():
+		var label := _bay_labels[i]
+		var distance := player_pos.distance_to(label.global_position)
+		label.visible = distance < (45.0 if i==active_idx else 22.0) and camera_pos.distance_to(label.global_position)>2.3
+		if label.visible:
+			label.scale=Vector3.ONE*clampf((distance-2.3)/9.0,.45,1.0)
+	if is_instance_valid(_attribution_label):
+		_attribution_label.visible=player_pos.distance_to(_attribution_label.global_position)<14.0 and camera_pos.distance_to(_attribution_label.global_position)>2.5
+
+func set_night_lights(enabled:bool)->void:
+	var detail:=get_node_or_null("VisualCityV2")
+	if detail!=null:detail.set_night_lights(enabled)

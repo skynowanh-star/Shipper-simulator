@@ -78,6 +78,7 @@ jobs:
       - name: Import and smoke test (isolated save)
         run: |
           set -euo pipefail
+          python3 tools/prepare_runtime_visuals.py
           "$GODOT" --headless --editor --path . --import --quit
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/smoke.tscn
       - name: Build debug APK
@@ -210,6 +211,7 @@ jobs:
           fi
           # Remove stale imported textures so ETC2/ASTC is regenerated for iOS.
           rm -rf -- .godot/imported
+          python3 tools/prepare_runtime_visuals.py
           "$GODOT" --headless --editor --path . --import --quit
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/curbside_map.tscn
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/osm_graph.tscn

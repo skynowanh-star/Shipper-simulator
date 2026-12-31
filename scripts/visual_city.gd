@@ -1,0 +1,285 @@
+extends Node3D
+## Tile-batched street detail, strictly decorative. The OSM collision and road graph
+## remain authoritative. No model gets a collider that can block a delivery bay.
+const ROOT := "res://assets/runtime_visuals/"
+const BUILDINGS := [
+	"kho_nho_giao_hang_1f","nha_ong_dan_cu_3f","shophouse_banh_mi_2f",
+	"shophouse_cafe_hem_3f","shophouse_com_tam_3f","shophouse_nha_thuoc_3f",
+	"shophouse_pho_bo_4f","shophouse_sua_xe_2f","shophouse_tap_hoa_3f","shophouse_tra_sua_4f",
+]
+const PROPS := ["prop_power_pole_saigon","prop_street_tree_saigon","prop_banh_mi_cart","prop_signboard_vertical","prop_kaykit_delivery_crates_cc0","prop_kaykit_bench_cc0","prop_kaykit_dumpster_cc0"]
+const PEOPLE := ["npc_pedestrian_office","npc_pedestrian_student","npc_pedestrian_non_la"]
+const TILE_SIZE := 110.0
+const DETAIL_DISTANCE := 140.0
+var graph: RefCounted
+var player: Node3D
+var _mesh_cache: Dictionary = {}
+var _batches: Dictionary = {}
+var _tiles: Dictionary = {}
+var _pedestrians: Array[Dictionary] = []
+var _ticks := 0.0
+var placed_facades := 0
+var placed_props := 0
+var _lamp_positions: Array[Vector3] = []
+var _night := false
+var _lights: Array[OmniLight3D] = []
+
+func setup(g: RefCounted) -> void:
+	graph = g
+	_make_frontage()
+	_make_street_props()
+	_finish_batches()
+	_make_pedestrians()
+	for i in 3:
+		var light := OmniLight3D.new()
+		light.light_color=Color("#ffd6a2")
+		light.light_energy=.85
+		light.omni_range=12.0
+		light.shadow_enabled=false
+		light.visible=false
+		add_child(light)
+		_lights.append(light)
+	set_process(true)
+
+## Bake the scene's relative transforms once. Materials/mesh resources are shared.
+func _mesh_data(path: String) -> Dictionary:
+	if _mesh_cache.has(path):
+		return _mesh_cache[path]
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return {}
+	var root := packed.instantiate() as Node3D
+	var meshes: Array[Dictionary] = []
+	var bounds := AABB()
+	var first := true
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xform := mi.transform
+		var ancestor := mi.get_parent()
+		while ancestor is Node3D and ancestor != root:
+			xform = ancestor.transform * xform
+			ancestor = ancestor.get_parent()
+		xform = root.transform * xform
+		var box := xform * mi.mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+		meshes.append({"mesh":mi.mesh,"xform":xform,"material":mi.material_override})
+	root.free()
+	var result := {"meshes":meshes,"aabb":bounds}
+	_mesh_cache[path] = result
+	return result
+
+func _tile_id(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x/TILE_SIZE),floori(p.z/TILE_SIZE))
+
+func _queue(path: String, xf: Transform3D) -> void:
+	var data := _mesh_data(path)
+	if data.is_empty():return
+	var tile := _tile_id(xf.origin)
+	for idx in data.meshes.size():
+		var entry: Dictionary = data.meshes[idx]
+		var key := "%d:%d:%s:%d" % [tile.x,tile.y,path,idx]
+		if not _batches.has(key):
+			_batches[key] = {"tile":tile,"mesh":entry.mesh,"material":entry.material,"transforms":[]}
+		_batches[key].transforms.append(xf*entry.xform)
+
+func _finish_batches() -> void:
+	for batch in _batches.values():
+		var tile_id: Vector2i = batch.tile
+		if not _tiles.has(tile_id):
+			var holder := Node3D.new()
+			holder.name = "VisualTile_%d_%d" % [tile_id.x,tile_id.y]
+			add_child(holder)
+			_tiles[tile_id] = holder
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = batch.mesh
+		mm.instance_count = batch.transforms.size()
+		for i in batch.transforms.size():
+			mm.set_instance_transform(i,batch.transforms[i])
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		inst.material_override = batch.material
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_tiles[tile_id].add_child(inst)
+	_batches.clear()
+
+func _make_frontage() -> void:
+	# Use a stable hash for facade choice; fit to the real footprint width/height.
+	# Existing OSM walls and roofs remain the backing mass, so only the front
+	# 0.5–0.8 m of each model extends from the wall into verified clearance.
+	for i in graph.footprints.size():
+		var poly: Array = graph.footprints[i]
+		if poly.size()<3:continue
+		var height := float(graph.building_heights[i]) if i<graph.building_heights.size() else 7.0
+		var area := 0.0
+		for j in poly.size():
+			var a: Vector3 = graph.point_xz(poly[j])
+			var b: Vector3 = graph.point_xz(poly[(j+1)%poly.size()])
+			area+=a.x*b.z-b.x*a.z
+		var best: Dictionary = {}
+		for j in poly.size():
+			var a: Vector3 = graph.point_xz(poly[j])
+			var b: Vector3 = graph.point_xz(poly[(j+1)%poly.size()])
+			var length := a.distance_to(b)
+			if length<3.4:continue
+			var d := (b-a).normalized()
+			var outward := Vector3(d.z,0,-d.x)*signf(area)
+			var center := a.lerp(b,.5)
+			var road: Dictionary = graph.nearest_edge(center)
+			if road.is_empty() or float(road.distance)>15.0:continue
+			if outward.dot((road.anchor as Vector3)-center)<.6:continue
+			var gap := float(road.distance)-float(road.edge.width_m)*.5
+			if gap<1.6:continue
+			if best.is_empty() or float(road.distance)<float(best.distance):
+				best={"center":center,"outward":outward,"length":length,"distance":road.distance,"gap":gap}
+		if best.is_empty():continue
+		var outward: Vector3 = best.outward
+		var center: Vector3 = best.center
+		var yaw := atan2(-outward.x,-outward.z)
+		var tangent := Vector3(cos(yaw),0,-sin(yaw))
+		# Long shopfronts are divided into varied, appropriately narrow modules.
+		var modules := clampi(roundi(float(best.length)/5.0),1,5)
+		var width := float(best.length)/modules
+		for k in modules:
+			var name: String = BUILDINGS[posmod(i*13+k*7,BUILDINGS.size())]
+			if width<6.5 and name==BUILDINGS[0]:name=BUILDINGS[1]
+			var path := ROOT+"street/buildings/"+name+".glb"
+			var data := _mesh_data(path)
+			if data.is_empty():continue
+			var box: AABB = data.aabb
+			if box.size.x<.1 or box.size.y<.1 or box.size.z<.1:continue
+			var sx := minf(width*.94/box.size.x,1.4)
+			var sy := clampf(height*.98/box.size.y,.5,1.25)
+			# Depth is deliberately shallow because the real polygon is the backing wall.
+			var sz := .11
+			var outward_offset := minf(float(best.gap)-.75,.78)
+			var front := center+tangent*((k+.5)*width-float(best.length)*.5)+outward*outward_offset
+			var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(sx,sy,sz))
+			var pivot := front - basis*Vector3(box.get_center().x,box.position.y,box.position.z)
+			# No decoration close to any order/service parking position.
+			var clear := true
+			for stop in graph.stops:
+				if graph.point_xz(stop.position_xz).distance_to(front)<2.7:
+					clear=false
+					break
+			if not clear:continue
+			_queue(path,Transform3D(basis,pivot))
+			placed_facades+=1
+
+func _make_street_props() -> void:
+	for i in graph.street_furniture.size():
+		var site: Dictionary = graph.street_furniture[i]
+		var p: Vector3 = graph.point_xz(site.position_xz)
+		var d: Vector3 = graph.point_xz(site.approach_xz)
+		var path := ROOT+"street/props/"+str(PROPS[posmod(i*5,PROPS.size())])+".glb"
+		var data := _mesh_data(path)
+		if data.is_empty():continue
+		var box: AABB = data.aabb
+		# Existing street furniture anchor only guarantees a small safety footprint.
+		# Keep decorative prop max width/depth 1.25m (tree canopy can hang overhead).
+		var sc := minf(1.0,1.25/maxf(box.size.x,box.size.z))
+		if PROPS[posmod(i*5,PROPS.size())]=="prop_street_tree_saigon":sc=.70
+		var yaw := atan2(-d.x,-d.z)+PI*.5
+		var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3.ONE*sc)
+		var pivot := p - basis*Vector3(box.get_center().x,box.position.y,box.get_center().z)
+		_queue(path,Transform3D(basis,pivot))
+		if PROPS[posmod(i*5,PROPS.size())]=="prop_power_pole_saigon":
+			_lamp_positions.append(p+Vector3.UP*(box.size.y*sc*.85))
+		placed_props+=1
+
+func _outside_buildings(p: Vector3) -> bool:
+	for polygon in graph.footprints:
+		var poly := PackedVector2Array()
+		for v in polygon:
+			poly.append(Vector2(float(v[0]),float(v[1])))
+		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),poly):return false
+	return true
+
+func _make_pedestrians() -> void:
+	# Visible walking routes beside the road, only away from intersections, bays
+	# and building footprints. Each pedestrian remains decorative and never
+	# blocks an actual lane, so no unfair collision penalties can occur.
+	var sites: Array[Dictionary] = []
+	for i in graph.street_furniture.size():
+		if sites.size()>=160:break
+		var site: Dictionary = graph.street_furniture[i]
+		var p: Vector3 = graph.point_xz(site.position_xz)
+		var d: Vector3 = graph.point_xz(site.approach_xz).normalized()
+		if d.length()<.1:continue
+		var a := p-d*2.5
+		var b := p+d*2.5
+		var road: Dictionary = graph.nearest_edge(a)
+		var road_b: Dictionary = graph.nearest_edge(b)
+		if road.is_empty() or road_b.is_empty():continue
+		if float(road.distance)<float(road.edge.width_m)*.5+.5 or float(road_b.distance)<float(road_b.edge.width_m)*.5+.5:continue
+		if not _outside_buildings(a) or not _outside_buildings(b):continue
+		var clear := true
+		for stop in graph.stops:
+			var pos: Vector3 = graph.point_xz(stop.position_xz)
+			if pos.distance_to(p)<6.5:clear=false;break
+		if not clear:continue
+		sites.append({"a":a,"b":b})
+	for i in sites.size():
+		var site: Dictionary = sites[i]
+		var path := ROOT+"vehicles/npc/"+str(PEOPLE[i%PEOPLE.size()])+".glb"
+		var packed := load(path) as PackedScene
+		if packed==null:continue
+		var node := packed.instantiate() as Node3D
+		add_child(node)
+		node.position=site.a
+		node.visible=false
+		var sc := .91+float(i%5)*.045
+		node.scale = Vector3(sc*(.93+float(i%3)*.07),sc,sc)
+		for mi in node.find_children("*","MeshInstance3D",true,false):
+			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var arms: Array[Node3D] = []
+		for part in ["ArmLeft","ArmRight","LegLeft","LegRight"]:
+			var limb := node.find_child(part,true,false) as Node3D
+			if limb!=null:arms.append(limb)
+		_pedestrians.append({"node":node,"a":site.a,"b":site.b,"phase":float(i%7)*.17,"limbs":arms})
+
+func _process(dt: float) -> void:
+	if not is_instance_valid(player):
+		player=get_tree().get_first_node_in_group("shipper_player") as Node3D
+	if not is_instance_valid(player):
+		var main := get_tree().current_scene
+		if main!=null:player=main.get_node_or_null("Player") as Node3D
+	if not is_instance_valid(player):return
+	_ticks+=dt
+	if _ticks>=.25:
+		_ticks=0.0
+		var pos:=player.global_position
+		_update_lamps(pos)
+		for id in _tiles:
+			var center:=Vector3((id.x+.5)*TILE_SIZE,0,(id.y+.5)*TILE_SIZE)
+			_tiles[id].visible=center.distance_to(pos)<DETAIL_DISTANCE+TILE_SIZE*.72
+	for ped in _pedestrians:
+		var node:Node3D=ped.node
+		node.visible=node.position.distance_to(player.global_position)<75.0
+		if not node.visible and (ped.a as Vector3).distance_to(player.global_position)>76.0:continue
+		ped.phase=fposmod(float(ped.phase)+dt*.18,2.0)
+		var t:=float(ped.phase)
+		var a:Vector3=ped.a
+		var b:Vector3=ped.b
+		var d:Vector3=(b-a).normalized()*(1.0 if t<=1.0 else -1.0)
+		node.position=a.lerp(b,t if t<=1.0 else 2.0-t)+Vector3.UP*.03
+		node.rotation.y=atan2(-d.x,-d.z)
+		for j in ped.limbs.size():
+			var limb:Node3D=ped.limbs[j]
+			limb.rotation.x=sin(t*TAU*4.0+PI*float(j%2))*.28
+
+func set_night_lights(enabled:bool)->void:
+	_night=enabled
+	if not enabled:
+		for light in _lights:light.visible=false
+
+func _update_lamps(pos:Vector3)->void:
+	if not _night:return
+	var nearby:=_lamp_positions.duplicate()
+	nearby.sort_custom(func(a:Vector3,b:Vector3): return a.distance_squared_to(pos)<b.distance_squared_to(pos))
+	for i in _lights.size():
+		_lights[i].visible=i<nearby.size() and nearby[i].distance_to(pos)<35.0
+		if _lights[i].visible:_lights[i].position=nearby[i]

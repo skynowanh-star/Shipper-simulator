@@ -17,6 +17,8 @@ var violations := 0
 var _mat: StandardMaterial3D
 var _pole_mesh: Mesh
 var _signal_mats: Dictionary = {}
+const VISUAL_ROOT := "res://assets/runtime_visuals/vehicles/traffic/"
+var _wide_adj: Dictionary = {}
 
 func configure(data: RefCounted, rider: CharacterBody3D) -> void:
 	graph=data
@@ -47,34 +49,52 @@ func _incoming_edges() -> Dictionary:
 
 func _build_signals() -> void:
 	var incoming := _incoming_edges()
-	var keys := incoming.keys()
-	keys.sort()
-	var accepted: Array[int] = []
-	for key in keys:
-		var node := int(key)
-		var branches: Array = incoming[key]
-		if branches.size() < 3: continue
-		var center: Vector3 = graph.positions[node]
-		if accepted.any(func(id): return (graph.positions[int(id)] as Vector3).distance_to(center)<65.0):
-			continue
-		var primary : Vector3 = (graph.positions[int(branches[0].from)] as Vector3 - center).normalized()
-		var plans: Array[Dictionary] = []
-		var axes: Dictionary={}
+	var candidates:Array[Dictionary]=[]
+	for key in incoming:
+		var node:=int(key)
+		var branches:Array=incoming[key]
+		if branches.size()<3:continue
+		var center:Vector3=graph.positions[node]
+		var primary:Vector3=(graph.positions[int(branches[0].from)] as Vector3-center).normalized()
+		var plans:Array[Dictionary]=[]
+		var axes:Dictionary={}
 		for branch in branches:
-			var source: Vector3 = graph.positions[int(branch.from)]
-			var delta := center-source
-			if delta.length()<13.0: continue
-			var forward := delta.normalized()
-			var axis := 0 if absf(forward.dot(primary))>=0.70 else 1
+			if float(branch.width)<4.0:continue
+			var source:Vector3=graph.positions[int(branch.from)]
+			var delta:=center-source
+			if delta.length()<13.0:continue
+			var forward:=delta.normalized()
+			var axis:=0 if absf(forward.dot(primary))>=.70 else 1
+			var line:=center-forward*5.5
+			var clear:=true
+			for stop in graph.stops:
+				var bay:Vector3=graph.point_xz(stop.position_xz)
+				var anchor:Vector3=graph.point_xz(stop.anchor_xz)
+				if minf(line.distance_to(bay),line.distance_to(anchor))<7.0:
+					clear=false
+					break
+			if not clear:continue
 			axes[axis]=true
-			var stop_line := center-forward*5.5
-			var right := Vector3(-forward.z,0,forward.x)
-			plans.append({"node":node,"axis":axis,"center":center,"direction":forward,"line":stop_line,"half":float(branch.width)*0.48,"right":right})
-		if plans.size()<3 or axes.size()<2: continue
-		accepted.append(node)
-		for plan in plans:
-			_make_signal(plan)
-		if accepted.size()>=3: break
+			plans.append({"node":node,"axis":axis,"center":center,"direction":forward,"line":line,"half":float(branch.width)*.48,"right":Vector3(-forward.z,0,forward.x)})
+		if plans.size()>=3 and axes.size()>=2:
+			candidates.append({"center":center,"plans":plans})
+	var desired:=8 if graph.bounds.size.x>500.0 else 3
+	var accepted:Array[Vector3]=[]
+	# Farthest-point sampling distributes signals across the actual city instead of clustering first sorted nodes.
+	for k in desired:
+		var best_idx:=-1
+		var best_score:=-INF
+		for i in candidates.size():
+			var center:Vector3=candidates[i].center
+			var nearest:=INF
+			for p in accepted:nearest=minf(nearest,center.distance_to(p))
+			if not accepted.is_empty() and nearest<(95.0 if desired>3 else 65.0):continue
+			var score:float=nearest if not accepted.is_empty() else -center.length()
+			if score>best_score:best_score=score;best_idx=i
+		if best_idx<0:break
+		var chosen:Dictionary=candidates.pop_at(best_idx)
+		accepted.append(chosen.center)
+		for plan in chosen.plans:_make_signal(plan)
 
 func _make_signal(plan: Dictionary) -> void:
 	var line: Vector3=plan.line
@@ -190,59 +210,126 @@ func _lane_path(ids:PackedInt32Array)->PackedVector3Array:
 		pts.append(p+right)
 	return pts
 
+## Direction-preserving wide-road routes for cars and trucks. Narrow alleys
+## remain motorbike-only; no vehicle is teleported along a decorative shortcut.
+func _wide_route(a:int,b:int)->PackedInt32Array:
+	var queue:Array[int]=[a]
+	var parents:Dictionary={a:-1}
+	var qidx:=0
+	while qidx<queue.size():
+		var current:int=queue[qidx]
+		qidx+=1
+		if current==b:
+			var result:=PackedInt32Array([b])
+			while int(parents[current])>=0:
+				current=int(parents[current])
+				result.insert(0,current)
+			return result
+		for n in _wide_adj.get(current,[]):
+			if not parents.has(n):
+				parents[n]=current
+				queue.append(n)
+	return PackedInt32Array()
+
+func _wide_cycles()->Array[PackedInt32Array]:
+	var result:Array[PackedInt32Array]=[]
+	for r in graph.edges:
+		if float(r.width_m)<6.8:continue
+		var a:=int(r.a);var b:=int(r.b)
+		if bool(r.allow_ab):
+			if not _wide_adj.has(a):_wide_adj[a]=[]
+			_wide_adj[a].append(b)
+		if bool(r.allow_ba):
+			if not _wide_adj.has(b):_wide_adj[b]=[]
+			_wide_adj[b].append(a)
+	var keys:=_wide_adj.keys()
+	if keys.size()<7:return result
+	# Spread endpoint pairs across the network, use actual paths both ways.
+	for i in mini(keys.size(),60):
+		if result.size()>=4:break
+		var a:=int(keys[posmod(i*37,keys.size())])
+		var b:=int(keys[posmod(i*61+floori(float(keys.size())/3.0),keys.size())])
+		var forward:=_wide_route(a,b)
+		var back:=_wide_route(b,a)
+		if forward.size()<4 or back.size()<4:continue
+		var ids:=forward.duplicate()
+		for j in range(1,back.size()-1):ids.append(back[j])
+		if ids.size()>=8:result.append(ids)
+	return result
+
 func _build_vehicles()->void:
 	var meshes:=PropAssets.load_meshes("res://assets/props/traffic_vehicles.glb")
-	var mesh:=meshes.get("AiBike") as Mesh
-	if mesh==null:return
-	# Disjoint/different long graph loops, deterministic and low load.
-	for i in 6:
-		var a:=int(graph.stops[i].exit_node)
+	var fallback:=meshes.get("AiBike") as Mesh
+	if fallback==null:return
+	# A wider city gets a modest moving population, not an unlimited spawn pool.
+	var bike_count:=12 if graph.bounds.size.x>500.0 else 6
+	for i in bike_count:
+		var a:=int(graph.stops[i%8].exit_node)
 		var b:=int(graph.stops[(i+5)%8].entry_node)
 		var ids:=_walk_cycle(a,b)
 		if ids.size()<5:continue
-		var path:=_lane_path(ids)
-		if path.size()<5:continue
-		var body:=AnimatableBody3D.new()
-		body.sync_to_physics=false
-		body.name="bike_GraphAI_%d"%i
-		var shape:=BoxShape3D.new()
-		shape.size=Vector3(0.8,1.55,1.9)
-		var collider:=CollisionShape3D.new()
-		collider.shape=shape
-		collider.position=Vector3.UP*0.8
-		body.add_child(collider)
+		_add_graph_vehicle(ids,"ai_motorbike_commuter",Vector3(.8,1.55,1.9),i,fallback)
+	var cars:=_wide_cycles()
+	var roles:=["ai_sedan_vietnam","ai_hatchback_kaykit_cc0","ai_delivery_truck_small","ai_sedan_vietnam"]
+	var dims:=[Vector3(1.96,1.42,4.39),Vector3(2.03,1.79,3.92),Vector3(2.1,2.35,4.83),Vector3(1.96,1.42,4.39)]
+	for i in cars.size():
+		_add_graph_vehicle(cars[i],roles[i],dims[i],bike_count+i,null)
+
+func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fallback:Mesh)->void:
+	var path:=_lane_path(ids)
+	if path.size()<5:return
+	var body:=AnimatableBody3D.new()
+	body.sync_to_physics=false
+	body.name=("bike_" if dims.x<1 else "car_")+"AI_Graph_%d"%i
+	var shape:=BoxShape3D.new()
+	shape.size=dims
+	var collider:=CollisionShape3D.new()
+	collider.shape=shape
+	collider.position=Vector3.UP*(dims.y*.5+.025)
+	body.add_child(collider)
+	var packed:=load(VISUAL_ROOT+kind+".glb") as PackedScene
+	if packed!=null:
+		var visual:=packed.instantiate() as Node3D
+		body.add_child(visual)
+		for node in visual.find_children("*","MeshInstance3D",true,false):
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif fallback!=null:
 		var visual:=MeshInstance3D.new()
-		visual.mesh=mesh
+		visual.mesh=fallback
 		visual.material_override=_mat
 		body.add_child(visual)
-		var start_idx:=i%path.size()
-		body.position=path[start_idx]
-		var dir:Vector3=(path[(start_idx+1)%path.size()]-body.position).normalized()
-		body.rotation.y=atan2(-dir.x,-dir.z)
-		add_child(body)
-		vehicles.append({"body":body,"shape":shape,"collider":collider,"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
+	else:
+		body.free()
+		return
+	var start_idx:=i%path.size()
+	body.position=path[start_idx]
+	var dir:Vector3=(path[(start_idx+1)%path.size()]-body.position).normalized()
+	body.rotation.y=atan2(-dir.x,-dir.z)
+	add_child(body)
+	vehicles.append({"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
 
 func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	var body:Node3D=veh.body
 	for other in vehicles:
 		if other==veh or not bool(other.started):continue
 		var o:Node3D=other.body
-		if LegacyTraffic.footprints_overlap(p,yaw,Vector2(.48,1.04),o.position,o.rotation.y,Vector2(.48,1.04)):return false
-	if is_instance_valid(player) and LegacyTraffic.footprints_overlap(p,yaw,Vector2(.48,1.04),player.position,player.rotation.y,Vector2(.62,1.17)):return false
+		if p.distance_squared_to(o.position)>64.0:continue
+		if LegacyTraffic.footprints_overlap(p,yaw,veh.half,o.position,o.rotation.y,other.half):return false
+	if is_instance_valid(player) and LegacyTraffic.footprints_overlap(p,yaw,veh.half,player.position,player.rotation.y,Vector2(.62,1.17)):return false
 	var q:=PhysicsShapeQueryParameters3D.new()
 	q.shape=veh.shape
-	q.transform=Transform3D(Basis(Vector3.UP,yaw),p+Vector3.UP*.82)
+	q.transform=Transform3D(Basis(Vector3.UP,yaw),p+Vector3.UP*(veh.shape.size.y*.5+.025))
 	q.exclude=[body.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q,4).is_empty()
 
-func _legal_speed(p:Vector3,direction:Vector3)->float:
+func _legal_speed(p:Vector3,direction:Vector3,half_length:float=1.04)->float:
 	for a in approaches:
 		var forward:Vector3=a.direction
 		var line:Vector3=a.line
 		var right:Vector3=a.right
 		var along:float=(line-p).dot(forward)
 		if direction.dot(forward)>.74 and along>=0 and along<7 and absf((line-p).dot(right))<float(a.half) and signal_state_for(a).color!="green":
-			return minf(4.8,maxf(0.,(along-1.05)*1.2))
+			return minf(4.8,maxf(0.,(along-half_length-.12)*1.2))
 	return 4.8
 
 func _physics_process(dt:float)->void:
@@ -282,7 +369,7 @@ func _physics_process(dt:float)->void:
 			diff=target-body.position
 		var direction:=diff.normalized()
 		if direction.length_squared()<.01:continue
-		var want:=_legal_speed(body.position,direction)
+		var want:=_legal_speed(body.position,direction,float(veh.half.y))
 		veh.speed=move_toward(float(veh.speed),want,dt*(6.0 if want<float(veh.speed) else 2.5))
 		var yaw:=lerp_angle(body.rotation.y,atan2(-direction.x,-direction.z),minf(dt*8.0,1.0))
 		var next:=body.position+direction*minf(float(veh.speed)*dt,diff.length())

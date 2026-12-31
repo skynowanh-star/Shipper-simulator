@@ -67,9 +67,18 @@ func _build_pad(id: String, station_mesh: Mesh, mat: StandardMaterial3D) -> void
 	var label := Label3D.new()
 	label.name = "Label_%s" % id
 	label.text = str(cfg.label)
-	label.font_size = 36
-	label.pixel_size = 0.0135
+	label.font_size = 28
+	label.pixel_size = 0.008
 	label.outline_size = 8
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position = p + Vector3(0, 3.8, 0)
 	add_child(label)
+
+func _process(_dt:float)->void:
+	var player := get_tree().get_first_node_in_group("shipper_player") as Node3D
+	if player==null:return
+	for child in get_children():
+		if child is Label3D:
+			var d:float=player.global_position.distance_to(child.global_position)
+			child.visible=d<24.0
+			child.scale=Vector3.ONE*clampf((d-1.8)/8.0,.42,1.0)
