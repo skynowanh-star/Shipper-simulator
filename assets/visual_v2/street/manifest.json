@@ -1,0 +1,964 @@
+{
+  "pack_name": "Shipper Simulator — Visual V2 Saigon Street Modular Pack",
+  "version": "2.0.0",
+  "target_engine": "Godot 4.8 Mobile (Android/iOS, Forward+/Mobile/Compatibility)",
+  "units": "meters",
+  "coordinate_system": "Right-handed Y-up, facade facing -Z, bottom-center pivot (0,0,0)",
+  "shared_textures": [
+    {
+      "path": "textures/vietnam_street_atlas_albedo.png",
+      "resolution": "1024x1024",
+      "usage": "Shared PBR BaseColor / Albedo atlas (architectural surfaces + 10 fictional Vietnamese signboards)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/vietnam_street_atlas_orm.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR ORM (R=AO, G=Roughness, B=Metallic)",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "textures/vietnam_street_atlas_normal.png",
+      "resolution": "512x512",
+      "usage": "Shared PBR tangent-space Normal map",
+      "license": "CC0-1.0"
+    }
+  ],
+  "summary": {
+    "total_assets": 33,
+    "hero_buildings": 10,
+    "lod1_buildings": 10,
+    "props": 13,
+    "total_triangles_lod0": 11488,
+    "total_triangles_lod1": 644,
+    "total_glb_bytes": 5845772
+  },
+  "assets": [
+    {
+      "id": "kho_nho_giao_hang_1f",
+      "path": "buildings/kho_nho_giao_hang_1f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 8.44,
+        "y": 5.9,
+        "z": 9.85
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 176,
+      "vertices": 354,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 285216,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Small urban delivery micro-warehouse — Kho Giao Hàng Khu B with industrial rolling shutter bay, safety bollards, stacked crates & pitched corrugated metal roof."
+    },
+    {
+      "id": "nha_ong_dan_cu_3f",
+      "path": "buildings/nha_ong_dan_cu_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.44,
+        "y": 10.85,
+        "z": 8.33
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 908,
+      "vertices": 1818,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 336464,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "3-story residential Saigon tube house (Nhà ống dân cư) with wrought-iron folding gate, pastel blue plaster, breeze blocks, green wooden shutters & pitched tile roof."
+    },
+    {
+      "id": "shophouse_banh_mi_2f",
+      "path": "buildings/shophouse_banh_mi_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.44,
+        "y": 7.95,
+        "z": 8.45
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 618,
+      "vertices": 1238,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 316168,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "2-story heritage ochre Saigon shophouse — Bánh Mì Sài Gòn with brick ground floor, green wooden louvered shutters, sloped awning, balcony & pitched terracotta tile roof."
+    },
+    {
+      "id": "shophouse_cafe_hem_3f",
+      "path": "buildings/shophouse_cafe_hem_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.14,
+        "y": 10.977,
+        "z": 8.72
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1150,
+      "vertices": 2288,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 352964,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "3-story vintage Saigon cafe — Cà Phê Hẻm Xưa with timber-slatted glass storefront, double balconies, concrete breeze blocks, wooden shutters & rooftop water tank."
+    },
+    {
+      "id": "shophouse_com_tam_3f",
+      "path": "buildings/shophouse_com_tam_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.6,
+        "y": 11.7,
+        "z": 8.72
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1114,
+      "vertices": 2216,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 350440,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "3-story Saigon tube shophouse — Quán Cơm Tấm Cô Ba with striped awning, food cabinet recess, rolling shutter, 2F balcony + planter, AC units, terrace sun-shade & rooftop inox water tank."
+    },
+    {
+      "id": "shophouse_nha_thuoc_3f",
+      "path": "buildings/shophouse_nha_thuoc_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.14,
+        "y": 11.177,
+        "z": 8.72
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1186,
+      "vertices": 2360,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 355484,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "3-story modern tiled shophouse — Nhà Thuốc An Bình with clean glass storefront, vertical concrete fins, double balconies, AC units & parapet roof."
+    },
+    {
+      "id": "shophouse_pho_bo_4f",
+      "path": "buildings/shophouse_pho_bo_4f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.64,
+        "y": 14.077,
+        "z": 9.22
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1402,
+      "vertices": 2792,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 370600,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "4-story terracotta Saigon tube house — Phở Bò Gia Truyền with stepped 4F setback, double balconies, brown louvered shutters, AC units & rooftop water tank."
+    },
+    {
+      "id": "shophouse_sua_xe_2f",
+      "path": "buildings/shophouse_sua_xe_2f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 5.44,
+        "y": 7.9,
+        "z": 8.95
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 618,
+      "vertices": 1238,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 316164,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "2-story motorbike repair shop — Sửa Xe Tấn Phát with wide rolling shutter bay, blue striped awning, concrete facade, 2F balcony & pitched corrugated metal roof."
+    },
+    {
+      "id": "shophouse_tap_hoa_3f",
+      "path": "buildings/shophouse_tap_hoa_3f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.6,
+        "y": 11.7,
+        "z": 8.72
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1174,
+      "vertices": 2336,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 354640,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "3-story mint-green neighborhood grocery — Tạp Hóa Minh Tâm with blue striped awning, rolling shutter, double balconies, AC units & rooftop corrugated shade."
+    },
+    {
+      "id": "shophouse_tra_sua_4f",
+      "path": "buildings/shophouse_tra_sua_4f.glb",
+      "category": "building",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.14,
+        "y": 13.727,
+        "z": 8.42
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 1210,
+      "vertices": 2408,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 357164,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "4-story narrow modern tube house — Trà Sữa & Sinh Tố Mây with vertical wood fins, stepped top floor, alternating balconies & rooftop water tank."
+    },
+    {
+      "id": "kho_nho_giao_hang_1f_lod1",
+      "path": "lod/kho_nho_giao_hang_1f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 8.44,
+        "y": 5.85,
+        "z": 9.56
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 32,
+      "vertices": 66,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 84868,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for kho_nho_giao_hang_1f"
+    },
+    {
+      "id": "nha_ong_dan_cu_3f_lod1",
+      "path": "lod/nha_ong_dan_cu_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.44,
+        "y": 10.75,
+        "z": 8.18
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 44,
+      "vertices": 90,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 85700,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for nha_ong_dan_cu_3f"
+    },
+    {
+      "id": "shophouse_banh_mi_2f_lod1",
+      "path": "lod/shophouse_banh_mi_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.44,
+        "y": 7.85,
+        "z": 8.355
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 68,
+      "vertices": 138,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87404,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_banh_mi_2f"
+    },
+    {
+      "id": "shophouse_cafe_hem_3f_lod1",
+      "path": "lod/shophouse_cafe_hem_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.0,
+        "y": 10.2,
+        "z": 8.575
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87580,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_cafe_hem_3f"
+    },
+    {
+      "id": "shophouse_com_tam_3f_lod1",
+      "path": "lod/shophouse_com_tam_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.5,
+        "y": 10.2,
+        "z": 8.575
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87580,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_com_tam_3f"
+    },
+    {
+      "id": "shophouse_nha_thuoc_3f_lod1",
+      "path": "lod/shophouse_nha_thuoc_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.0,
+        "y": 10.4,
+        "z": 8.575
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87580,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_nha_thuoc_3f"
+    },
+    {
+      "id": "shophouse_pho_bo_4f_lod1",
+      "path": "lod/shophouse_pho_bo_4f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.5,
+        "y": 13.3,
+        "z": 9.075
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87572,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_pho_bo_4f"
+    },
+    {
+      "id": "shophouse_sua_xe_2f_lod1",
+      "path": "lod/shophouse_sua_xe_2f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 5.44,
+        "y": 7.85,
+        "z": 8.855
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 68,
+      "vertices": 138,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87400,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_sua_xe_2f"
+    },
+    {
+      "id": "shophouse_tap_hoa_3f_lod1",
+      "path": "lod/shophouse_tap_hoa_3f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.5,
+        "y": 10.2,
+        "z": 8.575
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87580,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_tap_hoa_3f"
+    },
+    {
+      "id": "shophouse_tra_sua_4f_lod1",
+      "path": "lod/shophouse_tra_sua_4f_lod1.glb",
+      "category": "lod1",
+      "lod_level": 1,
+      "dimensions_m": {
+        "x": 4.0,
+        "y": 12.95,
+        "z": 8.275
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas_LOD1"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87588,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Lightweight LOD1 proxy for shophouse_tra_sua_4f"
+    },
+    {
+      "id": "prop_ac_unit_wall",
+      "path": "props/prop_ac_unit_wall.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.86,
+        "y": 0.81,
+        "z": 0.36
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 72,
+      "vertices": 144,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 87604,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Standalone wall-mounted AC outdoor unit (cục nóng máy lạnh) with fan grille, L-brackets & conduit."
+    },
+    {
+      "id": "prop_awning_modular",
+      "path": "props/prop_awning_modular.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.05,
+        "y": 0.61,
+        "z": 1.28
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 58,
+      "vertices": 116,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 86624,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Standalone 4 m modular sloped Saigon shop awning (mái hiên di động) with valance and steel brackets."
+    },
+    {
+      "id": "prop_banh_mi_cart",
+      "path": "props/prop_banh_mi_cart.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.65,
+        "y": 2.02,
+        "z": 1.07
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 190,
+      "vertices": 380,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 286136,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Iconic Saigon street Bánh Mì pushcart (xe bánh mì) with glass display cabinet, stainless counter, striped mini canopy & wheels."
+    },
+    {
+      "id": "prop_hem_archway",
+      "path": "props/prop_hem_archway.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.16,
+        "y": 4.64,
+        "z": 0.53
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 240,
+      "vertices": 480,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 289632,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Saigon alley entrance archway (Cổng Hẻm 142 — Khu Phố Văn Hóa) with steel truss pillars, double-sided municipal sign & safety bollards."
+    },
+    {
+      "id": "prop_kaykit_bench_cc0",
+      "path": "props/prop_kaykit_bench_cc0.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.24,
+        "y": 0.56,
+        "z": 0.84
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 44,
+      "vertices": 80,
+      "materials": [
+        "citybits_texture"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 15232,
+      "source": "KayKit : City Builder Bits (1.0) by Kay Lousberg — https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 (bench.gltf)",
+      "license": "CC0-1.0",
+      "description": "Sidewalk street bench adapted from KayKit City Builder Bits 1.0 (rescaled to meters, bottom-center pivot, -Z forward, 512 px mobile texture)."
+    },
+    {
+      "id": "prop_kaykit_delivery_crates_cc0",
+      "path": "props/prop_kaykit_delivery_crates_cc0.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.25,
+        "y": 0.8,
+        "z": 1.055
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 70,
+      "vertices": 118,
+      "materials": [
+        "citybits_texture",
+        "citybits_texture.001",
+        "citybits_texture.002"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 18412,
+      "source": "KayKit : City Builder Bits (1.0) by Kay Lousberg — https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 (box_A.gltf, box_B.gltf, trash_A.gltf)",
+      "license": "CC0-1.0",
+      "description": "Delivery crate & street waste cluster adapted from KayKit City Builder Bits 1.0 (box_A, box_B, trash_A; rescaled to meters, bottom-center pivot)."
+    },
+    {
+      "id": "prop_kaykit_dumpster_cc0",
+      "path": "props/prop_kaykit_dumpster_cc0.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 2.051,
+        "y": 1.15,
+        "z": 1.279
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 126,
+      "vertices": 232,
+      "materials": [
+        "citybits_texture"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 20600,
+      "source": "KayKit : City Builder Bits (1.0) by Kay Lousberg — https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0 (dumpster.gltf)",
+      "license": "CC0-1.0",
+      "description": "Urban alley dumpster adapted from KayKit City Builder Bits 1.0 (rescaled to meters, bottom-center pivot, -Z forward, 512 px mobile texture)."
+    },
+    {
+      "id": "prop_power_pole_saigon",
+      "path": "props/prop_power_pole_saigon.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 1.85,
+        "y": 7.8,
+        "z": 1.96
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 336,
+      "vertices": 624,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 104556,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Saigon concrete utility pole with twin crossarms, ceramic insulators, streetlamp arm, meter box & coiled overhead telecom cable bundle."
+    },
+    {
+      "id": "prop_sidewalk_4m",
+      "path": "props/prop_sidewalk_4m.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.0,
+        "y": 0.175,
+        "z": 3.0
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 36,
+      "vertices": 72,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 85008,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Modular 4 m x 3 m Saigon terrazzo sidewalk segment with granite curb (-Z street edge) & storm drain grate."
+    },
+    {
+      "id": "prop_sidewalk_corner",
+      "path": "props/prop_sidewalk_corner.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 3.0,
+        "y": 0.17,
+        "z": 3.0
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 48,
+      "vertices": 96,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 85864,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Modular 3 m x 3 m Saigon sidewalk corner piece with granite curbs & dropped corner ramp."
+    },
+    {
+      "id": "prop_signboard_vertical",
+      "path": "props/prop_signboard_vertical.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 0.72,
+        "y": 1.78,
+        "z": 0.56
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 48,
+      "vertices": 96,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 1024,
+      "file_size_bytes": 276200,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Standalone double-sided vertical Vietnamese sidewalk signboard (Cà Phê Hẻm Xưa) on steel base."
+    },
+    {
+      "id": "prop_street_tree_saigon",
+      "path": "props/prop_street_tree_saigon.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 4.617,
+        "y": 5.9,
+        "z": 3.947
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 536,
+      "vertices": 1452,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 132260,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Tropical Saigon street tree (cây dầu / me tây) with concrete tree-pit curb, limewashed lower trunk & layered foliage canopy."
+    },
+    {
+      "id": "prop_wire_span_8m",
+      "path": "props/prop_wire_span_8m.glb",
+      "category": "prop",
+      "lod_level": 0,
+      "dimensions_m": {
+        "x": 8.0,
+        "y": 2.077,
+        "z": 0.34
+      },
+      "pivot": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "anchor": "bottom_center"
+      },
+      "forward_axis": "-Z",
+      "triangles": 128,
+      "vertices": 256,
+      "materials": [
+        "Mat_SaigonStreet_Atlas"
+      ],
+      "max_texture_px": 512,
+      "file_size_bytes": 91488,
+      "source": "Original procedural model for Shipper Simulator (Visual V2)",
+      "license": "CC0-1.0",
+      "description": "Modular 8 m sagging catenary bundle of overhead utility/telecom wires for snapping between poles."
+    }
+  ]
+}
