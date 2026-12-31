@@ -4,6 +4,7 @@ config_version=5
 [application]
 config/name="1 Ngày Làm Shipper Sài Gòn"
 config/version="1.0.0"
+config/icon="res://app_icon.svg"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.8", "Mobile")
