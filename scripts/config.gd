@@ -168,3 +168,29 @@ const ZONES := {
 	"rural": {"scene": "res://scenes/zones/map_rural.tscn", "label": "Nông thôn (placeholder)", "ready": false, "extent": 120.0},
 	"mountain": {"scene": "res://scenes/zones/map_mountain.tscn", "label": "Miền núi (placeholder)", "ready": false, "extent": 120.0},
 }
+## Phase 3C: mật độ "đông ảo" quanh camera (object pooling <20 m + MultiMesh vỉa hè) & khung giờ trong ngày.
+const CROWD := {
+	"near_radius": 20.0,
+	"spawn_min_radius": 8.5,
+	"player_safe_radius": 6.0,
+	"pool_vehicles_max": 10,
+	"pool_walkers_max": 10,
+	"sidewalk_walkers_max": 48,
+	"seated_patrons_max": 40,
+	"lights_on_minute": 960.0, # 16:00 chiều muộn / chạng vạng -> bật đèn đường & đèn xe
+}
+
+## Trả về hồ sơ khung giờ: period, traffic_density (0..1), walker_density (0..1), seated_density (0..1), lights_on (bool).
+static func time_of_day_profile(minute: float) -> Dictionary:
+	var lights := minute >= float(CROWD.lights_on_minute)
+	if minute < 540.0: # 06:30–09:00 cao điểm sáng
+		return {"period": "morning_rush", "traffic_density": 1.0, "walker_density": 0.90, "seated_density": 0.85, "lights_on": false}
+	if minute < 690.0: # 09:00–11:30 giữa sáng
+		return {"period": "mid_morning", "traffic_density": 0.70, "walker_density": 0.68, "seated_density": 0.65, "lights_on": false}
+	if minute < 840.0: # 11:30–14:00 trưa nắng vắng
+		return {"period": "midday", "traffic_density": 0.35, "walker_density": 0.35, "seated_density": 0.55, "lights_on": false}
+	if minute < 930.0: # 14:00–15:30 chiều sớm
+		return {"period": "afternoon", "traffic_density": 0.65, "walker_density": 0.65, "seated_density": 0.65, "lights_on": false}
+	# 15:30–18:00+ cao điểm chiều / tối
+	return {"period": "evening_rush", "traffic_density": 1.0, "walker_density": 0.95, "seated_density": 1.0, "lights_on": lights}
+

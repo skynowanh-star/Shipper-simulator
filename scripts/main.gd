@@ -17,6 +17,7 @@ extends Node3D
 const CityScript := preload("res://scripts/city.gd")
 
 var _was_raining := false
+var _was_night_lights := false
 var _in_room_view := false
 var _pulse_time := 0.0
 var _rain_layer_a: Node3D
@@ -230,15 +231,24 @@ func _sync_environment(force: bool) -> void:
 		return
 	if force or GameState.rain != _was_raining or not city.visible:
 		_was_raining = GameState.rain
+	var tod := Config.time_of_day_profile(GameState.minute)
+	var night_lights := GameState.running and (bool(tod.lights_on) or GameState.phase == "summary")
+	_was_night_lights = night_lights
 	rain_fx.visible = _was_raining and GameState.running
 	if city.has_method("set_rain_wetness"):
 		city.set_rain_wetness(_was_raining)
-	var is_evening := GameState.running and GameState.phase == "summary"
+	if city.has_method("set_night_lights"):
+		city.set_night_lights(night_lights)
+	if player.has_method("set_headlight_enabled"):
+		player.set_headlight_enabled(night_lights)
+	if traffic != null and traffic.has_method("apply_time_of_day"):
+		traffic.apply_time_of_day(GameState.minute)
+	var is_evening := GameState.running and (GameState.phase == "summary" or night_lights)
 	if is_evening:
-		$Sun.light_energy = 0.78
-		$Sun.light_color = Color("#ffd5a6")
-		$WorldEnvironment.environment.background_color = Color("#d19c7e")
-		$WorldEnvironment.environment.ambient_light_energy = 0.68
+		$Sun.light_energy = 0.62 if GameState.phase == "summary" else 0.78
+		$Sun.light_color = Color("#ffcb94") if GameState.phase == "summary" else Color("#ffd5a6")
+		$WorldEnvironment.environment.background_color = Color("#4a5d78") if GameState.phase == "summary" else Color("#c99882")
+		$WorldEnvironment.environment.ambient_light_energy = 0.56 if GameState.phase == "summary" else 0.68
 	else:
 		$Sun.light_energy = 0.68 if _was_raining else 1.18
 		$Sun.light_color = Color("#dce6f2") if _was_raining else Color("#fff8e8")
@@ -272,7 +282,8 @@ func _process(delta: float) -> void:
 		else:
 			_orientation_retry_timer = 0.0
 
-	if GameState.rain != _was_raining:
+	var want_night_lights := GameState.running and (bool(Config.time_of_day_profile(GameState.minute).lights_on) or GameState.phase == "summary")
+	if GameState.rain != _was_raining or want_night_lights != _was_night_lights:
 		_sync_environment(true)
 
 	var in_room := GameState.running and GameState.phase == "room"

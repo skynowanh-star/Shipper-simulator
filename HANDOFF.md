@@ -317,6 +317,7 @@ XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/smoke.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/mobile_controls.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase2.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase3a.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase3c.tscn
 godot --path .
 ```
 
@@ -464,5 +465,39 @@ Tất cả khối hộp nguyên thủy ở phố, phương tiện, cột đèn, 
   - Gộp vật liệu dùng chung theo hệ thống (`PropAssets.vertex_color_material` & bảng màu sơn chia sẻ trong `traffic.gd`), tắt `cast_shadow` cho toàn bộ vật thể tĩnh/AI/dịch vụ để tránh pass shadow tốn GPU trên iPhone/LiveContainer.
   - Giữ nguyên 100% `BoxShape3D` / static collision (`GroundCollider`, `BlockCollider_*` hẻm `2,5 m`, `EdgeCollider*` tại `±72 m`, collider xe người chơi & AI), giữ nguyên cảm giác lái "tự canh" (`max_speed = 17.0`), logic nghề/đèn đỏ/CSGT/dịch vụ và vị trí `InitialJobChoice`, `JobButton`, `JobPopup`.
 - **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33** (`0` failure), cộng 10/10 Python GIS unit tests PASS.
+
+## Phase 3C – Hoạt ảnh 3D Cơ bản & Mật độ Đường phố Tối ưu iOS
+
+### 1. Chuyển động nhẹ cho xe người chơi & xe AI (`scripts/vehicle_controller.gd`, `scripts/traffic.gd`)
+- **Xe người chơi**: giữ nguyên 100% vật lý lái "tự canh" (`max_speed = 17.0`, không nghiêng `CollisionShape3D`); bánh trước/sau quay theo vận tốc, thân xe nghiêng khi ôm cua, bổ sung độ chúi mũi & nhún giảm xóc nhẹ (`_brake_dive`) khi phanh gấp và chùm đèn pha unshaded (`HeadlightFX`) bật khi chiều tối.
+- **Xe AI (8 xe tuyến cố định + xe pool)**: bọc nhánh `Visual` tách khỏi collider, xoay hướng mượt (`lerp_angle`) để tính tốc độ góc ôm cua, nghiêng thân xe khi vào cua (xe máy tối đa `±12,5°`, ô tô `±3,1°`), chúi mũi nhẹ khi hãm dừng đèn đỏ/tránh xe, và quay nan bánh theo vận tốc qua `AiWheelsMM` (`MultiMeshInstance3D` dùng chung).
+
+### 2. Mật độ "đông ảo" quanh camera & giới hạn Object Pool (`Config.CROWD`, `scripts/traffic.gd`)
+- **Object Pooling hoạt động gần camera (`< 20 m`, không `new()`/`queue_free()` lúc chạy)**:
+  - `pool_vehicles_max = 10` (7 xe máy + 3 ô tô thuần hiển thị, không collider để không chặn người chơi hay lối hẻm `2,5 m`): tái chế tự động khi cách camera `> 20 m` hoặc sát biên, sinh lại trong vòng `[8,5 m .. 19,2 m]` quanh camera và cách người chơi tối thiểu `6,0 m`.
+  - `pool_walkers_max = 10`: người đi bộ hoạt động trên vỉa hè (`±5,55 m` tính từ tim đường, lọt gọn giữa mép đường `4,5 m` và mặt nhà `6,55 m`), tái chế quanh camera `< 20 m`, dựng bằng **1 `MultiMeshInstance3D`** (`NearWalkersMM`).
+- **Đám đông vỉa hè bằng `MultiMeshInstance3D` (tắt bóng đổ, chia sẻ 1 material vertex-color)**:
+  - `SidewalkWalkersMM`: tối đa `48` người đi bộ dọc vỉa hè 16 ô phố (**1 draw call**).
+  - `SeatedPatronsMM`: tối đa `40` khách ngồi ghế nhựa quanh 4 quán nhận đơn (`Config.STOPS[0..3]`) và các góc nhà phố (**1 draw call**).
+
+### 3. Lưu lượng & ánh sáng theo khung giờ (`Config.time_of_day_profile`, `scripts/city.gd`, `scripts/main.gd`)
+- **Cao điểm sáng (`06:30–09:00`) & cao điểm chiều (`15:30–18:00+`)**: `100%` xe pool (`10/10`), `90–95%` người đi bộ, `85–100%` khách ngồi quán.
+- **Giữa sáng (`09:00–11:30`) / chiều sớm (`14:00–15:30`)**: `65–70%` lưu lượng.
+- **Trưa nắng (`11:30–14:00`)**: vắng rõ rệt (`35%` xe pool & người đi bộ, `55%` khách ngồi quán).
+- **Chiều tối (`>= 16:00` / `960` phút hoặc `summary`)**: tự động bật đèn đường `City/StreetLights` (`LampBulbsMM` + `LampPoolsMM` khớp đúng 16 trụ đèn trong `city_sample.glb`), đèn pha xe AI (`AiHeadlightsMM`) và đèn pha xe người chơi (`HeadlightFX`); chuyển tông nắng/trời sang chạng vạng mà **không dùng đèn động `OmniLight3D`/`SpotLight3D`**.
+
+### 4. Ước tính Draw Call / Tam giác phát sinh & Lưu ý test trên iPhone thật
+- **Chi phí hình học & draw call phát sinh của Phase 3C**:
+  - `Pool_bike/car` (tối đa 10 xe): `~2.950` tris, tối đa `+10` draw calls (dùng chung material sơn & vertex-color).
+  - `AiWheelsMM` (tối đa 48 bánh nan chữ thập): `384` tris, `+1` draw call.
+  - `NearWalkersMM` (10) + `SidewalkWalkersMM` (48) + `SeatedPatronsMM` (40): `400 + 1.920 + 2.000 = 4.320` tris, `+3` draw calls.
+  - Đèn buổi tối (`>= 16:00`, ban ngày = `0` draw call): `AiHeadlightsMM` (`216` tris, `+1` draw call), `LampBulbsMM` + `LampPoolsMM` (`448` tris, `+2` draw calls), `Player/HeadlightFX` (`12` tris, `+1` draw call).
+  - **Tổng phát sinh 3C**: `~7.654` tris / `+14` draw calls ban ngày; `~8.330` tris / `+18` draw calls buổi tối; **0 MB VRAM texture** mới; tắt `cast_shadow` toàn bộ.
+- **Lưu ý kiểm thử trên iPhone thật / LiveContainer**:
+  - Chạy thử khung giờ nặng nhất (`16:00–17:00` có mưa chiều + cao điểm + bật toàn bộ đèn đường/xe) để xác nhận giữ mượt frame-time trên Vulkan/MoltenVK Mobile và không ấm máy bất thường sau 2 ca liên tục.
+  - Quan sát trực tiếp vòng tái chế `< 20 m` khi chạy nhanh ở tốc độ tối đa (`17 m/s`): kiểm tra không có xe/người pop-in ngay trước mũi xe người chơi và lối hẻm `2,5 m` luôn thông thoáng.
+  - Kiểm tra lại cảm ứng đa chạm (`gas + steer`, `brake`, `reverse`), safe-area/notch và hướng ngang trong LiveContainer sau khi dựng thêm lớp `MultiMesh`.
+- **Kiểm thử headless (Godot 4.8.stable)**: `--import` sạch (0 error), `smoke` **24/24**, `mobile_controls` **28/28**, `phase2` **42/42**, `phase3a` **33/33**, `phase3c` **20/20** (`0` failure), cộng **10/10** Python GIS unit tests PASS.
+
 
 
