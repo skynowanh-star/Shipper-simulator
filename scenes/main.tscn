@@ -1,0 +1,58 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/city.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/order_manager.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.65, 0.79, 0.86, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.86, 0.91, 1, 1)
+ambient_light_energy = 0.75
+
+[sub_resource type="StandardMaterial3D" id="marker_mat"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.22, 1)
+[sub_resource type="CylinderMesh" id="marker"]
+material = SubResource("marker_mat")
+top_radius = 0.12
+bottom_radius = 0.45
+height = 6.0
+radial_segments = 8
+rings = 1
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9,-0.5,0)
+light_energy = 1.15
+shadow_enabled = false
+[node name="City" type="Node3D" parent="."]
+script = ExtResource("3")
+[node name="Player" parent="." instance=ExtResource("2")]
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 70.0
+far = 180.0
+[node name="TargetMarker" type="Node3D" parent="."]
+visible = false
+[node name="Beam" type="MeshInstance3D" parent="TargetMarker"]
+position = Vector3(0,3.5,0)
+mesh = SubResource("marker")
+cast_shadow = 0
+[node name="Label3D" type="Label3D" parent="TargetMarker"]
+position = Vector3(0,7.1,0)
+billboard = 1
+font_size = 56
+pixel_size = 0.026
+outline_size = 10
+text = "GIAO"
+[node name="OrderManager" type="Node" parent="."]
+script = ExtResource("4")
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5")
