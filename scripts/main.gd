@@ -11,6 +11,8 @@ extends Node3D
 @onready var marker_ring: MeshInstance3D = $TargetMarker/GroundRing
 @onready var marker_label: Label3D = $TargetMarker/Label3D
 @onready var hud = $HUD
+@onready var traffic = $Traffic
+@onready var services = $Services
 
 const CityScript := preload("res://scripts/city.gd")
 
@@ -22,6 +24,7 @@ var _rain_layer_b: Node3D
 var _marker_base_color := Color("#ccfbf1")
 var _marker_beam_alpha := 0.56
 var _boot_frames := 0
+var _edge_cooldown := 0.0
 var _orientation_retry_timer := 0.0
 
 static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> DisplayServer.ScreenOrientation:
@@ -39,22 +42,73 @@ func _ready() -> void:
 	orders.message_received.connect(hud.show_message)
 	player.hard_brake.connect(orders.cargo_shock)
 	player.strong_impact.connect(orders.cargo_shock)
+	player.strong_impact.connect(_on_bike_impact)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
 	_enforce_landscape()
 	_enforce_landscape.call_deferred()
 	hud.configure(player, orders)
 	hud.touch_controls.interact_requested.connect(_interact)
+	_apply_zone_contract()
 	_update_target(orders.target_index())
 	_apply_profile()
 	_sync_environment(true)
 	_snap_camera()
 	_update_3d_labels()
 
+func _apply_zone_contract() -> void:
+	var ext := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
+	player.play_limit = maxf(8.0, ext - float(Config.BOUNDS.margin))
+
+## Chuyển Zone runtime (city / rural / mountain) mà giữ nguyên Player, OrderManager và HUD.
+func load_zone(zone_id: String) -> bool:
+	if not Config.ZONES.has(zone_id):
+		return false
+	var packed := load(str(Config.ZONES[zone_id].scene)) as PackedScene
+	if packed == null:
+		return false
+	var next_zone := packed.instantiate() as Node3D
+	if next_zone == null:
+		return false
+	var idx := city.get_index() if is_instance_valid(city) else 2
+	if is_instance_valid(city):
+		remove_child(city)
+		city.queue_free()
+	next_zone.name = "City"
+	add_child(next_zone)
+	move_child(next_zone, idx)
+	city = next_zone
+	_apply_zone_contract()
+	if city.has_method("get_spawn"):
+		var sp: Transform3D = city.get_spawn()
+		player.global_transform = Transform3D(sp.basis, Vector3(sp.origin.x, 0.05, sp.origin.z))
+		player.speed = 0.0
+		player.velocity = Vector3.ZERO
+	_sync_environment(true)
+	_snap_camera()
+	_update_3d_labels()
+	return true
+
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_enforce_landscape()
 		_boot_frames = mini(_boot_frames, 4)
+
+func _on_bike_impact(strength: float) -> void:
+	GameState.wear_bike(float(Config.SERVICES.repair.wear_per_impact) * clampf(strength, 0.5, 2.0))
+	if GameState.bike_is_worn():
+		hud.show_message("Xe hư nặng (%d%%) — hao xăng hơn. Ghé TIỆM SỬA XE." % roundi(GameState.bike_condition))
+
+## Cảnh báo cuối đường khi xe tiến sát rào biên.
+func _check_boundary(delta: float) -> void:
+	_edge_cooldown = maxf(0.0, _edge_cooldown - delta)
+	if _edge_cooldown > 0.0 or not (GameState.running and GameState.phase == "work"):
+		return
+	var edge := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
+	var d := minf(edge - absf(player.position.x), edge - absf(player.position.z))
+	if d < float(Config.BOUNDS.warn_distance):
+		_edge_cooldown = float(Config.BOUNDS.warn_cooldown)
+		hud.show_message("⚠ Cuối đường — hết vùng chơi, hãy quay đầu!")
 
 func _build_rain_layers() -> void:
 	var drop_mat := StandardMaterial3D.new()
@@ -162,7 +216,10 @@ func _update_3d_labels() -> void:
 
 func _sync_environment(force: bool) -> void:
 	var in_room := GameState.running and GameState.phase == "room"
+	var zone_traffic := bool(city.has_traffic()) if city != null and city.has_method("has_traffic") else true
 	room.visible = in_room
+	traffic.visible = not in_room and zone_traffic
+	services.visible = not in_room and zone_traffic
 	city.visible = not in_room
 	player.visible = not in_room
 	if in_room:
@@ -245,12 +302,18 @@ func _process(delta: float) -> void:
 		marker_label.position.y = 4.85 + sin(_pulse_time * 3.2) * 0.16
 
 	_update_3d_labels()
+	_check_boundary(delta)
 
 	if GameState.running and GameState.phase == "work" and Input.is_action_just_pressed("interact"):
 		_interact()
 
 func _interact() -> void:
 	if not GameState.running or GameState.phase != "work":
+		return
+	# Đơn đề nghị luôn ưu tiên (NHẬN ĐƠN không phụ thuộc vị trí); còn lại ưu tiên dịch vụ nếu đang đứng trong tầm.
+	if str(GameState.order.get("stage", "")) != "offer" and services.try_interact(player.position):
+		if player.has_method("trigger_interact_anim"):
+			player.trigger_interact_anim()
 		return
 	orders.interact_at(player.position)
 	if player.has_method("trigger_interact_anim"):

@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://scripts/zone.gd"
 ## Thành phố Sài Gòn low-poly procedural: dùng MultiMesh cho vạch đường/prop lặp và chia sẻ Mesh/Material.
 
 var _materials: Dictionary = {}
@@ -6,13 +6,25 @@ var _meshes: Dictionary = {}
 var _road_material: StandardMaterial3D
 var _stop_entries: Array[Dictionary] = []
 
-func _ready() -> void:
+func get_extent() -> float:
+	return Config.world_extent()
+
+func get_stop_positions() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in Config.STOPS.size():
+		out.append(Config.stop_position(i))
+	return out
+
+func has_traffic() -> bool:
+	return true
+
+func _build_zone() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
 	var road_w := float(Config.CITY.road_width)
-	var extent := step * radius + 8.0
+	extent = step * radius + 8.0
 	var span := extent * 2.0
 
 	# Nền đất và mặt nhựa đường chính (giữ mặt phẳng va chạm tại y <= 0).
@@ -41,16 +53,47 @@ func _ready() -> void:
 			var center := Vector3((gx + 0.5) * step, 0.0, (gz + 0.5) * step)
 			_build_city_block(center, gx, gz, rng, facade_palette, awning_palette)
 
-	# Lan can biên bản đồ (giữ xe không rơi khỏi khu phố).
+	# Rào chắn biên bản đồ cao 2,4 m (xe không lọt ra ngoài) + vạch cảnh báo + biển "HẾT ĐƯỜNG" cuối mỗi tuyến phố.
 	for sign_value in [-1, 1]:
-		_box("Edge", Vector3(sign_value * extent, 0.65, 0.0), Vector3(0.7, 1.3, span), Color("#cbd2c9"), true)
-		_box("Edge", Vector3(0.0, 0.65, sign_value * extent), Vector3(span, 1.3, 0.7), Color("#cbd2c9"), true)
-		_box("EdgeStripe", Vector3(sign_value * extent, 1.15, 0.0), Vector3(0.74, 0.22, span), Color("#e08a2e"))
-		_box("EdgeStripe", Vector3(0.0, 1.15, sign_value * extent), Vector3(span, 0.22, 0.74), Color("#e08a2e"))
+		_box("Edge", Vector3(sign_value * extent, 1.2, 0.0), Vector3(0.7, 2.4, span), Color("#cbd2c9"), true)
+		_box("Edge", Vector3(0.0, 1.2, sign_value * extent), Vector3(span, 2.4, 0.7), Color("#cbd2c9"), true)
+		_box("EdgeStripe", Vector3(sign_value * extent, 1.9, 0.0), Vector3(0.78, 0.36, span), Color("#e08a2e"))
+		_box("EdgeStripe", Vector3(0.0, 1.9, sign_value * extent), Vector3(span, 0.36, 0.78), Color("#e08a2e"))
+	_build_edge_warnings(step, radius, extent)
 
 	# 8 điểm nhận / giao hàng: vùng sơn mặt đường rõ nét + quầy/biển hiệu bên lề vỉa hè (không cản đường).
 	for i in Config.STOPS.size():
 		_build_stop_zone(i, radius)
+
+## Cuối mỗi đường lưới: dải chéo vàng-đen, 2 trụ, biển cảnh báo (Label3D) để người chơi biết hết vùng chơi.
+func _build_edge_warnings(step: float, radius: int, extent: float) -> void:
+	var road_w := float(Config.CITY.road_width)
+	var inner := extent - 0.7
+	for i in range(-radius, radius + 1):
+		var c := i * step
+		for side: int in [-1, 1]:
+			for axis: int in [0, 1]:
+				# axis 0: đường chạy dọc Z kết thúc ở z = ±inner; axis 1: dọc X.
+				var pos := Vector3(c, 0.0, side * inner) if axis == 0 else Vector3(side * inner, 0.0, c)
+				var across := Vector3(1, 0, 0) if axis == 0 else Vector3(0, 0, 1)
+				var inward := -float(side) * (Vector3(0, 0, 1) if axis == 0 else Vector3(1, 0, 0))
+				for k in range(-2, 3):
+					var tone := Color("#facc15") if k % 2 == 0 else Color("#1f2937")
+					_box_unshaded("EdgeHazard", pos + across * (k * road_w / 5.0) + Vector3(0, 0.05, 0) + inward * 0.5, Vector3(road_w / 5.0 if axis == 0 else 0.9, 0.05, 0.9 if axis == 0 else road_w / 5.0), tone)
+				for post_side: float in [-1.0, 1.0]:
+					_box("EdgePost", pos + across * post_side * (road_w * 0.5 + 0.4) + inward * 1.2 + Vector3(0, 1.1, 0), Vector3(0.18, 2.2, 0.18), Color("#334155"))
+				var board_pos := pos + inward * 1.2 + Vector3(0, 2.6, 0)
+				_box_unshaded("EdgeSignBoard", board_pos, Vector3(road_w * 0.8, 0.9, 0.12) if axis == 0 else Vector3(0.12, 0.9, road_w * 0.8), Color("#dc2626"))
+				var label := Label3D.new()
+				label.name = "EdgeWarning"
+				label.text = "⚠ HẾT ĐƯỜNG\nKHÔNG ĐƯỢC VÀO"
+				label.font_size = 30
+				label.pixel_size = 0.012
+				label.outline_size = 6
+				label.modulate = Color("#fff7ed")
+				label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+				label.position = board_pos + inward * 0.2
+				add_child(label)
 
 func set_rain_wetness(is_raining: bool) -> void:
 	if _road_material != null:
@@ -144,8 +187,7 @@ func _build_city_block(center: Vector3, gx: int, gz: int, rng: RandomNumberGener
 	_tree(center + Vector3(-9.3, 0.19, -9.3))
 	_tree(center + Vector3(9.3, 0.19, 9.3))
 	_street_lamp(center + Vector3(-9.8, 0.19, 9.8), 1.0)
-	if (gx + gz) % 2 == 0:
-		_traffic_light(center + Vector3(9.9, 0.19, -9.9))
+	# Đèn giao thông thật do traffic.gd dựng tại các ngã tư (có đếm giờ).
 
 func _build_stop_zone(index: int, radius: int) -> void:
 	var is_pickup := index < 4

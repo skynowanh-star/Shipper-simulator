@@ -15,7 +15,6 @@ func _on_phase(_phase: String) -> void:
 	refresh_target()
 
 func _on_time(previous: float, current: float) -> void:
-	if GameState.job != "food_shipper": return
 	if not GameState.rain_checked and current >= float(Config.ORDER.rain_start):
 		GameState.rain_checked = true
 		if rng.randf() < Config.ORDER.rain_chance:
@@ -38,7 +37,8 @@ func _on_time(previous: float, current: float) -> void:
 		return
 	if order.stage == "delivery":
 		var bag := int(GameState.upgrades.thermal_bag)
-		var loss := float(Config.ORDER.hot_loss_per_minute) * (1.0 - bag * float(Config.UPGRADES.thermal_bag.effect_per_level))
+		var cold_chain := bool(Config.job_value(GameState.job, "cold_chain", true))
+		var loss := float(Config.ORDER.hot_loss_per_minute) * (1.0 - bag * float(Config.UPGRADES.thermal_bag.effect_per_level)) * (1.0 if cold_chain else 0.0)
 		order.hot = maxf(0.0, float(order.hot) - loss * (current - previous))
 		if bool(order.get("change_address", false)) and not bool(order.get("address_changed", false)) and current >= float(order.get("event_at", current)):
 			order.address_changed = true
@@ -59,19 +59,22 @@ func generate_offer() -> void:
 	var from := rng.randi_range(0, 3)
 	var to := rng.randi_range(4, Config.STOPS.size() - 1)
 	var km := Config.route_km(from, to)
+	var job := GameState.job
+	var gig_fee := int(Config.JOBS[job].salary) if str(Config.JOBS[job].pay_period) == "gig" else 0
+	var boom_chance := float(Config.job_value(job, "boom_chance", Config.ORDER.boom_chance))
 	GameState.order = {
 		"stage": "offer", "from": from, "to": to, "km": km,
-		"pay": int(Config.ORDER.base_pay + km * float(Config.ORDER.pay_per_km)),
-		"tip": rng.randi_range(0, int(Config.ORDER.tip_max)),
-		"deadline": minf(Config.WORK_END, GameState.minute + float(Config.ORDER.deadline_minutes)),
+		"pay": int((Config.ORDER.base_pay + km * float(Config.ORDER.pay_per_km)) * float(Config.job_value(job, "pay_mult", 1.0))) + gig_fee,
+		"tip": roundi(rng.randi_range(0, int(Config.ORDER.tip_max)) * float(Config.job_value(job, "tip_mult", 1.0))),
+		"deadline": minf(Config.WORK_END, GameState.minute + float(Config.ORDER.deadline_minutes) * float(Config.job_value(job, "deadline_mult", 1.0))),
 		"hot": 100.0, "integrity": 100.0,
-		"boom": rng.randf() < Config.ORDER.boom_chance,
+		"boom": rng.randf() < boom_chance,
 		"change_address": rng.randf() < Config.ORDER.address_change_chance,
 		"address_changed": false, "event_at": 0.0, "spill_reported": false,
 	}
 	GameState.save_game()
 	GameState.changed.emit()
-	_message("Có đơn đồ ăn mới! Nhấn NHẬN ĐƠN để bắt đầu.")
+	_message("Có %s mới! Nhấn NHẬN ĐƠN để bắt đầu." % str(Config.job_value(job, "noun", "đơn đồ ăn")))
 
 func interact_at(position: Vector3) -> void:
 	if GameState.phase != "work": return
@@ -115,7 +118,7 @@ func cargo_shock(strength: float) -> void:
 	var order := GameState.order
 	if GameState.phase != "work" or order.is_empty() or order.stage != "delivery": return
 	var damping := 1.0 - int(GameState.upgrades.suspension) * float(Config.UPGRADES.suspension.effect_per_level)
-	var damage := float(Config.ORDER.rough_damage) * clampf(strength, 0.1, 2.0) * float(Config.VEHICLE.cargo_slosh) * damping
+	var damage := float(Config.ORDER.rough_damage) * clampf(strength, 0.1, 2.0) * float(Config.VEHICLE.cargo_slosh) * damping * float(Config.job_value(GameState.job, "damage_mult", 1.0))
 	order.integrity = maxf(0.0, float(order.integrity) - damage)
 	if not bool(order.spill_reported) and rng.randf() < Config.ORDER.spill_chance:
 		order.spill_reported = true

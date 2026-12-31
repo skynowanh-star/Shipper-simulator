@@ -2,12 +2,16 @@ extends Control
 ## Minimap radar 2D (heading-up): bản đồ xoay theo rotation.y của xe, mũi tên xe luôn hướng lên,
 ## vẽ lộ trình theo lưới phố kèm mũi tên rẽ tới điểm nhận/giao kế tiếp.
 
+const NavHintScript := preload("res://scripts/nav_hint.gd")
 const VIEW_SPAN := 100.0 # mét hiển thị theo chiều ngang của minimap
 
 var player: Node3D
 var orders: Node
 var _pulse := 0.0
 var _card_style: StyleBoxFlat
+## Nguồn duy nhất cho chỉ dẫn hướng (nhãn HUD + mũi tên minimap), đã debounce.
+var nav = NavHintScript.new()
+var _nav_key := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,8 +26,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	_update_nav(delta)
 	_pulse += delta * 4.0
 	queue_redraw()
+
+func _update_nav(delta: float) -> void:
+	var idx: int = int(orders.target_index()) if is_instance_valid(orders) else -1
+	if idx < 0 or not is_instance_valid(player):
+		nav.reset()
+		_nav_key = -1
+		return
+	var key := idx * 4 + (1 if str(GameState.order.get("stage", "")) == "pickup" else 2)
+	if key != _nav_key:
+		nav.reset()
+		_nav_key = key
+	var diff: Vector3 = Config.stop_position(idx) - player.global_position
+	var rel: Vector3 = player.global_transform.basis.inverse() * diff
+	nav.update(rad_to_deg(atan2(rel.x, -rel.z)), Vector2(diff.x, diff.z).length(), delta)
 
 ## Vector offset (mét, trục x/z) từ xe → toạ độ màn hình tương đối tâm, xe hướng lên.
 ## Forward của xe là (-sin y, -cos y); right là (cos y, -sin y).
@@ -119,6 +138,13 @@ func _draw() -> void:
 			_draw_active_route(_road_route_points(player.global_position, p_target), Color("#2dd4bf"))
 			_draw_pin(p_target, Color("#14b8a6"), pulse_r)
 
+	# Dịch vụ ven đường (xăng / sửa xe / phòng trọ).
+	for id: String in ["gas", "repair", "room"]:
+		var sv: Array = Config.SERVICES[id]["pos"]
+		var sp2 := _to_map(float(sv[0]), float(sv[1]))
+		if Rect2(Vector2(6, 6), size - Vector2(12, 12)).has_point(sp2):
+			draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(str(Config.SERVICES[id]["color"])))
+
 	# Mũi tên xe: luôn ở tâm, hướng lên (bản đồ xoay theo xe).
 	var p_map := _center()
 	var tip := p_map + Vector2(0, -10.5)
@@ -128,6 +154,12 @@ func _draw() -> void:
 	draw_circle(p_map, 10.5, Color(0.04, 0.10, 0.14, 0.7))
 	draw_colored_polygon(PackedVector2Array([tip, left_wing, back_notch, right_wing]), Color("#ffffff"))
 	draw_polyline(PackedVector2Array([tip, left_wing, back_notch, right_wing, tip]), Color("#0ea5e9"), 2.0, true)
+	# Mũi tên dẫn hướng tới đích dùng chung bearing đã làm mượt với nhãn HUD.
+	if _nav_key >= 0:
+		var b := deg_to_rad(float(nav.bearing))
+		var dir := Vector2(sin(b), -cos(b))
+		var col := Color("#fbbf24") if nav.hint == "uturn" else Color("#7dd3fc")
+		_draw_chevron(p_map + dir * 24.0, dir, col)
 	# Chỉ báo Bắc nhỏ ở mép để người chơi biết bản đồ đang xoay.
 	var north := _center() + rotate_offset(0.0, -1.0, _yaw()) * (size.x * 0.5 - 9.0)
 	draw_circle(north, 7.0, Color(0.05, 0.12, 0.16, 0.85))

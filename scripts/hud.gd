@@ -684,6 +684,22 @@ func _room() -> void:
 		roundi(GameState.stamina), roundi(GameState.morale), GameState.fuel, cap, debt_txt
 	], 14, Color("#fde68a") if GameState.rent_debt > 0 else COL_MUTED)
 
+	# Chọn nghề (COD tuần / ba gác / VIP): đổi được lúc ở phòng trọ khi không có đơn dở.
+	var job_row := HBoxContainer.new()
+	job_row.add_theme_constant_override("separation", 6)
+	menu_box.add_child(job_row)
+	_make_label(job_row, "NGHỀ", 13, COL_MUTED)
+	for job_id: String in Config.JOBS:
+		if not bool(Config.JOBS[job_id].enabled):
+			continue
+		var need := float(Config.job_value(job_id, "min_stars", 0.0))
+		var is_current: bool = GameState.job == job_id
+		var short: String = str(Config.JOBS[job_id].label).split(" (")[0]
+		var jb := _button_in(job_row, ("✓ " if is_current else "") + short + ("" if need <= 0.0 else " %.1f★" % need), GameState.set_job.bind(job_id), is_current, is_current or GameState.stars < need)
+		jb.custom_minimum_size.y = 32
+		jb.add_theme_font_size_override("font_size", 12)
+	_make_label(menu_box, "Xe %d%%  •  Cảnh báo CSGT %d/%d" % [roundi(GameState.bike_condition), GameState.traffic_warnings, int(Config.POLICE.warn_limit)], 12, COL_MUTED)
+
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
 	menu_box.add_child(cols)
@@ -815,9 +831,8 @@ func _update_work() -> void:
 		var difference := target - player.position
 		var dist := Vector2(difference.x, difference.z).length()
 		var in_range := dist <= float(Config.ORDER.interaction_radius)
-		var relative := player.global_transform.basis.inverse() * difference
-		var bearing := rad_to_deg(atan2(relative.x, -relative.z))
-		var dir_arrow := "↑ THẲNG" if absf(bearing) < 22.0 else ("↩ QUAY ĐẦU" if absf(bearing) > 142.0 else ("↱ RẼ PHẢI" if bearing > 0.0 else "↰ RẼ TRÁI"))
+		# Nhãn lấy từ NavHint (debounce) của minimap để đồng bộ với mũi tên trên bản đồ.
+		var dir_arrow: String = str(minimap_ctrl.nav.label()) if is_instance_valid(minimap_ctrl) else "↑ THẲNG"
 
 		order_stage_badge.text = "ĐẾN QUÁN LẤY MÓN" if is_pickup else "ĐANG GIAO KHÁCH"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
@@ -839,6 +854,27 @@ func _update_work() -> void:
 		if _action_rect_style != null:
 			_action_rect_style.bg_color = accent if in_range else Color(0.14, 0.28, 0.34, 0.94)
 			_action_rect_style.border_color = Color.WHITE if in_range else accent
+
+	if GameState.phase == "work" and str(order.get("stage", "")) != "offer" and is_instance_valid(player):
+		var svc := _nearby_service(player.position)
+		if not svc.is_empty():
+			var svc_labels := {"gas": "⛽ ĐỔ XĂNG", "repair": "🔧 SỬA XE", "room": "🏠 NGHỈ TRƯA"}
+			action_label.text = str(svc_labels.get(svc, "DỊCH VỤ"))
+			if _action_rect_style != null:
+				var scol := Color(str(Config.SERVICES[svc].color))
+				_action_rect_style.bg_color = scol.darkened(0.25)
+				_action_rect_style.border_color = Color.WHITE
+
+func _nearby_service(pos: Vector3) -> String:
+	var best := ""
+	var best_d := float(Config.SERVICES.radius)
+	for id: String in ["gas", "repair", "room"]:
+		var p: Array = Config.SERVICES[id].pos
+		var d := Vector2(pos.x - float(p[0]), pos.z - float(p[1])).length()
+		if d <= best_d:
+			best = id
+			best_d = d
+	return best
 
 func show_message(message: String) -> void:
 	if not is_instance_valid(notification_panel):

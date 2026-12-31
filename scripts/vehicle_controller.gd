@@ -18,6 +18,7 @@ signal strong_impact(strength: float)
 
 var touch_controls: Node # HUD/ SafeArea/ WorkUI/ TouchControls (optional)
 var speed := 0.0
+var play_limit := 0.0
 var _braking := false
 var _impact_cooldown := 0.0
 var _anim_time := 0.0
@@ -117,9 +118,16 @@ func _physics_process(delta: float) -> void:
 			_impact_cooldown = 0.7
 		var horizontal := Vector3(velocity.x, 0, velocity.z)
 		speed = signf(speed) * minf(absf(speed), horizontal.length())
+	# Failsafe: rào biên đã có collider, kẹp thêm để không bao giờ lọt ra ngoài vùng chơi (không đổi tốc độ).
+	var lim := play_limit if play_limit > 0.0 else Config.world_limit()
+	position.x = clampf(position.x, -lim, lim)
+	position.z = clampf(position.z, -lim, lim)
 	if active:
 		var distance := Vector2(position.x - start.x, position.z - start.z).length()
-		GameState.fuel = maxf(0.0, GameState.fuel - distance * float(v.fuel_burn_rate))
+		var burn := float(v.fuel_burn_rate) * float(Config.job_value(GameState.job, "fuel_mult", 1.0))
+		if GameState.bike_is_worn():
+			burn *= float(Config.SERVICES.repair.worn_fuel_mult)
+		GameState.fuel = maxf(0.0, GameState.fuel - distance * burn)
 		GameState.bike_pose = [position.x, position.z, rotation.y]
 
 	_animate_visuals(delta, gas, brake_input, steer, speed_ratio)
