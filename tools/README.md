@@ -87,3 +87,18 @@ Mẫu có DEM: 4.122 tam giác, 88.820 bytes GLB, 4 mesh batches,
 1 ngã tư, 8 nhà, 4 pickup + 4 dropoff; nền phẳng: 96 tam giác, 8.184 bytes.
 10 kiểm thử Python xác minh GLB header/chunk/accessor/index/normal/winding,
 DEM bám terrain, bbox, scale, tọa độ, mái lõm, NODATA, budget và deterministic output.
+
+## Phase 4C — bake riêng theo Zone (không bật vùng)
+
+```bash
+# Profile city/rural/mountain; fixture vẫn là giả lập, không đại diện địa hình thật.
+python3 tools/osm_to_glb.py --zone city --osm tools/examples/sample.osm
+python3 tools/osm_to_glb.py --zone rural --osm tools/examples/sample.osm --dem tools/examples/sample_dem.asc
+python3 tools/osm_to_glb.py --zone mountain --osm tools/examples/sample.osm --dem tools/examples/sample_dem.asc --terrain-step 20 --max-triangles 20000
+```
+
+`--zone` chọn profile từ `data/zones_manifest.json` (tìm theo vị trí script, không phụ thuộc CWD). Có thể dùng `--manifest /path/to/zones_manifest.json` cùng `--zone` để thử profile v1 khác. Trừ khi ghi rõ `--out-dir`, output đi vào `tools/out/<zone>/map.glb` và `map_meta.json` (tương đối CWD). Flag tường minh ghi đè mặc định profile; max-triangles, max-glb-bytes, max-span và max-points-per-kind chỉ được hạ, không vượt cap manifest. Vượt budget/manifest lỗi → không xuất output mới.
+
+Tham số profile (m nguồn): city terrain-step 8/simplify 0,75/max-span 400; rural 12/1,5/800; mountain 16/1,5/800. Scale mặc định 1; các lựa chọn này không đổi extent/spawn/scale game hiện hành. `map_meta.json` vẫn schema v1, chỉ thêm `zone: {id, manifest_schema_version, applied_profile}` khi có `--zone`; lưu các flag thực sự dùng, không flag sẵn sàng runtime. Không có `--zone`: mặc định, tên file, JSON và geometry cũ giữ nguyên. Không ghi lên `assets/zones/city_sample.glb`.
+
+Xem [chiến lược Zone/IPA/PCK](../docs/zone_packaging.md) trước khi chuyển asset vào game.
