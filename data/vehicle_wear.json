@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "currency": "VND",
+  "balance_note": "Hao mòn và xác suất là cân bằng RPG (không phải tuổi thọ/an toàn kỹ thuật thực tế). Giá dịch vụ là ước tính trong game từ báo giá tham khảo; không phải báo giá toàn quốc.",
+  "fuel": {
+    "label": "RON95-III",
+    "game_price_vnd_per_liter": 20000,
+    "consumption_l_per_km": 0.025,
+    "price_snapshots": [
+      {
+        "id": "fuel_2025_12_31",
+        "date": "2025-12-31",
+        "grade": "RON95-III",
+        "retail_ceiling_vnd_per_liter": 18917,
+        "source_ids": [
+          "fuel_2025"
+        ]
+      },
+      {
+        "id": "fuel_2026_02_20",
+        "date": "2026-02-20",
+        "grade": "RON95-III",
+        "retail_ceiling_vnd_per_liter": 19152,
+        "source_ids": [
+          "fuel_2026"
+        ]
+      },
+      {
+        "id": "fuel_2026_12_03",
+        "date": "2026-12-03",
+        "grade": "E10RON95-III",
+        "retail_ceiling_vnd_per_liter": 18582,
+        "source_ids": [
+          "fuel_e10"
+        ]
+      }
+    ]
+  },
+  "parts": [
+    {
+      "id": "tires",
+      "label": "Lốp xe",
+      "max_condition_pct": 100,
+      "wear_per_km_pct": 0.12,
+      "wear_per_impact_pct": 3.0,
+      "thresholds": [
+        {
+          "id": "tires_warn",
+          "below_pct": 40,
+          "effect": "grip",
+          "multiplier": 0.82,
+          "failure_probability_per_km": 0,
+          "event_id": "mechanic_tire_warn"
+        },
+        {
+          "id": "tires_critical",
+          "below_pct": 15,
+          "effect": "grip",
+          "multiplier": 0.55,
+          "failure_probability_per_km": 0.025,
+          "event_id": "mechanic_flat_tire"
+        }
+      ],
+      "services": [
+        {
+          "id": "patch_tire",
+          "label": "Vá vỏ / vá ruột",
+          "mode": "repair",
+          "price_vnd": {
+            "min": 30000,
+            "max": 60000
+          },
+          "duration_game_minutes": {
+            "min": 15,
+            "max": 30
+          },
+          "restore_floor_pct": 20,
+          "source_ids": [
+            "repair_2025"
+          ],
+          "note": "Giá tiệm game thấp hơn cứu hộ tận nơi (120–150 nghìn); chỉ vá nếu lốp còn vá được, không làm mới lốp."
+        },
+        {
+          "id": "replace_tire",
+          "label": "Thay một lốp phổ thông",
+          "mode": "replace",
+          "price_vnd": {
+            "min": 250000,
+            "max": 550000
+          },
+          "duration_game_minutes": {
+            "min": 30,
+            "max": 60
+          },
+          "restore_floor_pct": 100,
+          "source_ids": [
+            "tires_irc",
+            "repair_honda"
+          ],
+          "note": "Một lốp, không phải cả cặp; giá tùy kích cỡ."
+        }
+      ]
+    },
+    {
+      "id": "brake_pads",
+      "label": "Bố thắng",
+      "max_condition_pct": 100,
+      "wear_per_km_pct": 0.16,
+      "wear_per_impact_pct": 1.0,
+      "thresholds": [
+        {
+          "id": "brake_warn",
+          "below_pct": 40,
+          "effect": "braking_force",
+          "multiplier": 0.8,
+          "failure_probability_per_km": 0,
+          "event_id": "mechanic_brake_warn"
+        },
+        {
+          "id": "brake_critical",
+          "below_pct": 15,
+          "effect": "braking_force",
+          "multiplier": 0.45,
+          "failure_probability_per_km": 0.02,
+          "event_id": "mechanic_brake_fail"
+        }
+      ],
+      "services": [
+        {
+          "id": "replace_brake_pads",
+          "label": "Thay bố thắng một bánh",
+          "mode": "replace",
+          "price_vnd": {
+            "min": 120000,
+            "max": 200000
+          },
+          "duration_game_minutes": {
+            "min": 20,
+            "max": 40
+          },
+          "restore_floor_pct": 100,
+          "source_ids": [
+            "brake_price"
+          ],
+          "note": "Tham khảo bố đĩa trước xe phổ thông; có thể cao hơn tùy xe."
+        },
+        {
+          "id": "adjust_brake",
+          "label": "Kiểm tra / căn thắng",
+          "mode": "repair",
+          "price_vnd": {
+            "min": 30000,
+            "max": 60000
+          },
+          "duration_game_minutes": {
+            "min": 10,
+            "max": 20
+          },
+          "restore_floor_pct": 40,
+          "source_ids": [],
+          "note": "Ước tính gameplay, chỉ áp dụng nếu chưa tới ngưỡng bắt buộc thay."
+        }
+      ]
+    },
+    {
+      "id": "engine",
+      "label": "Máy / nhớt",
+      "max_condition_pct": 100,
+      "wear_per_km_pct": 0.2,
+      "wear_per_impact_pct": 2.5,
+      "thresholds": [
+        {
+          "id": "engine_warn",
+          "below_pct": 40,
+          "effect": "acceleration",
+          "multiplier": 0.8,
+          "failure_probability_per_km": 0,
+          "event_id": "mechanic_engine_warn"
+        },
+        {
+          "id": "engine_critical",
+          "below_pct": 15,
+          "effect": "acceleration",
+          "multiplier": 0.5,
+          "failure_probability_per_km": 0.03,
+          "event_id": "mechanic_engine_stall"
+        }
+      ],
+      "services": [
+        {
+          "id": "change_oil",
+          "label": "Thay nhớt máy",
+          "mode": "maintenance",
+          "price_vnd": {
+            "min": 90000,
+            "max": 180000
+          },
+          "duration_game_minutes": {
+            "min": 10,
+            "max": 25
+          },
+          "restore_floor_pct": 70,
+          "source_ids": [
+            "oil_price"
+          ],
+          "note": "Mô hình gộp máy/nhớt; không sửa hỏng máy nghiêm trọng."
+        },
+        {
+          "id": "engine_minor_repair",
+          "label": "Sửa hỏng vặt / bugi",
+          "mode": "repair",
+          "price_vnd": {
+            "min": 150000,
+            "max": 350000
+          },
+          "duration_game_minutes": {
+            "min": 30,
+            "max": 90
+          },
+          "restore_floor_pct": 80,
+          "source_ids": [
+            "repair_2025",
+            "repair_honda"
+          ],
+          "note": "Kiểm tra nguyên nhân trước khi nhận sửa."
+        },
+        {
+          "id": "engine_overhaul",
+          "label": "Phục hồi động cơ",
+          "mode": "replace",
+          "price_vnd": {
+            "min": 2000000,
+            "max": 5000000
+          },
+          "duration_game_minutes": {
+            "min": 240,
+            "max": 720
+          },
+          "restore_floor_pct": 100,
+          "source_ids": [
+            "repair_honda"
+          ],
+          "note": "Khoảng tham khảo xe số/xe ga; nằm tiệm nhiều giờ game."
+        }
+      ]
+    },
+    {
+      "id": "cargo_box",
+      "label": "Thùng hàng / túi giữ nhiệt",
+      "max_condition_pct": 100,
+      "wear_per_km_pct": 0.035,
+      "wear_per_impact_pct": 8,
+      "thresholds": [
+        {
+          "id": "box_warn",
+          "below_pct": 40,
+          "effect": "cargo_protection",
+          "multiplier": 0.75,
+          "failure_probability_per_km": 0,
+          "event_id": "mechanic_box_warn"
+        },
+        {
+          "id": "box_critical",
+          "below_pct": 15,
+          "effect": "cargo_protection",
+          "multiplier": 0.4,
+          "failure_probability_per_km": 0.025,
+          "event_id": "mechanic_box_broken"
+        }
+      ],
+      "services": [
+        {
+          "id": "repair_box",
+          "label": "Siết giá, thay khóa / dây",
+          "mode": "repair",
+          "price_vnd": {
+            "min": 30000,
+            "max": 90000
+          },
+          "duration_game_minutes": {
+            "min": 15,
+            "max": 35
+          },
+          "restore_floor_pct": 65,
+          "source_ids": [],
+          "note": "Giá cân bằng game, không có báo giá thị trường đã kiểm chứng."
+        },
+        {
+          "id": "replace_box",
+          "label": "Thay túi / thùng phổ thông",
+          "mode": "replace",
+          "price_vnd": {
+            "min": 150000,
+            "max": 350000
+          },
+          "duration_game_minutes": {
+            "min": 15,
+            "max": 30
+          },
+          "restore_floor_pct": 100,
+          "source_ids": [],
+          "note": "Giá giả lập; không phải giá thiết bị của hãng giao hàng."
+        }
+      ]
+    }
+  ]
+}
