@@ -29,6 +29,11 @@ func _build_zone() -> void:
 	var root := get_node("OSMGeometry")
 	for mesh in root.find_children("*","MeshInstance3D",true,false):
 		var mi := mesh as MeshInstance3D
+		if "Terrain" in mi.name:
+			var ground_material:=StandardMaterial3D.new()
+			ground_material.albedo_color=Color("#b6b5a4")
+			ground_material.roughness=.96
+			mi.material_override=ground_material
 		if "Building" in mi.name:
 			if "Tile" in mi.name:
 				mi.visibility_range_end = 280.0
@@ -97,8 +102,8 @@ func _build_furniture() -> void:
 ## Temporary lightweight facade detail until modular Vietnamese street assets are ready.
 ## Single instanced mesh per detail group, no new colliders or high-res textures.
 func _build_facades() -> void:
-	var windows: Array[Dictionary] = []
-	var trim: Array[Dictionary] = []
+	var windows: Dictionary = {}
+	var trim: Dictionary = {}
 	var reserved: Dictionary={}
 	for stop in graph.stops:
 		if stop.has("frontage_building"): reserved[int(stop.frontage_building)]=int(stop.frontage_edge)
@@ -126,20 +131,25 @@ func _build_facades() -> void:
 			var floors:=mini(4,maxi(0,int(h/3.0)-1))
 			for floor_idx in floors:
 				for k in cut:
-					if windows.size()>=650:break
 					var q:=a.lerp(b,float(k+1)/float(cut+1))+outward*.075+Vector3.UP*(4.2+float(floor_idx)*3.0)
 					if q.y+0.6>=h:continue
 					var basis:=Basis(Vector3.UP,yaw).scaled(Vector3(1.25,1.25,.06))
-					windows.append({"transform":Transform3D(basis,q),"color":Color("#435c67").lightened(float((i+j+k)%4)*.06)})
-			if frontage and trim.size()<110 and int(reserved.get(i,-1))!=j:
+					var tile:=Vector2i(floori(q.x/100.0),floori(q.z/100.0))
+					if not windows.has(tile):windows[tile]=[]
+					windows[tile].append({"transform":Transform3D(basis,q),"color":Color("#435c67").lightened(float((i+j+k)%4)*.06)})
+			if frontage and int(reserved.get(i,-1))!=j:
 				# Neutral Vietnamese-style storefront stripe and shallow awning.
 				var q:=center+outward*.28+Vector3.UP*2.65
 				var basis:=Basis(Vector3.UP,yaw).scaled(Vector3(minf(length-.7,4.5),.45,.55))
-				trim.append({"transform":Transform3D(basis,q),"color":palette[(i+j)%palette.size()]})
-	_make_details("FacadeWindows",windows)
-	_make_details("FacadeAwnings",trim)
+				var tile:=Vector2i(floori(q.x/100.0),floori(q.z/100.0))
+				if not trim.has(tile):trim[tile]=[]
+				trim[tile].append({"transform":Transform3D(basis,q),"color":palette[(i+j)%palette.size()]})
+	for tile in windows:
+		_make_details("FacadeWindows",windows[tile])
+	for tile in trim:
+		_make_details("FacadeAwnings",trim[tile])
 
-func _make_details(title:String,items:Array[Dictionary])->void:
+func _make_details(title:String,items:Array)->void:
 	if items.is_empty():return
 	var mesh:=BoxMesh.new()
 	mesh.size=Vector3.ONE
@@ -156,6 +166,8 @@ func _make_details(title:String,items:Array[Dictionary])->void:
 		mm.set_instance_color(i,items[i].color)
 	var mi:=MultiMeshInstance3D.new()
 	mi.name=title
+	mi.visibility_range_end=145.0
+	mi.visibility_range_end_margin=15.0
 	mi.multimesh=mm
 	mi.material_override=mat
 	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

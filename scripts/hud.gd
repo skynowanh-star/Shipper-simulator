@@ -42,6 +42,7 @@ var job_popup: Control
 var job_popup_box: VBoxContainer
 
 # Mid-left order phone card
+var start_shift_button: Button
 var order_card: PanelContainer
 var order_card_style: StyleBoxFlat
 var order_stage_badge: Label
@@ -299,6 +300,8 @@ func _build_order_card() -> void:
 	order_detail_label = _make_label(vbox, "Kiểm tra xăng và sẵn sàng nhận đơn.", 14, COL_MUTED)
 	order_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
+	start_shift_button = _button_in(vbox, "VÀO CA NGAY • 07:00", _start_shift_now, true)
+	start_shift_button.hide()
 	quality_row = HBoxContainer.new()
 	quality_row.add_theme_constant_override("separation", 10)
 	quality_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -310,6 +313,10 @@ func _build_order_card() -> void:
 	var m_int := _make_meter(quality_row, "Nguyên", Color("#2dd4bf"))
 	integrity_bar = m_int[0]
 	integrity_val = m_int[1]
+
+func _start_shift_now() -> void:
+	if GameState.start_shift_now() and GameState.order.is_empty():
+		orders.generate_offer()
 
 func _build_minimap_card() -> void:
 	minimap_card = PanelContainer.new()
@@ -1197,6 +1204,7 @@ func _update_work() -> void:
 	speed_label.text = "%d km/h%s" % [kmh, " • Đường trơn" if GameState.rain else ""]
 
 	var order := GameState.order
+	start_shift_button.visible = GameState.phase == "morning"
 	if GameState.phase == "morning":
 		quality_row.hide()
 		var story := GameState.daily_story
@@ -1205,7 +1213,7 @@ func _update_work() -> void:
 		order_deadline_label.text = "07:00 mở app"
 		order_title_label.text = str(story.get("title", "Chuẩn bị vào ca giao hàng"))
 		order_detail_label.text = str(story.get("summary", "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."))
-		nav_direction_label.text = "07:00 bắt đầu ca"
+		nav_direction_label.text = "Bấm VÀO CA NGAY để bắt đầu"
 		order_card_style.border_color = COL_BORDER
 	elif order.is_empty():
 		quality_row.hide()

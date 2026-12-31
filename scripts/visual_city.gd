@@ -27,6 +27,9 @@ var _mesh_cache: Dictionary = {}
 var _batches: Dictionary = {}
 var _tiles: Dictionary = {}
 var _pedestrians: Array[Dictionary] = []
+var _walking_sites: Array = []
+var extra_lots: Array[Dictionary] = []
+var _pedestrian_timer := 0.0
 var _ticks := .25
 var placed_facades := 0
 var placed_props := 0
@@ -42,6 +45,7 @@ func setup(g: RefCounted) -> void:
 	_make_frontage()
 	_make_street_props()
 	_make_lane_markings()
+	_load_population()
 	_finish_batches()
 	_make_pedestrians()
 	for i in 3:
@@ -289,50 +293,100 @@ func _outside_buildings(p: Vector3) -> bool:
 		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),poly):return false
 	return true
 
+func _load_population() -> void:
+	var resource:=load("res://assets/zones/osm_city_v2/city_population.tres") as Resource
+	if resource==null:return
+	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
+	if not data is Dictionary:return
+	_walking_sites=data.get("walks",[])
+	var tile_bodies:Dictionary={}
+	for v in data.get("lots",[]):
+		var p:=Vector3(float(v[0]),0,float(v[1]))
+		var yaw:=float(v[2])
+		var path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[int(v[3])])+".glb"
+		var mesh_data:=_mesh_data(path)
+		if mesh_data.is_empty():continue
+		var box:AABB=mesh_data.aabb
+		if box.size.x<.1 or box.size.z<.1 or box.size.y<.1:continue
+		var sc:=Vector3(5.0/box.size.x,1.0,7.0/box.size.z)
+		var basis:=Basis(Vector3.UP,yaw).scaled_local(sc)
+		var pivot:=p-basis*Vector3(box.get_center().x,box.position.y,box.get_center().z)
+		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		if ResourceLoader.exists(lod_path):
+			_queue(path,Transform3D(basis,pivot),"near")
+			var low:=_mesh_data(lod_path)
+			if not low.is_empty():
+				var low_box:AABB=low.aabb
+				var low_basis:=Basis(Vector3.UP,yaw).scaled_local(Vector3(5.0/maxf(.1,low_box.size.x),box.size.y/maxf(.1,low_box.size.y),7.0/maxf(.1,low_box.size.z)))
+				_queue(lod_path,Transform3D(low_basis,p-low_basis*Vector3(low_box.get_center().x,low_box.position.y,low_box.get_center().z)),"far")
+		else:
+			_queue(path,Transform3D(basis,pivot))
+		var tile:=_tile_id(p)
+		if not tile_bodies.has(tile):
+			var tile_body:=StaticBody3D.new()
+			tile_body.name="FictionalStreetTile_%d_%d"%[tile.x,tile.y]
+			add_child(tile_body)
+			tile_bodies[tile]=tile_body
+		var body:StaticBody3D=tile_bodies[tile]
+		var collision:=CollisionShape3D.new()
+		var shape:=BoxShape3D.new()
+		shape.size=Vector3(5.0,box.size.y*sc.y,7.0)
+		collision.shape=shape
+		collision.position=p+Vector3.UP*shape.size.y*.5
+		collision.rotation.y=yaw
+		body.add_child(collision)
+		extra_lots.append({"pos":p,"body":body})
+		graph.fictional_lot_centers.append(p)
+
 func _make_pedestrians() -> void:
-	# Visible walking routes beside the road, only away from intersections, bays
-	# and building footprints. Each pedestrian remains decorative and never
-	# blocks an actual lane, so no unfair collision penalties can occur.
-	var sites: Array[Dictionary] = []
-	for i in graph.street_furniture.size():
-		if sites.size()>=160:break
-		var site: Dictionary = graph.street_furniture[i]
-		var p: Vector3 = graph.point_xz(site.position_xz)
-		var d: Vector3 = graph.point_xz(site.approach_xz).normalized()
-		if d.length()<.1:continue
-		var a := p-d*2.5
-		var b := p+d*2.5
-		var road: Dictionary = graph.nearest_edge(a)
-		var road_b: Dictionary = graph.nearest_edge(b)
-		if road.is_empty() or road_b.is_empty():continue
-		if float(road.distance)<float(road.edge.width_m)*.5+.5 or float(road_b.distance)<float(road_b.edge.width_m)*.5+.5:continue
-		if not _outside_buildings(a) or not _outside_buildings(b):continue
-		var clear := true
-		for stop in graph.stops:
-			var pos: Vector3 = graph.point_xz(stop.position_xz)
-			if pos.distance_to(p)<6.5:clear=false;break
-		if not clear:continue
-		sites.append({"a":a,"b":b})
-	for i in sites.size():
-		var site: Dictionary = sites[i]
-		var path := ROOT+"variety/npc/"+str(VARIETY_PEOPLE[i%VARIETY_PEOPLE.size()])+".glb"
-		if not ResourceLoader.exists(path):path=ROOT+"vehicles/npc/"+str(PEOPLE[i%PEOPLE.size()])+".glb"
-		var packed := load(path) as PackedScene
+	# Pool of 24 diverse animated walking NPCs; all positions come from the
+	# validated sidewalk routes. No world-wide character nodes or lane blocking.
+	if _walking_sites.is_empty():return
+	for i in mini(24,_walking_sites.size()):
+		var path:=ROOT+"variety/npc/"+str(VARIETY_PEOPLE[i%VARIETY_PEOPLE.size()])+".glb"
+		var packed:=load(path) as PackedScene
 		if packed==null:continue
-		var node := packed.instantiate() as Node3D
+		var node:=packed.instantiate() as Node3D
 		people_types_used[path]=int(people_types_used.get(path,0))+1
 		add_child(node)
-		node.position=site.a
 		node.visible=false
-		var sc := .91+float(i%5)*.045
-		node.scale = Vector3(sc*(.93+float(i%3)*.07),sc,sc)
+		var sc:=.91+float(i%5)*.045
+		node.scale=Vector3(sc*(.93+float(i%3)*.07),sc,sc)
 		for mi in node.find_children("*","MeshInstance3D",true,false):
 			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var arms: Array[Node3D] = []
+		var limbs:Array[Node3D]=[]
 		for part in ["ArmLeft","ArmRight","LegLeft","LegRight"]:
-			var limb := node.find_child(part,true,false) as Node3D
-			if limb!=null:arms.append(limb)
-		_pedestrians.append({"node":node,"a":site.a,"b":site.b,"phase":float(i%7)*.17,"limbs":arms})
+			var limb:=node.find_child(part,true,false) as Node3D
+			if limb!=null:limbs.append(limb)
+		_pedestrians.append({"node":node,"a":Vector3.ZERO,"b":Vector3.ZERO,"phase":float(i%7)*.17,"limbs":limbs,"site":-1})
+
+func _refresh_pedestrian_population(pos:Vector3)->void:
+	if _pedestrians.is_empty():return
+	var claimed:Dictionary={}
+	var unassigned:Array[Dictionary]=[]
+	for ped in _pedestrians:
+		if int(ped.site)>=0 and (ped.a as Vector3).distance_to(pos)<100.0:
+			claimed[ped.site]=true
+		else:
+			ped.site=-1
+			ped.node.visible=false
+			unassigned.append(ped)
+	if unassigned.is_empty():return
+	var candidates:Array[Vector2]=[]
+	for i in _walking_sites.size():
+		if claimed.has(i):continue
+		var w:Array=_walking_sites[i]
+		var d:=Vector3(float(w[0]),0,float(w[1])).distance_to(pos)
+		if d>15.0 and d<88.0:candidates.append(Vector2(d,float(i)))
+	candidates.sort_custom(func(a:Vector2,b:Vector2):return a.x<b.x)
+	for i in mini(unassigned.size(),candidates.size()):
+		var ped:Dictionary=unassigned[i]
+		var index:=int(candidates[i].y)
+		var w:Array=_walking_sites[index]
+		ped.site=index
+		ped.a=Vector3(float(w[0]),0,float(w[1]))
+		ped.b=Vector3(float(w[2]),0,float(w[3]))
+		ped.node.position=ped.a
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(player):
@@ -362,7 +416,12 @@ func _process(dt: float) -> void:
 				var use_near:=distance<threshold+(12.0 if near.visible else -12.0)
 				near.visible=use_near
 				far.visible=not use_near
+	_pedestrian_timer+=dt
+	if _pedestrian_timer>=.5:
+		_pedestrian_timer=0.0
+		_refresh_pedestrian_population(player.global_position)
 	for ped in _pedestrians:
+		if int(ped.site)<0:continue
 		var node:Node3D=ped.node
 		node.visible=node.position.distance_to(player.global_position)<75.0
 		if not node.visible and (ped.a as Vector3).distance_to(player.global_position)>76.0:continue

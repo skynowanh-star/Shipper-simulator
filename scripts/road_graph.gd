@@ -7,6 +7,7 @@ var stops: Array = []
 var footprints: Array = []
 var building_heights: Array = []
 var street_furniture: Array = []
+var fictional_lot_centers:=PackedVector3Array()
 var bounds := Rect2()
 var reverse_adjacency: Dictionary = {}
 var adjacency: Dictionary = {}
@@ -72,6 +73,7 @@ func load_data(path: String) -> bool:
 	footprints.clear()
 	building_heights.clear()
 	street_furniture.clear()
+	fictional_lot_centers.clear()
 	adjacency.clear()
 	reverse_adjacency.clear()
 	edge_by_id.clear()

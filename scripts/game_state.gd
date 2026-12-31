@@ -94,6 +94,13 @@ func resume_game() -> void:
 		phase_changed.emit(phase)
 		changed.emit()
 
+## Optional skip of preparation only. Never advances a live order or a completed shift.
+func start_shift_now() -> bool:
+	if not running or phase != "morning" or not order.is_empty():
+		return false
+	advance_clock(maxf(0.0, float(Config.WORK_START) - minute))
+	return phase == "work"
+
 func _process(delta: float) -> void:
 	if not running or phase == "room":
 		return

@@ -23,6 +23,7 @@ const ROAD_ROOT := "res://assets/runtime_visuals/road_details/"
 var officers: Array[Dictionary] = []
 var _officer_nodes: Dictionary = {}
 var _visual_scenes: Dictionary = {}
+var _population_timer := 0.0
 
 func _visual_model(name: String) -> Node3D:
 	var path := ROAD_ROOT+name+".glb"
@@ -33,6 +34,8 @@ func _visual_model(name: String) -> Node3D:
 	return scene.instantiate() as Node3D if scene!=null else null
 
 func _outside_footprint(p:Vector3)->bool:
+	for center in graph.fictional_lot_centers:
+		if p.distance_squared_to(center)<4.65*4.65:return false
 	for polygon in graph.footprints_near(p,1.0):
 		var poly:=PackedVector2Array()
 		for v in polygon:poly.append(Vector2(float(v[0]),float(v[1])))
@@ -353,10 +356,11 @@ func _build_vehicles()->void:
 	var fallback:=meshes.get("AiBike") as Mesh
 	if fallback==null:return
 	# A wider city gets a modest moving population, not an unlimited spawn pool.
-	var bike_count:=12 if graph.bounds.size.x>500.0 else 6
+	var bike_count:=16 if graph.bounds.size.x>500.0 else 6
 	for i in bike_count:
-		var a:=int(graph.stops[i%8].exit_node)
-		var b:=int(graph.stops[(i+5)%8].entry_node)
+		var stops: int = graph.stops.size()
+		var a:=int(graph.stops[posmod(i*7,stops)].exit_node)
+		var b:=int(graph.stops[posmod(i*7+5,stops)].entry_node)
 		var ids:=_walk_cycle(a,b)
 		if ids.size()<5:continue
 		_add_graph_vehicle(ids,"ai_motorbike_commuter",Vector3(.8,1.55,1.9),i,fallback)
@@ -423,6 +427,70 @@ func _legal_speed(p:Vector3,direction:Vector3,half_length:float=1.04)->float:
 			return minf(4.8,maxf(0.,(along-half_length-.12)*1.2))
 	return 4.8
 
+## Recycle only distant vehicles onto real directed routes near the rider.
+## No additional active bodies, and no visible teleport at the next intersection.
+func _populate_near_player() -> void:
+	if not is_instance_valid(player) or graph.bounds.size.x < 500.0:return
+	var p:Vector3=player.position
+	var nearby:=0
+	var nearby_cars:=0
+	var distant:Array[Dictionary]=[]
+	for v in vehicles:
+		var pos:Vector3=v.body.position
+		if v.started and pos.distance_to(p)<125.0:
+			nearby+=1
+			if float(v.half.x)>.7:nearby_cars+=1
+		elif not v.started or pos.distance_to(p)>175.0:distant.append(v)
+	if nearby>=8 and nearby_cars>=1:return
+	var local:Array=graph.edges_near(p,125.0)
+	if local.is_empty():return
+	var recycled:=0
+	var route_budget:=18
+	distant.sort_custom(func(a:Dictionary,b:Dictionary):return float(a.half.x)>float(b.half.x))
+	for v in distant:
+		if recycled>=2 or route_budget<=0:break
+		var wide:bool=float(v.half.x)>.7
+		if nearby+recycled>=8 and (not wide or nearby_cars>=1):continue
+		for k in mini(local.size(),36):
+			if route_budget<=0:break
+			var e:Dictionary=local[posmod(k*17+int(v.ordinal)*13+floori(time),local.size())]
+			if wide and float(e.width_m)<6.8:continue
+			var a:int=int(e.a)
+			var b:int=int(e.b)
+			var anchor:Vector3=graph.positions[a]
+			if anchor.distance_to(p)<45.0 or anchor.distance_to(p)>120.0:continue
+			var ids:PackedInt32Array
+			# Adjacent nodes may form a tiny U-turn; choose an independent endpoint.
+			var other:Dictionary=local[posmod(k*23+int(v.ordinal)*5+9,local.size())]
+			b=int(other.b)
+			if anchor.distance_to(graph.positions[b])<30.0:continue
+			if wide:
+				if float(other.width_m)<6.8:continue
+				route_budget-=1
+				var forward:=_wide_route(a,b)
+				var back:=_wide_route(b,a)
+				if forward.size()<3 or back.size()<3:continue
+				ids=forward.duplicate()
+				for j in range(1,back.size()-1):ids.append(back[j])
+			else:
+				route_budget-=1
+				ids=_walk_cycle(a,b)
+			if ids.size()<5:continue
+			var path:=_lane_path(ids)
+			var dir:Vector3=(path[1]-path[0]).normalized()
+			var yaw:=atan2(-dir.x,-dir.z)
+			if not _clear(v,path[0],yaw):continue
+			v.body.position=path[0]
+			v.body.rotation.y=yaw
+			v.body.visible=true
+			v.path=path
+			v.target=1
+			v.speed=0.0
+			v.started=true
+			recycled+=1
+			if wide:nearby_cars+=1
+			break
+
 func _physics_process(dt:float)->void:
 	if graph==null:return
 	var visible_now:=is_visible_in_tree()
@@ -433,6 +501,10 @@ func _physics_process(dt:float)->void:
 		_has_last=false
 		return
 	time+=dt
+	_population_timer+=dt
+	if _population_timer>=1.0:
+		_population_timer=0.0
+		_populate_near_player()
 	_refresh_signals()
 	for o in officers:
 		var npc:Node3D=o.node

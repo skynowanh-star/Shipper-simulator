@@ -206,6 +206,8 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 		graph_traffic.queue_free()
 		graph_traffic = null
 	if Config.active_road_graph != null:
+		# Decorative lot collision is also respected by the separate traffic graph.
+		Config.active_road_graph.fictional_lot_centers = city.graph.fictional_lot_centers.duplicate()
 		graph_traffic = GraphTrafficScript.new()
 		graph_traffic.name = "GraphTraffic"
 		add_child(graph_traffic)
