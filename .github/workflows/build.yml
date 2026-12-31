@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
       ios_runner:
-        description: "macOS runner for the iOS job (choose Intel if Arm runners are queued)"
+        description: "macOS runner for iOS (requires iOS 26+ SDK; prefer macos-latest)"
         type: choice
         default: macos-latest
         options:
@@ -141,6 +141,38 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode with iOS 26+ SDK (Godot 4.8)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Godot 4.8 release templates reference Metal symbols from the iOS 26 SDK.
+          # Some runner images (notably macos-15-intel) default to Xcode 16.4.
+          compatible_sdk() {
+            [[ "$1" =~ ^([0-9]+)(\.|$) ]] && (( BASH_REMATCH[1] >= 26 ))
+          }
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+          if ! compatible_sdk "$sdk"; then
+            selected=""
+            for app in /Applications/Xcode*.app; do
+              dev="$app/Contents/Developer"
+              [[ -d "$dev" ]] || continue
+              candidate="$(DEVELOPER_DIR="$dev" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+              if compatible_sdk "$candidate"; then
+                selected="$dev"
+                break
+              fi
+            done
+            if [[ -z "$selected" ]]; then
+              echo "::error::Godot 4.8 requires an iOS 26+ SDK. Choose macos-latest or macos-26-intel."
+              exit 1
+            fi
+            export DEVELOPER_DIR="$selected"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          compatible_sdk "$sdk" || { echo "::error::Incompatible iOS SDK: $sdk"; exit 1; }
+          echo "Using iPhoneOS SDK $sdk"
       - name: Install Godot editor and matching templates
         shell: bash
         run: |
