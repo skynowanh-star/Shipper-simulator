@@ -1,0 +1,187 @@
+name: Manual mobile build
+on:
+  workflow_dispatch:
+    inputs:
+      android:
+        description: "Android debug APK"
+        type: boolean
+        default: true
+      android_release:
+        description: "Also build signed release APK (requires Android Secrets)"
+        type: boolean
+        default: false
+      android_aab:
+        description: "Also build signed Android App Bundle (requires Android Secrets)"
+        type: boolean
+        default: false
+      ios:
+        description: "Build unsigned iOS IPA (macOS minutes)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: "4.8-stable"
+
+jobs:
+  android:
+    if: ${{ inputs.android || inputs.android_release || inputs.android_aab }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.1.0" "ndk;29.0.14206865" "cmake;3.22.1"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-${GODOT_VERSION}.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          SETTINGS
+      - name: Install Godot editor and matching templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and smoke test (isolated save)
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --editor --path . --import --quit
+          XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/smoke.tscn
+      - name: Build debug APK
+        if: ${{ inputs.android }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          "$GODOT" --headless --path . --install-android-build-template --export-debug "Android APK" build/ShipperSimulator-v1.0-debug.apk
+          test -s build/ShipperSimulator-v1.0-debug.apk
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify build/ShipperSimulator-v1.0-debug.apk
+      - name: Build signed release outputs
+        if: ${{ inputs.android_release || inputs.android_aab }}
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          WANT_APK: ${{ inputs.android_release }}
+          WANT_AAB: ${{ inputs.android_aab }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" || -z "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" ]]; then
+            echo "::error::Release requires ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          umask 077
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          unset KEYSTORE_B64
+          mkdir -p build
+          install_template=()
+          if [[ ! -d android/build ]]; then install_template=(--install-android-build-template); fi
+          if [[ "$WANT_APK" == true ]]; then
+            "$GODOT" --headless --path . "${install_template[@]}" --export-release "Android APK" build/ShipperSimulator-v1.0-release.apk
+            test -s build/ShipperSimulator-v1.0-release.apk
+            "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify build/ShipperSimulator-v1.0-release.apk
+            install_template=()
+          fi
+          if [[ "$WANT_AAB" == true ]]; then
+            "$GODOT" --headless --path . "${install_template[@]}" --export-release "Android AAB" build/ShipperSimulator-v1.0-release.aab
+            test -s build/ShipperSimulator-v1.0-release.aab
+            jarsigner -verify build/ShipperSimulator-v1.0-release.aab
+          fi
+      - name: Upload APK and AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShipperSimulator-Android
+          path: |
+            build/*.apk
+            build/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    if: ${{ inputs.ios }}
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot editor and matching templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
+          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_macos.universal.zip" -o "$RUNNER_TEMP/godot.zip"
+          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          ditto -x -k "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
+          mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          godot_bin="$(find "$RUNNER_TEMP/godot" -type f -path '*/Contents/MacOS/Godot' -print -quit)"
+          test -x "$godot_bin"
+          echo "GODOT=$godot_bin" >> "$GITHUB_ENV"
+      - name: Export unsigned Xcode project
+        shell: bash
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # Placeholder only for unsigned build; optional real Team ID if exporter requires it.
+          if [[ -n "$IOS_TEAM_ID" ]]; then
+            [[ "$IOS_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::IOS_TEAM_ID must be 10 alphanumeric characters."; exit 1; }
+            sed -i '' "s/application\/app_store_team_id=\"0000000000\"/application\/app_store_team_id=\"$IOS_TEAM_ID\"/" export_presets.cfg
+          fi
+          "$GODOT" --headless --editor --path . --import --quit
+          mkdir -p "$RUNNER_TEMP/ios"
+          "$GODOT" --headless --path . --export-release "iOS Xcode" "$RUNNER_TEMP/ios/ShipperSimulator.ipa"
+          test -d "$RUNNER_TEMP/ios/ShipperSimulator.xcodeproj"
+      - name: Compile iPhone device app (no signing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$RUNNER_TEMP/ios/ShipperSimulator.xcodeproj" \
+            -target ShipperSimulator -configuration Release -sdk iphoneos \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/ios-products" build
+          test -d "$RUNNER_TEMP/ios-products/ShipperSimulator.app"
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" build
+          ditto "$RUNNER_TEMP/ios-products/ShipperSimulator.app" "$RUNNER_TEMP/ipa/Payload/ShipperSimulator.app"
+          output="$GITHUB_WORKSPACE/build/ShipperSimulator-v1.0-unsigned.ipa"
+          (cd "$RUNNER_TEMP/ipa" && zip -q -r -y "$output" Payload)
+          unzip -t "$output"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShipperSimulator-iOS-unsigned
+          path: build/ShipperSimulator-v1.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
