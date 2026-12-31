@@ -144,7 +144,7 @@ const NAV := {"near_enter": 15.0, "near_exit": 18.0, "hold_far": 0.30, "hold_nea
 
 ## Đèn giao thông (giây thực): chu kỳ = 2 × (green + yellow + all_red).
 const TRAFFIC := {"green": 9.0, "yellow": 2.5, "all_red": 1.0, "stop_line": 5.5, "violation_min_speed": 2.0,
-	"violation_cooldown": 3.0, "ai_speed_bike": 7.5, "ai_speed_car": 6.0, "ai_lane_offset": 2.2, "ai_follow_gap": 6.0}
+	"violation_cooldown": 10.0, "violation_release_radius": 12.0, "ai_speed_bike": 7.5, "ai_speed_car": 6.0, "ai_lane_offset": 2.2, "ai_follow_gap": 6.0}
 ## AI chạy tuyến cố định: vòng chữ nhật theo đường lưới [lưới x0, z0, x1, z1], chiều kim đồng hồ nếu cw.
 const AI_ROUTES := [
 	{"kind": "bike", "rect": [-1, -1, 1, 1], "cw": true, "count": 3},
@@ -155,6 +155,10 @@ const AI_ROUTES := [
 const POLICE := {"posts": [{"grid": [-1, -1], "corner": [1, -1]}, {"grid": [1, 1], "corner": [-1, -1]}],
 	"witness_radius": 38.0, "radius_per_warning": 0.25, "warn_limit": 3,
 	"fine_red_light": 100000, "fine_stars": 0.15, "warning_decay_per_day": 1}
+## Giới hạn chi phí đường phố trong game (không đổi khung luật tham chiếu trong JSON).
+const ROAD_BALANCE := {"daily_cap": 200000, "debt_floor": -100000,
+	"collision_light": 25000, "collision_medium": 45000, "collision_severe": 80000,
+	"contact_release_seconds": 2.5}
 ## Dịch vụ ven đường (tương tác bằng nút `interact`, bán kính `radius`).
 const SERVICES := {
 	"gas": {"label": "TRẠM XĂNG", "pos": [0.0, -16.0], "color": "#ef4444"},

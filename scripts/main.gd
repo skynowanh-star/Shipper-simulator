@@ -25,9 +25,13 @@ var _rain_layer_a: Node3D
 var _rain_layer_b: Node3D
 var _marker_base_color := Color("#ccfbf1")
 var _marker_beam_alpha := 0.56
-var _boot_frames := 0
+var _startup_cover: CanvasLayer
+var _startup_elapsed := 0.0
+var _stable_landscape_frames := 0
+var _last_window_size := Vector2i.ZERO
 var _edge_cooldown := 0.0
 var _orientation_retry_timer := 0.0
+var _orientation_retries := 0
 
 static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> DisplayServer.ScreenOrientation:
 	# On iPhone, Godot maps SCREEN_REVERSE_LANDSCAPE to UIInterfaceOrientationLandscapeRight
@@ -41,9 +45,63 @@ static func compute_impact_score(impact_speed: float, is_ai_vehicle: bool) -> fl
 	var base := clampf((impact_speed - 1.5) / (max_v - 1.5) * 85.0, 1.0, 95.0)
 	return clampf(base + (15.0 if is_ai_vehicle else 0.0), 1.0, 100.0)
 
-func _enforce_landscape() -> void:
+func _enter_tree() -> void:
+	# Project setting is applied by the native app before splash; don't repeatedly recreate
+	# the surface after startup when orientation is already correct.
+	_enforce_landscape()
+
+func _enforce_landscape(retry_portrait: bool = false) -> void:
 	if OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(preferred_landscape_orientation())
+		var target := preferred_landscape_orientation()
+		if DisplayServer.screen_get_orientation() != target or retry_portrait:
+			DisplayServer.screen_set_orientation(target)
+
+func _build_startup_cover() -> void:
+	if OS.get_name() != "iOS":
+		return
+	_startup_cover = CanvasLayer.new()
+	_startup_cover.name = "StartupCover"
+	_startup_cover.layer = 100
+	add_child(_startup_cover)
+	var cover := ColorRect.new()
+	cover.color = Color("#10212b")
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_startup_cover.add_child(cover)
+	var label := Label.new()
+	label.text = "Đang mở game…"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 22)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(label)
+
+func _update_mobile_orientation(delta: float) -> void:
+	if not OS.has_feature("mobile"):
+		return
+	var window_size := get_window().size
+	var landscape := window_size.x > window_size.y and window_size.y > 0
+	if landscape:
+		_orientation_retry_timer = 0.0
+		_orientation_retries = 0
+	elif _orientation_retries < 3:
+		_orientation_retry_timer += delta
+		# One retry per second only when the host is actually portrait; not per rendered frame.
+		if _orientation_retry_timer >= 1.0:
+			_orientation_retry_timer = 0.0
+			_orientation_retries += 1
+			_enforce_landscape(true)
+	if is_instance_valid(_startup_cover):
+		_startup_elapsed += delta
+		if landscape and window_size == _last_window_size:
+			_stable_landscape_frames += 1
+		else:
+			_stable_landscape_frames = 0
+		_last_window_size = window_size
+		# Keep an opaque, splash-matching frame until geometry settles. Bounded fallback
+		# avoids a permanent cover when the container refuses a rotation request.
+		if (_stable_landscape_frames >= 3 and _startup_elapsed >= 0.15) or _startup_elapsed >= 2.0:
+			_startup_cover.queue_free()
+			_startup_cover = null
 
 func _ready() -> void:
 	_build_rain_layers()
@@ -53,8 +111,7 @@ func _ready() -> void:
 	player.collision_impact.connect(_on_collision_impact)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
-	_enforce_landscape()
-	_enforce_landscape.call_deferred()
+	_build_startup_cover()
 	hud.configure(player, orders)
 	hud.touch_controls.interact_requested.connect(_interact)
 	_apply_zone_contract()
@@ -100,7 +157,8 @@ func load_zone(zone_id: String) -> bool:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_enforce_landscape()
-		_boot_frames = mini(_boot_frames, 4)
+		_orientation_retry_timer = 0.0
+		_orientation_retries = 0
 
 func _on_collision_impact(impact_speed: float, _collider: Object, is_ai_vehicle: bool) -> void:
 	var score := compute_impact_score(impact_speed, is_ai_vehicle)
@@ -153,7 +211,6 @@ func _make_rain_multimesh(drop_mesh: BoxMesh, rng: RandomNumberGenerator, count:
 	return holder
 
 func _on_phase_changed(_phase: String) -> void:
-	_enforce_landscape()
 	_apply_profile()
 	_sync_environment(false)
 	var want_room := GameState.running and GameState.phase == "room"
@@ -262,6 +319,14 @@ func _sync_environment(force: bool) -> void:
 		$WorldEnvironment.environment.background_color = Color("#748899") if _was_raining else Color("#9ec8dc")
 		$WorldEnvironment.environment.ambient_light_energy = 0.65 if _was_raining else 0.78
 
+static func constrain_camera(desired: Vector3, extent: float) -> Vector3:
+	# No camera outside the map looking through the opaque perimeter gate.
+	var limit := maxf(1.0, extent - 0.9)
+	return Vector3(clampf(desired.x, -limit, limit), desired.y, clampf(desired.z, -limit, limit))
+
+func _camera_extent() -> float:
+	return float(city.get_extent()) if is_instance_valid(city) and city.has_method("get_extent") else Config.world_extent()
+
 func _snap_camera() -> void:
 	if GameState.running and GameState.phase == "room":
 		camera.fov = 52.0
@@ -269,25 +334,12 @@ func _snap_camera() -> void:
 		camera.look_at(room.get_camera_target())
 	else:
 		camera.fov = 66.0
-		camera.position = player.position + player.transform.basis.z * 8.8 + Vector3.UP * 6.2
+		camera.position = constrain_camera(player.position + player.transform.basis.z * 8.8 + Vector3.UP * 6.2, _camera_extent())
 		camera.look_at(player.position + Vector3.UP * 1.05)
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
-	# Re-assert landscape across initial SwiftUI viewDidAppear frames and if a host container briefly starts portrait.
-	if OS.has_feature("mobile"):
-		if _boot_frames <= 45:
-			_boot_frames += 1
-			if _boot_frames in [1, 5, 18, 45]:
-				_enforce_landscape()
-		var win := get_window()
-		if win != null and win.size.x > 0 and win.size.x < win.size.y:
-			_orientation_retry_timer += delta
-			if _orientation_retry_timer >= 0.3:
-				_orientation_retry_timer = 0.0
-				_enforce_landscape()
-		else:
-			_orientation_retry_timer = 0.0
+	_update_mobile_orientation(delta)
 
 	var want_night_lights := GameState.running and (bool(Config.time_of_day_profile(GameState.minute).lights_on) or GameState.phase == "summary")
 	if GameState.rain != _was_raining or want_night_lights != _was_night_lights:
@@ -305,7 +357,8 @@ func _process(delta: float) -> void:
 	else:
 		var speed_pull := clampf(absf(float(player.speed)) / 17.0, 0.0, 1.0)
 		var desired: Vector3 = player.position + player.transform.basis.z * (8.6 + speed_pull * 1.3) + Vector3.UP * (6.1 + speed_pull * 0.5)
-		camera.position = camera.position.lerp(desired, 1.0 - exp(-delta * 8.0))
+		var extent := _camera_extent()
+		camera.position = constrain_camera(camera.position.lerp(constrain_camera(desired, extent), 1.0 - exp(-delta * 8.0)), extent)
 		camera.look_at(player.position + Vector3.UP * 1.05 - player.transform.basis.z * (0.8 + speed_pull * 1.1))
 
 	if rain_fx.visible and _rain_layer_a != null and _rain_layer_b != null:
