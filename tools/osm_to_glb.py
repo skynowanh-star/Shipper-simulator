@@ -24,6 +24,8 @@ EPS = 1e-7
 LAT_METERS = 110540.0
 LON_METERS = 111320.0
 DEMO_BBOX = (106.700, 10.770, 106.703, 10.773)
+ZONE_IDS = ("city", "rural", "mountain")
+ZONE_MANIFEST = Path(__file__).resolve().parents[1] / "data" / "zones_manifest.json"
 ROAD_WIDTHS = {
     "motorway": 12., "trunk": 10., "primary": 9., "secondary": 8.,
     "tertiary": 7., "residential": 6., "unclassified": 6., "service": 4.,
@@ -783,6 +785,17 @@ def bake(args):
                       "limits":{"max_triangles":args.max_triangles,"max_glb_bytes":args.max_glb_bytes}},
         "pickup_candidates":points["pickup"],"dropoff_candidates":points["dropoff"],"warnings":warnings,
     }
+    # Optional additive metadata; legacy bakes retain the exact v1 shape and bytes.
+    if getattr(args, "zone", None):
+        metadata["zone"] = {
+            "id": args.zone,
+            "manifest_schema_version": 1,
+            "applied_profile": {
+                key: getattr(args, key) for key in
+                ("scale", "terrain_step", "simplify", "max_span", "max_points_per_kind",
+                 "max_triangles", "max_glb_bytes", "road_lift", "max_snap")
+            },
+        }
     args.out_dir.mkdir(parents=True,exist_ok=True)
     # Validate/serialize completely before writing either output; no partial bake on geometry/budget failure.
     meta_text=json.dumps(metadata,ensure_ascii=False,indent=2,allow_nan=False)+"\n"
@@ -812,14 +825,58 @@ def positive_int(value):
     return n
 
 
-def parser():
+def _unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate manifest key: {key}")
+        result[key] = value
+    return result
+
+
+def load_zone_profile(path: Path, zone: str) -> dict:
+    """Read only the offline bake contract; never enable or modify a runtime zone."""
+    if zone not in ZONE_IDS:
+        raise ValueError(f"unknown zone {zone!r}")
+    doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json)
+    if not isinstance(doc, dict) or type(doc.get("schema_version")) is not int or doc["schema_version"] != 1:
+        raise ValueError("zones manifest requires schema_version 1")
+    zones = doc.get("zones")
+    if not isinstance(zones, dict) or set(zones) != set(ZONE_IDS):
+        raise ValueError("zones manifest must define city, rural, mountain")
+    item = zones[zone]
+    if not isinstance(item, dict) or not isinstance(item.get("bake_profile"), dict):
+        raise ValueError(f"{zone}: invalid bake_profile")
+    profile = item["bake_profile"]
+
+    def checked(value, name, lo, hi, integer=False):
+        # bool is not accepted as a numeric option.
+        if type(value) not in ((int,) if integer else (int, float)) or not math.isfinite(value) or not lo <= value <= hi:
+            raise ValueError(f"{zone}: invalid {name}; expected {'integer ' if integer else ''}{lo}..{hi}")
+        return value
+
+    return {
+        "scale": checked(profile.get("scale"), "scale", .01, 100),
+        "terrain_step": checked(profile.get("terrain_step"), "terrain_step", .1, 2000),
+        "simplify": checked(profile.get("simplify"), "simplify", .001, 2000),
+        "max_span": checked(profile.get("max_span"), "max_span", 12, 2000),
+        "max_points_per_kind": checked(profile.get("max_points_per_kind"), "max_points_per_kind", 4, 128, True),
+        "max_triangles": checked(item.get("static_triangle_budget"), "static_triangle_budget", 1, 35000, True),
+        "max_glb_bytes": checked(item.get("max_glb_bytes"), "max_glb_bytes", 1, 1500000, True),
+        "out_dir": Path("tools/out") / zone,
+    }
+
+
+def parser(defaults=None):
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     src=p.add_mutually_exclusive_group()
     src.add_argument("--osm",type=Path,help="Local OSM XML (.osm); no PBF/network")
     src.add_argument("--demo",action="store_true",help="Fictional sample geometry (default if no --osm)")
     p.add_argument("--bbox",nargs=4,type=float,metavar=("WEST","SOUTH","EAST","NORTH"),help="WGS84 bbox; crops OSM or locates synthetic demo")
     p.add_argument("--dem",type=Path,help="Optional EPSG:4326 ESRI ASCII elevation grid (.asc), heights in m")
-    p.add_argument("--out-dir",type=Path,default=Path("tools/out"),help="Output directory (map.glb + map_meta.json)")
+    p.add_argument("--zone", choices=ZONE_IDS, help="Use an offline zone bake profile (does not enable gameplay)")
+    p.add_argument("--manifest", type=Path, help="Custom zones manifest; requires --zone (default data/zones_manifest.json)")
+    p.add_argument("--out-dir",type=Path,default=Path("tools/out"),help="Output directory (map.glb + map_meta.json; tools/out/<zone> with --zone)")
     p.add_argument("--scale",type=positive,default=1.,help="Game units per meter (default 1)")
     p.add_argument("--terrain-step",type=positive,default=8.,help="DEM terrain grid spacing in m")
     p.add_argument("--simplify",type=positive,default=.75,help="Road centerline RDP tolerance m")
@@ -829,12 +886,24 @@ def parser():
     p.add_argument("--max-span",type=positive,default=2000.,help="Maximum selected bbox dimension m")
     p.add_argument("--max-triangles",type=positive_int,default=35000)
     p.add_argument("--max-glb-bytes",type=positive_int,default=1500000)
+    if defaults:
+        p.set_defaults(**defaults)
     return p
 
 
 def main(argv=None):
     args=parser().parse_args(argv)
     try:
+        if args.manifest is not None and args.zone is None:
+            raise ValueError("--manifest requires --zone")
+        if args.zone is not None:
+            profile = load_zone_profile(args.manifest or ZONE_MANIFEST, args.zone)
+            # Parse again with zone defaults so explicit flags still take precedence.
+            args = parser(profile).parse_args(argv)
+            # Profiles are hard upper limits for geometry, bytes, span and candidates.
+            for key in ("max_triangles", "max_glb_bytes", "max_span", "max_points_per_kind"):
+                if getattr(args, key) > profile[key]:
+                    raise ValueError(f"--{key.replace('_', '-')} exceeds {args.zone} zone cap ({profile[key]})")
         bake(args)
         return 0
     except (ValueError, OSError, ET.ParseError, KeyError, OverflowError) as exc:
