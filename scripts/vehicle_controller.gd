@@ -173,6 +173,7 @@ func trigger_interact_anim() -> void:
 	_interact_wave = 1.0
 
 func apply_shirt_material(mat: StandardMaterial3D) -> void:
+	if is_instance_valid(_visual_bike):_visual_bike.set_profile_color(mat.albedo_color)
 	if rider_mesh != null:
 		rider_mesh.material_override = mat
 	if left_arm != null:

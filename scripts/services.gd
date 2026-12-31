@@ -67,6 +67,9 @@ func _build_pad(id: String, station_mesh: Mesh, mat: StandardMaterial3D) -> void
 	var label := Label3D.new()
 	label.name = "Label_%s" % id
 	label.text = str(cfg.label)
+	if Config.active_road_graph != null:
+		if id=="room":label.text="PHÒNG TRỌ • ATM"
+		elif id=="repair":label.text="SỬA XE • CỬA HÀNG XE"
 	label.font_size = 28
 	label.pixel_size = 0.008
 	label.outline_size = 8

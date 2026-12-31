@@ -7,6 +7,15 @@ const BUILDINGS := [
 	"shophouse_cafe_hem_3f","shophouse_com_tam_3f","shophouse_nha_thuoc_3f",
 	"shophouse_pho_bo_4f","shophouse_sua_xe_2f","shophouse_tap_hoa_3f","shophouse_tra_sua_4f",
 ]
+const VARIETY_BUILDINGS := [
+	"facade_cho_truyen_thong_1f","facade_hem_quan_an_nho_2f","facade_kho_hang_logistics_1f",
+	"facade_nha_cu_phap_2f","facade_nha_moi_hien_dai_4f","facade_nha_ong_ban_cong_3f",
+	"facade_nha_ong_gac_lung_2f","facade_nha_pho_tiem_banh_3f","facade_tap_hoa_goc_2f",
+]
+const VARIETY_PEOPLE := [
+	"npc_ba_ngoai_cho","npc_chu_tho_xay_kho","npc_co_ban_hang_rong","npc_nam_cong_so",
+	"npc_nam_thanh_nien_the_thao","npc_nu_sinh_vien","npc_nu_van_phong","npc_ong_chu_huu_tri",
+]
 const PROPS := ["prop_power_pole_saigon","prop_street_tree_saigon","prop_banh_mi_cart","prop_signboard_vertical","prop_kaykit_delivery_crates_cc0","prop_kaykit_bench_cc0","prop_kaykit_dumpster_cc0"]
 const PEOPLE := ["npc_pedestrian_office","npc_pedestrian_student","npc_pedestrian_non_la"]
 const TILE_SIZE := 110.0
@@ -17,9 +26,12 @@ var _mesh_cache: Dictionary = {}
 var _batches: Dictionary = {}
 var _tiles: Dictionary = {}
 var _pedestrians: Array[Dictionary] = []
-var _ticks := 0.0
+var _ticks := .25
 var placed_facades := 0
 var placed_props := 0
+var facade_types_used: Dictionary = {}
+var people_types_used: Dictionary = {}
+var facility_facades: Dictionary = {}
 var _lamp_positions: Array[Vector3] = []
 var _night := false
 var _lights: Array[OmniLight3D] = []
@@ -74,15 +86,15 @@ func _mesh_data(path: String) -> Dictionary:
 func _tile_id(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/TILE_SIZE),floori(p.z/TILE_SIZE))
 
-func _queue(path: String, xf: Transform3D) -> void:
+func _queue(path: String, xf: Transform3D, lod_group: String = "shared") -> void:
 	var data := _mesh_data(path)
 	if data.is_empty():return
 	var tile := _tile_id(xf.origin)
 	for idx in data.meshes.size():
 		var entry: Dictionary = data.meshes[idx]
-		var key := "%d:%d:%s:%d" % [tile.x,tile.y,path,idx]
+		var key := "%d:%d:%s:%s:%d" % [tile.x,tile.y,lod_group,path,idx]
 		if not _batches.has(key):
-			_batches[key] = {"tile":tile,"mesh":entry.mesh,"material":entry.material,"transforms":[]}
+			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"material":entry.material,"transforms":[]}
 		_batches[key].transforms.append(xf*entry.xform)
 
 func _finish_batches() -> void:
@@ -91,6 +103,7 @@ func _finish_batches() -> void:
 		if not _tiles.has(tile_id):
 			var holder := Node3D.new()
 			holder.name = "VisualTile_%d_%d" % [tile_id.x,tile_id.y]
+			holder.visible=false
 			add_child(holder)
 			_tiles[tile_id] = holder
 		var mm := MultiMesh.new()
@@ -103,10 +116,18 @@ func _finish_batches() -> void:
 		inst.multimesh = mm
 		inst.material_override = batch.material
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_tiles[tile_id].add_child(inst)
+		var group_name: String=str(batch.group)
+		var group:Node3D=_tiles[tile_id].get_node_or_null(group_name)
+		if group==null:
+			group=Node3D.new()
+			group.name=group_name
+			group.visible=group_name!="far"
+			_tiles[tile_id].add_child(group)
+		group.add_child(inst)
 	_batches.clear()
 
 func _make_frontage() -> void:
+	var modules_to_place: Array[Dictionary]=[]
 	# Use a stable hash for facade choice; fit to the real footprint width/height.
 	# Existing OSM walls and roofs remain the backing mass, so only the front
 	# 0.5–0.8 m of each model extends from the wall into verified clearance.
@@ -144,30 +165,67 @@ func _make_frontage() -> void:
 		var modules := clampi(roundi(float(best.length)/5.0),1,5)
 		var width := float(best.length)/modules
 		for k in modules:
-			var name: String = BUILDINGS[posmod(i*13+k*7,BUILDINGS.size())]
-			if width<6.5 and name==BUILDINGS[0]:name=BUILDINGS[1]
-			var path := ROOT+"street/buildings/"+name+".glb"
-			var data := _mesh_data(path)
-			if data.is_empty():continue
-			var box: AABB = data.aabb
-			if box.size.x<.1 or box.size.y<.1 or box.size.z<.1:continue
-			var sx := minf(width*.94/box.size.x,1.4)
-			var sy := clampf(height*.98/box.size.y,.5,1.25)
-			# Depth is deliberately shallow because the real polygon is the backing wall.
-			var sz := .11
-			var outward_offset := minf(float(best.gap)-.75,.78)
-			var front := center+tangent*((k+.5)*width-float(best.length)*.5)+outward*outward_offset
-			var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3(sx,sy,sz))
-			var pivot := front - basis*Vector3(box.get_center().x,box.position.y,box.position.z)
-			# No decoration close to any order/service parking position.
-			var clear := true
+			var outward_offset:=minf(float(best.gap)-.75,1.10)
+			var front:=center+tangent*((k+.5)*width-float(best.length)*.5)+outward*outward_offset
+			var clear:=true
 			for stop in graph.stops:
 				if graph.point_xz(stop.position_xz).distance_to(front)<2.7:
 					clear=false
 					break
-			if not clear:continue
+			if clear:
+				modules_to_place.append({"front":front,"width":width,"height":height,"yaw":yaw,"offset":outward_offset,"seed":i*13+k*7})
+	var reserved:Dictionary={}
+	for facility in ["bank","shop"]:
+		var spot:Vector3=GameState.facility_position(facility)
+		var index:=-1
+		var distance:=40.0
+		for i in modules_to_place.size():
+			if reserved.has(i):continue
+			var entry:Dictionary=modules_to_place[i]
+			var d:float=spot.distance_to(entry.front)
+			if d<distance:
+				index=i
+				distance=d
+		if index>=0:
+			reserved[index]=facility
+			facility_facades[facility]=distance
+	for i in modules_to_place.size():
+		var entry:Dictionary=modules_to_place[i]
+		var path:String
+		if reserved.has(i):
+			path=ROOT+"variety/buildings/"+("facade_ngan_hang_3f" if reserved[i]=="bank" else "facade_cua_hang_xe_may_2f")+".glb"
+		elif posmod(int(entry.seed),4)!=0:
+			var name:String=VARIETY_BUILDINGS[posmod(floori(float(entry.seed)/3.0),VARIETY_BUILDINGS.size())]
+			# Warehouse and market are wide-format facades; reserve them for wide lots.
+			if float(entry.width)<5.5 and name in [VARIETY_BUILDINGS[0],VARIETY_BUILDINGS[2]]:
+				name=VARIETY_BUILDINGS[5]
+			path=ROOT+"variety/buildings/"+name+".glb"
+		else:
+			var name:String=BUILDINGS[posmod(floori(float(entry.seed)/4.0),BUILDINGS.size())]
+			if float(entry.width)<6.5 and name==BUILDINGS[0]:name=BUILDINGS[1]
+			path=ROOT+"street/buildings/"+name+".glb"
+		var data:=_mesh_data(path)
+		if data.is_empty():continue
+		var box:AABB=data.aabb
+		if box.size.x<.1 or box.size.y<.1 or box.size.z<.1:continue
+		var sx:=minf(float(entry.width)*.94/box.size.x,1.4)
+		var sy:=clampf(float(entry.height)*.98/box.size.y,.5,1.25)
+		var sz:=clampf((float(entry.offset)+.30)/box.size.z,.1,.20)
+		var basis:=Basis(Vector3.UP,float(entry.yaw)).scaled_local(Vector3(sx,sy,sz))
+		var front:Vector3=entry.front
+		var pivot:=front-basis*Vector3(box.get_center().x,box.position.y,box.position.z)
+		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		if ResourceLoader.exists(lod_path):
+			_queue(path,Transform3D(basis,pivot),"near")
+			var lod_data:=_mesh_data(lod_path)
+			if not lod_data.is_empty():
+				var lod_box:AABB=lod_data.aabb
+				var lod_pivot:=front-basis*Vector3(lod_box.get_center().x,lod_box.position.y,lod_box.position.z)
+				_queue(lod_path,Transform3D(basis,lod_pivot),"far")
+		else:
 			_queue(path,Transform3D(basis,pivot))
-			placed_facades+=1
+		facade_types_used[path]=int(facade_types_used.get(path,0))+1
+		placed_facades+=1
 
 func _make_street_props() -> void:
 	for i in graph.street_furniture.size():
@@ -224,10 +282,12 @@ func _make_pedestrians() -> void:
 		sites.append({"a":a,"b":b})
 	for i in sites.size():
 		var site: Dictionary = sites[i]
-		var path := ROOT+"vehicles/npc/"+str(PEOPLE[i%PEOPLE.size()])+".glb"
+		var path := ROOT+"variety/npc/"+str(VARIETY_PEOPLE[i%VARIETY_PEOPLE.size()])+".glb"
+		if not ResourceLoader.exists(path):path=ROOT+"vehicles/npc/"+str(PEOPLE[i%PEOPLE.size()])+".glb"
 		var packed := load(path) as PackedScene
 		if packed==null:continue
 		var node := packed.instantiate() as Node3D
+		people_types_used[path]=int(people_types_used.get(path,0))+1
 		add_child(node)
 		node.position=site.a
 		node.visible=false
@@ -255,7 +315,20 @@ func _process(dt: float) -> void:
 		_update_lamps(pos)
 		for id in _tiles:
 			var center:=Vector3((id.x+.5)*TILE_SIZE,0,(id.y+.5)*TILE_SIZE)
-			_tiles[id].visible=center.distance_to(pos)<DETAIL_DISTANCE+TILE_SIZE*.72
+			var distance:=center.distance_to(pos)
+			var holder:Node3D=_tiles[id]
+			holder.visible=distance<DETAIL_DISTANCE+TILE_SIZE*.72
+			var near:Node3D=holder.get_node_or_null("near")
+			var far:Node3D=holder.get_node_or_null("far")
+			if near!=null and far!=null:
+				# Tile-level hysteresis: no high/low toggling from tiny camera movement.
+				var quality:=int(GameSettings.values.quality)
+				var threshold:=140.0
+				if quality==0:threshold=112.0
+				elif quality==2:threshold=165.0
+				var use_near:=distance<threshold+(12.0 if near.visible else -12.0)
+				near.visible=use_near
+				far.visible=not use_near
 	for ped in _pedestrians:
 		var node:Node3D=ped.node
 		node.visible=node.position.distance_to(player.global_position)<75.0
