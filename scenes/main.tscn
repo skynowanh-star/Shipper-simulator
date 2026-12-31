@@ -83,12 +83,12 @@ mesh = SubResource("ring_mesh")
 cast_shadow = 0
 
 [node name="Label3D" type="Label3D" parent="TargetMarker"]
-position = Vector3(0, 6.7, 0)
+position = Vector3(0, 4.85, 0)
 billboard = 1
-font_size = 54
-pixel_size = 0.025
-outline_size = 10
-text = "GIAO"
+font_size = 44
+pixel_size = 0.0165
+outline_size = 9
+text = "ĐIỂM GIAO"
 
 [node name="OrderManager" type="Node" parent="."]
 script = ExtResource("4")

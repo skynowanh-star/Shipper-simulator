@@ -22,7 +22,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="fractional"
 window/handheld/orientation=0
+window/handheld/orientation.ios=2
 window/ios/hide_home_indicator=true
+window/ios/hide_status_bar=true
+window/ios/suppress_ui_gesture=true
 
 [input_devices]
 pointing/emulate_mouse_from_touch=true

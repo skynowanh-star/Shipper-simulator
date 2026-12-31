@@ -4,6 +4,7 @@ extends Node3D
 var _materials: Dictionary = {}
 var _meshes: Dictionary = {}
 var _road_material: StandardMaterial3D
+var _stop_entries: Array[Dictionary] = []
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -165,15 +166,67 @@ func _build_stop_zone(index: int, radius: int) -> void:
 	_box_unshaded("StopKioskBoard", kiosk_pos + Vector3(0.0, 2.35, 0.0), Vector3(1.55, 0.72, 0.24), main_col)
 
 	var label := Label3D.new()
-	label.text = ("%s • %s" % ["QUÁN" if is_pickup else "ĐIỂM GIAO", Config.STOPS[index].name])
-	label.position = p + Vector3(0.0, 2.85, 0.0)
-	label.font_size = 40
-	label.pixel_size = 0.021
-	label.modulate = Color("#fff7ed") if is_pickup else Color("#ecfeff")
+	label.name = "StopLabel_%d" % index
+	label.text = ("%s\n%s" % ["QUÁN" if is_pickup else "ĐIỂM GIAO", Config.STOPS[index].name])
+	label.position = p + Vector3(0.0, 2.75, 0.0)
+	label.font_size = 36
+	label.pixel_size = 0.0135
+	label.width = 440.0
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var base_mod := Color("#fff7ed") if is_pickup else Color("#ecfeff")
+	label.modulate = base_mod
 	label.outline_modulate = Color("#1c2833")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.outline_size = 9
+	label.outline_size = 8
 	add_child(label)
+	_stop_entries.append({
+		"index": index,
+		"pos": p,
+		"label": label,
+		"base_color": base_mod,
+	})
+
+static func compute_label_lod(stop_pos: Vector3, label_world_pos: Vector3, player_pos: Vector3, camera_pos: Vector3, is_primary_marker: bool) -> Dictionary:
+	var bike_dist := Vector2(stop_pos.x - player_pos.x, stop_pos.z - player_pos.z).length()
+	var cam_dist := camera_pos.distance_to(label_world_pos)
+	var hide_near_bike := 7.2
+	var shrink_start_bike := 18.5
+	var hide_near_cam := 8.8
+	var max_far_bike := 165.0 if is_primary_marker else 64.0
+	var fade_far_start := 132.0 if is_primary_marker else 48.0
+	if bike_dist <= hide_near_bike or cam_dist <= hide_near_cam or bike_dist >= max_far_bike:
+		return {"visible": false, "scale": 0.35, "alpha": 0.0}
+	var near_t := clampf((bike_dist - hide_near_bike) / (shrink_start_bike - hide_near_bike), 0.0, 1.0)
+	var near_smooth := near_t * near_t * (3.0 - 2.0 * near_t)
+	var far_t := 1.0 - clampf((bike_dist - fade_far_start) / maxf(1.0, max_far_bike - fade_far_start), 0.0, 1.0)
+	var far_smooth := far_t * far_t * (3.0 - 2.0 * far_t)
+	# Clamp world scale proportionally to camera distance so screen angular size never balloons near the camera.
+	var ref_dist := 26.0 if is_primary_marker else 28.0
+	var max_scale := 1.06 if is_primary_marker else 0.96
+	var dist_scale := clampf(cam_dist / ref_dist, 0.34, max_scale)
+	var final_scale := dist_scale * lerpf(0.42, 1.0, near_smooth)
+	var alpha := clampf(near_smooth * far_smooth, 0.0, 1.0)
+	return {"visible": alpha > 0.03, "scale": final_scale, "alpha": alpha}
+
+func update_stop_labels(player_pos: Vector3, camera_pos: Vector3, active_target: int) -> void:
+	for entry: Dictionary in _stop_entries:
+		var lbl: Label3D = entry["label"]
+		if not is_instance_valid(lbl):
+			continue
+		var idx := int(entry["index"])
+		# TargetMarker renders the active stop's highlighted badge; avoid stacking two 3D labels on the same spot.
+		if idx == active_target:
+			lbl.visible = false
+			continue
+		var stop_pos: Vector3 = entry["pos"]
+		var lod := compute_label_lod(stop_pos, lbl.global_position, player_pos, camera_pos, false)
+		lbl.visible = bool(lod["visible"])
+		if lbl.visible:
+			lbl.scale = Vector3.ONE * float(lod["scale"])
+			var base_col: Color = entry["base_color"]
+			var a := float(lod["alpha"])
+			lbl.modulate = Color(base_col.r, base_col.g, base_col.b, a)
+			lbl.outline_modulate = Color(0.11, 0.16, 0.20, a)
 
 func _water_tank(pos: Vector3) -> void:
 	_box("TankStand", pos + Vector3(0.0, 0.12, 0.0), Vector3(1.1, 0.24, 0.8), Color("#475569"))

@@ -12,11 +12,26 @@ extends Node3D
 @onready var marker_label: Label3D = $TargetMarker/Label3D
 @onready var hud = $HUD
 
+const CityScript := preload("res://scripts/city.gd")
+
 var _was_raining := false
 var _in_room_view := false
 var _pulse_time := 0.0
 var _rain_layer_a: Node3D
 var _rain_layer_b: Node3D
+var _marker_base_color := Color("#ccfbf1")
+var _marker_beam_alpha := 0.56
+var _boot_frames := 0
+var _orientation_retry_timer := 0.0
+
+static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> DisplayServer.ScreenOrientation:
+	# On iPhone, Godot maps SCREEN_REVERSE_LANDSCAPE to UIInterfaceOrientationLandscapeRight
+	# (Dynamic Island on left), matching both natural left-cutout grip and LiveContainer's Landscape lock.
+	return DisplayServer.SCREEN_REVERSE_LANDSCAPE if os_name == "iOS" else DisplayServer.SCREEN_LANDSCAPE
+
+func _enforce_landscape() -> void:
+	if OS.has_feature("mobile"):
+		DisplayServer.screen_set_orientation(preferred_landscape_orientation())
 
 func _ready() -> void:
 	_build_rain_layers()
@@ -26,18 +41,20 @@ func _ready() -> void:
 	player.strong_impact.connect(orders.cargo_shock)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
-	if OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
+	_enforce_landscape()
+	_enforce_landscape.call_deferred()
 	hud.configure(player, orders)
 	hud.touch_controls.interact_requested.connect(_interact)
 	_update_target(orders.target_index())
 	_apply_profile()
 	_sync_environment(true)
 	_snap_camera()
+	_update_3d_labels()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_RESUMED and OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_LANDSCAPE)
+	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		_enforce_landscape()
+		_boot_frames = mini(_boot_frames, 4)
 
 func _build_rain_layers() -> void:
 	var drop_mat := StandardMaterial3D.new()
@@ -74,12 +91,14 @@ func _make_rain_multimesh(drop_mesh: BoxMesh, rng: RandomNumberGenerator, count:
 	return holder
 
 func _on_phase_changed(_phase: String) -> void:
+	_enforce_landscape()
 	_apply_profile()
 	_sync_environment(false)
 	var want_room := GameState.running and GameState.phase == "room"
 	if want_room != _in_room_view:
 		_in_room_view = want_room
 		_snap_camera()
+	_update_3d_labels()
 
 func _apply_profile() -> void:
 	var profile := GameState.profile
@@ -102,18 +121,44 @@ func _update_target(index: int) -> void:
 	if index >= 0:
 		marker.position = Config.stop_position(index)
 		var is_pickup := str(GameState.order.get("stage", "")) == "pickup"
-		marker_label.text = "NHẬN MÓN" if is_pickup else "GIAO HÀNG"
-		var tint := Color(1.0, 0.72, 0.18, 0.56) if is_pickup else Color(0.12, 0.86, 0.76, 0.56)
+		var stop_name := str(Config.STOPS[index].name)
+		marker_label.text = "%s\n%s" % ["QUÁN NHẬN" if is_pickup else "ĐIỂM GIAO", stop_name]
+		_marker_beam_alpha = 0.56
+		var tint := Color(1.0, 0.72, 0.18, _marker_beam_alpha) if is_pickup else Color(0.12, 0.86, 0.76, _marker_beam_alpha)
 		var ring_tint := Color(1.0, 0.80, 0.25, 0.86) if is_pickup else Color(0.20, 0.94, 0.82, 0.86)
-		marker_label.modulate = Color("#fff3c4") if is_pickup else Color("#ccfbf1")
+		_marker_base_color = Color("#fff3c4") if is_pickup else Color("#ccfbf1")
+		marker_label.modulate = _marker_base_color
+		marker_label.outline_modulate = Color("#102027")
 		var beam_mat := marker_beam.get_active_material(0) as StandardMaterial3D
 		if beam_mat != null:
 			beam_mat.albedo_color = tint
 		var ring_mat := marker_ring.get_active_material(0) as StandardMaterial3D
 		if ring_mat != null:
 			ring_mat.albedo_color = ring_tint
+	_update_3d_labels()
 	if player.has_method("trigger_interact_anim") and GameState.running and GameState.phase == "work":
 		player.trigger_interact_anim()
+
+func _update_3d_labels() -> void:
+	var in_room := GameState.running and GameState.phase == "room"
+	if in_room:
+		return
+	var active_idx: int = orders.target_index() if marker.visible else -1
+	if city != null and city.has_method("update_stop_labels"):
+		city.update_stop_labels(player.global_position, camera.global_position, active_idx)
+	if marker.visible:
+		var lod := CityScript.compute_label_lod(marker.global_position, marker_label.global_position, player.global_position, camera.global_position, true)
+		marker_label.visible = bool(lod["visible"])
+		if marker_label.visible:
+			marker_label.scale = Vector3.ONE * float(lod["scale"])
+			var a := float(lod["alpha"])
+			marker_label.modulate = Color(_marker_base_color.r, _marker_base_color.g, _marker_base_color.b, a)
+			marker_label.outline_modulate = Color(0.06, 0.13, 0.16, a)
+		var bike_dist := Vector2(marker.global_position.x - player.global_position.x, marker.global_position.z - player.global_position.z).length()
+		var beam_mat := marker_beam.get_active_material(0) as StandardMaterial3D
+		if beam_mat != null:
+			var near_beam := clampf((bike_dist - 2.5) / 8.0, 0.32, 1.0)
+			beam_mat.albedo_color.a = _marker_beam_alpha * near_beam
 
 func _sync_environment(force: bool) -> void:
 	var in_room := GameState.running and GameState.phase == "room"
@@ -155,6 +200,21 @@ func _snap_camera() -> void:
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
+	# Re-assert landscape across initial SwiftUI viewDidAppear frames and if a host container briefly starts portrait.
+	if OS.has_feature("mobile"):
+		if _boot_frames <= 45:
+			_boot_frames += 1
+			if _boot_frames in [1, 5, 18, 45]:
+				_enforce_landscape()
+		var win := get_window()
+		if win != null and win.size.x > 0 and win.size.x < win.size.y:
+			_orientation_retry_timer += delta
+			if _orientation_retry_timer >= 0.3:
+				_orientation_retry_timer = 0.0
+				_enforce_landscape()
+		else:
+			_orientation_retry_timer = 0.0
+
 	if GameState.rain != _was_raining:
 		_sync_environment(true)
 
@@ -182,7 +242,9 @@ func _process(delta: float) -> void:
 	if marker.visible:
 		var s := 1.0 + sin(_pulse_time * 4.2) * 0.10
 		marker_ring.scale = Vector3(s, 1.0, s)
-		marker_label.position.y = 6.65 + sin(_pulse_time * 3.2) * 0.22
+		marker_label.position.y = 4.85 + sin(_pulse_time * 3.2) * 0.16
+
+	_update_3d_labels()
 
 	if GameState.running and GameState.phase == "work" and Input.is_action_just_pressed("interact"):
 		_interact()

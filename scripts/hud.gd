@@ -850,6 +850,17 @@ func show_message(message: String) -> void:
 	safe.move_child(notification_panel, safe.get_child_count() - 1)
 	_notice_seconds = 4.2
 
+func _apply_keyboard_inset() -> void:
+	if not is_instance_valid(menu):
+		return
+	var inset := 0.0
+	var scale_y: float = get_viewport().get_screen_transform().get_scale().y
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and not is_zero_approx(scale_y):
+		var kb := DisplayServer.virtual_keyboard_get_height()
+		if kb > 0:
+			inset = clampf(float(kb) / absf(scale_y), 0.0, safe.size.y * 0.6)
+	menu.offset_bottom = -inset
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(day_clock_label):
 		return
@@ -857,6 +868,7 @@ func _process(delta: float) -> void:
 	if _safe_poll >= 0.5:
 		_safe_poll = 0.0
 		_layout_safe()
+	_apply_keyboard_inset()
 	_last_refresh += delta
 	if _last_refresh > 0.12:
 		_last_refresh = 0.0
