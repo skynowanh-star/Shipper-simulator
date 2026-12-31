@@ -11,3 +11,4 @@ android/
 *.p12
 *.mobileprovision
 .DS_Store
+raw_gis/

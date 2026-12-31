@@ -29,6 +29,8 @@ var order: Dictionary = {}
 var next_offer := float(Config.WORK_START)
 var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "completed": 0, "failed": 0}
 var bike_pose := [0.0, 0.0, 0.0] # x, z, yaw
+var traffic_warnings := 0 # cảnh báo CSGT (0..warn_limit-1); đạt warn_limit -> phạt tiền
+var bike_condition := 100.0 # độ bền xe 0..100, giảm khi va chạm mạnh, sửa ở tiệm
 var running := false
 var _autosave := 0.0
 
@@ -88,6 +90,8 @@ func advance_clock(game_minutes: float) -> void:
 
 func _set_phase(value: String) -> void:
 	phase = value
+	if value == "work" and traffic_warnings > 0:
+		notice.emit("Hồ sơ CSGT: cảnh báo %d/%d — chốt kiểm tra nhìn xa hơn, đừng vượt đèn đỏ." % [traffic_warnings, int(Config.POLICE.warn_limit)])
 	save_game()
 	phase_changed.emit(phase)
 	changed.emit()
@@ -99,7 +103,7 @@ func close_shift() -> void:
 	if not order.is_empty() and str(order.get("stage")) in ["pickup", "delivery"]:
 		fail_order("Đến 17:00 còn đơn chưa giao.", false)
 	order.clear() # Đơn đề nghị chưa nhận không bị phạt.
-	var salary := int(Config.JOBS[job]["salary"]) if job == "food_shipper" else 0
+	var salary := Config.salary_due(job, day)
 	money += salary
 	ledger.salary += salary
 	_set_phase("summary")
@@ -107,14 +111,14 @@ func close_shift() -> void:
 func fail_order(message: String, persist: bool = true) -> void:
 	if order.is_empty() or str(order.get("stage")) not in ["pickup", "delivery"]:
 		return
-	var penalty := int(Config.ORDER.late_penalty)
+	var penalty := roundi(float(Config.ORDER.late_penalty) * float(Config.job_value(job, "late_penalty_mult", 1.0)))
 	money -= penalty
-	stars = maxf(0.0, stars - float(Config.ORDER.late_stars))
+	stars = maxf(0.0, stars - float(Config.ORDER.late_stars) * float(Config.job_value(job, "late_stars_mult", 1.0)))
 	morale = maxf(0.0, morale - Config.MORALE_PER_FAILED_ORDER)
 	ledger.penalty += penalty
 	ledger.failed += 1
 	order.clear()
-	next_offer = minute + float(Config.ORDER.offer_every_minutes)
+	next_offer = minute + float(Config.ORDER.offer_every_minutes) * float(Config.job_value(job, "offer_mult", 1.0))
 	if persist:
 		save_game()
 	changed.emit()
@@ -129,9 +133,88 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	ledger.completed += 1
 	stars = clampf(stars + (Config.ORDER.success_stars if quality >= Config.ORDER.quality_tip_threshold else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
 	order.clear()
-	next_offer = minute + float(Config.ORDER.offer_every_minutes)
+	next_offer = minute + float(Config.ORDER.offer_every_minutes) * float(Config.job_value(job, "offer_mult", 1.0))
 	save_game()
 	changed.emit()
+
+## Đổi nghề: chỉ lúc sáng/phòng trọ, không có đơn dở, đủ sao uy tín.
+func set_job(id: String) -> bool:
+	if not Config.JOBS.has(id) or not bool(Config.JOBS[id].enabled) or id == job:
+		return false
+	if phase not in ["morning", "room"] or not order.is_empty():
+		notice.emit("Chỉ đổi nghề khi không có đơn đang chạy (sáng / phòng trọ).")
+		return false
+	var need := float(Config.job_value(id, "min_stars", 0.0))
+	if stars < need:
+		notice.emit("Cần tối thiểu %.1f★ để nhận nghề này (hiện %.1f★)." % [need, stars])
+		return false
+	job = id
+	next_offer = maxf(next_offer, float(Config.WORK_START))
+	save_game()
+	changed.emit()
+	notice.emit("Đã chuyển sang: %s." % Config.JOBS[id].label)
+	return true
+
+## CSGT: `witnessed` = có chốt thấy. Không thấy -> +1 cảnh báo; đủ warn_limit hoặc bị thấy -> phạt.
+func traffic_violation(witnessed: bool) -> Dictionary:
+	if not running or phase != "work":
+		return {}
+	var cfg := Config.POLICE
+	var fined := witnessed or traffic_warnings + 1 >= int(cfg.warn_limit)
+	var fine := 0
+	if fined:
+		fine = int(cfg.fine_red_light)
+		money -= fine
+		ledger.penalty += fine
+		stars = maxf(0.0, stars - float(cfg.fine_stars))
+		traffic_warnings = 0
+		notice.emit("CSGT phạt vượt đèn đỏ -%s, giảm uy tín." % Config.money_text(fine))
+	else:
+		traffic_warnings += 1
+		notice.emit("Vượt đèn đỏ! Cảnh báo CSGT %d/%d — vi phạm nữa sẽ bị phạt." % [traffic_warnings, int(cfg.warn_limit)])
+	save_game()
+	changed.emit()
+	return {"fined": fined, "fine": fine, "warnings": traffic_warnings}
+
+func wear_bike(amount: float) -> void:
+	bike_condition = clampf(bike_condition - amount, 0.0, 100.0)
+
+func bike_is_worn() -> bool:
+	return bike_condition < float(Config.SERVICES.repair.worn_below)
+
+func repair_bike() -> bool:
+	var missing := 100.0 - bike_condition
+	if missing < 0.5:
+		notice.emit("Xe còn tốt, không cần sửa.")
+		return false
+	var rate := int(Config.SERVICES.repair.cost_per_point)
+	var points := minf(missing, float(maxi(0, money)) / float(rate))
+	if points < 1.0:
+		notice.emit("Không đủ tiền sửa xe.")
+		return false
+	var cost := mini(money, ceili(points * rate))
+	money -= cost
+	bike_condition = minf(100.0, bike_condition + points)
+	save_game()
+	changed.emit()
+	notice.emit("Đã sửa xe còn %d%% • -%s." % [roundi(bike_condition), Config.money_text(cost)])
+	return true
+
+## Nghỉ trưa ở phòng trọ ngay trong ca: tốn phí + 1 giờ game, hồi thể lực. Không khi đang có đơn nhận.
+func rest_at_room() -> bool:
+	if phase != "work" or str(order.get("stage", "")) in ["pickup", "delivery"]:
+		notice.emit("Hoàn thành đơn đang chạy rồi hãy ghé phòng trọ nghỉ.")
+		return false
+	var cfg := Config.SERVICES.room
+	if not _spend(int(cfg.fee)):
+		return false
+	order.clear()
+	advance_clock(float(cfg.rest_minutes))
+	stamina = minf(100.0, stamina + float(cfg.rest_stamina))
+	save_game()
+	changed.emit()
+	notice.emit("Nghỉ trưa xong: +%d thể lực, -%s." % [roundi(float(cfg.rest_stamina)), Config.money_text(int(cfg.fee))])
+	return true
 
 func _spend(cost: int) -> bool:
 	if cost < 0 or money < cost:
@@ -196,6 +279,7 @@ func sleep_next_day() -> void:
 		money -= payment
 		rent_debt -= payment
 	day += 1
+	traffic_warnings = maxi(0, traffic_warnings - int(Config.POLICE.warning_decay_per_day))
 	stamina = minf(100.0, stamina + Config.LIVING.sleep_stamina)
 	morale = minf(100.0, morale + Config.LIVING.sleep_morale)
 	minute = float(Config.WAKE_MINUTE)
@@ -212,7 +296,8 @@ func snapshot() -> Dictionary:
 	return {"version": SAVE_VERSION, "profile": profile, "money": money, "rent_debt": rent_debt,
 		"day": day, "stars": stars, "stamina": stamina, "morale": morale, "upgrades": upgrades,
 		"job": job, "minute": minute, "phase": phase, "fuel": fuel, "rain": rain,
-		"rain_checked": rain_checked, "order": order, "next_offer": next_offer, "ledger": ledger, "bike_pose": bike_pose}
+		"rain_checked": rain_checked, "order": order, "next_offer": next_offer, "ledger": ledger, "bike_pose": bike_pose,
+		"traffic_warnings": traffic_warnings, "bike_condition": bike_condition}
 
 func save_game() -> bool:
 	if not has_character(): return false
@@ -291,6 +376,8 @@ func load_game() -> bool:
 		for id in ledger: ledger[id] = maxi(0, int(saved_ledger.get(id, 0)))
 	var pose: Variant = data.get("bike_pose", [])
 	if pose is Array and pose.size() == 3: bike_pose = pose
+	traffic_warnings = clampi(int(data.get("traffic_warnings", 0)), 0, int(Config.POLICE.warn_limit) - 1)
+	bike_condition = clampf(float(data.get("bike_condition", 100.0)), 0.0, 100.0)
 	return true
 
 func _notification(what: int) -> void:

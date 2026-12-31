@@ -25,11 +25,19 @@ const VEHICLE := {
 	"rain_speed_factor": 0.62,
 	"gravity": 18.0,
 }
+## Hệ số nghề (mặc định 1.0 nếu thiếu khóa, xem `job_value`). pay_period: day / week / gig / month_contract.
+## `salary`: lương cứng theo kỳ (day/week/month_contract) hoặc phí cố định cộng vào mỗi đơn (gig).
 const JOBS := {
 	"food_shipper": {"label": "Giao đồ ăn", "enabled": true, "pay_period": "day", "salary": 80000, "source": "app"},
-	"cod_courier": {"label": "Giao COD", "enabled": false, "pay_period": "week", "salary": 1800000, "source": "warehouse"},
-	"cargo_truck": {"label": "Chở hàng", "enabled": false, "pay_period": "gig", "salary": 250000, "source": "phone"},
-	"vip_express": {"label": "Giao hỏa tốc VIP", "enabled": false, "pay_period": "month_contract", "salary": 9000000, "source": "contract"},
+	"cod_courier": {"label": "Giao COD (lương tuần)", "enabled": true, "pay_period": "week", "salary": 1800000, "source": "warehouse",
+		"pay_mult": 0.55, "tip_mult": 0.3, "deadline_mult": 1.3, "late_penalty_mult": 1.0, "damage_mult": 0.6,
+		"boom_chance": 0.15, "cold_chain": false, "min_stars": 3.5, "offer_mult": 0.8, "noun": "đơn COD"},
+	"cargo_truck": {"label": "Chở hàng ba gác", "enabled": true, "pay_period": "gig", "salary": 250000, "source": "phone",
+		"pay_mult": 1.6, "tip_mult": 0.5, "deadline_mult": 1.6, "late_penalty_mult": 3.0, "damage_mult": 1.8,
+		"fuel_mult": 2.2, "boom_chance": 0.05, "cold_chain": false, "min_stars": 0.0, "offer_mult": 2.5, "noun": "kèo chở hàng"},
+	"vip_express": {"label": "Hỏa tốc VIP (hợp đồng tháng)", "enabled": true, "pay_period": "month_contract", "salary": 9000000, "source": "contract",
+		"pay_mult": 1.4, "tip_mult": 2.0, "deadline_mult": 0.5, "late_penalty_mult": 4.0, "late_stars_mult": 3.0, "damage_mult": 1.3,
+		"boom_chance": 0.0, "cold_chain": false, "min_stars": 4.3, "offer_mult": 1.5, "noun": "đơn hỏa tốc"},
 }
 const UPGRADES := {
 	"thermal_bag": {"label": "Túi giữ nhiệt", "prices": [90000, 180000, 320000], "effect_per_level": 0.18},
@@ -109,3 +117,54 @@ func upgrade_price(id: String, level: int) -> int:
 
 func fuel_capacity(level: int) -> float:
 	return float(VEHICLE.fuel_capacity) + level * float(UPGRADES.fuel_tank.effect_per_level)
+
+## Nghề: đọc hệ số, thiếu khóa dùng mặc định (nghề giao đồ ăn giữ nguyên balance cũ).
+func job_value(job_id: String, key: String, default_value: Variant = 1.0) -> Variant:
+	return JOBS.get(job_id, {}).get(key, default_value)
+
+## Lương cứng đến hạn khi chốt ca 17:00 của ngày `day` (1-based).
+func salary_due(job_id: String, day: int) -> int:
+	var job: Dictionary = JOBS.get(job_id, {})
+	var salary := int(job.get("salary", 0))
+	match str(job.get("pay_period", "")):
+		"day": return salary
+		"week": return salary if day % 7 == 0 else 0
+		"month_contract": return salary if day % int(LIVING.rent_due_every_days) == 0 else 0
+	return 0 # gig: trả theo từng đơn
+
+## Biên vùng chơi: rào chắn ở `extent`, kẹp vị trí xe cách rào `margin` mét.
+const BOUNDS := {"margin": 1.8, "warn_distance": 12.0, "warn_cooldown": 6.0}
+func world_extent() -> float:
+	return float(CITY.grid_step) * float(CITY.grid_radius) + 8.0
+func world_limit() -> float:
+	return world_extent() - float(BOUNDS.margin)
+
+## Điều hướng: hysteresis/debounce chỉ dẫn QUAY ĐẦU (xem nav_hint.gd).
+const NAV := {"near_enter": 15.0, "near_exit": 18.0, "hold_far": 0.30, "hold_near": 0.80}
+
+## Đèn giao thông (giây thực): chu kỳ = 2 × (green + yellow + all_red).
+const TRAFFIC := {"green": 9.0, "yellow": 2.5, "all_red": 1.0, "stop_line": 5.5, "violation_min_speed": 2.0,
+	"violation_cooldown": 3.0, "ai_speed_bike": 7.5, "ai_speed_car": 6.0, "ai_lane_offset": 2.2, "ai_follow_gap": 6.0}
+## AI chạy tuyến cố định: vòng chữ nhật theo đường lưới [lưới x0, z0, x1, z1], chiều kim đồng hồ nếu cw.
+const AI_ROUTES := [
+	{"kind": "bike", "rect": [-1, -1, 1, 1], "cw": true, "count": 3},
+	{"kind": "car", "rect": [-2, -2, 2, 2], "cw": false, "count": 3},
+	{"kind": "bike", "rect": [1, -2, 2, 0], "cw": true, "count": 2},
+]
+## CSGT: chốt tại giao lộ lưới `grid`; thấy trong bán kính -> phạt ngay, không thấy -> tăng cảnh báo.
+const POLICE := {"posts": [{"grid": [-1, -1], "corner": [1, -1]}, {"grid": [1, 1], "corner": [-1, -1]}],
+	"witness_radius": 38.0, "radius_per_warning": 0.25, "warn_limit": 3,
+	"fine_red_light": 100000, "fine_stars": 0.15, "warning_decay_per_day": 1}
+## Dịch vụ ven đường (tương tác bằng nút `interact`, bán kính `radius`).
+const SERVICES := {
+	"gas": {"label": "TRẠM XĂNG", "pos": [0.0, -16.0], "color": "#ef4444"},
+	"repair": {"label": "TIỆM SỬA XE", "pos": [0.0, 16.0], "color": "#3b82f6", "cost_per_point": 800, "worn_below": 35.0, "wear_per_impact": 4.0, "worn_fuel_mult": 1.5},
+	"room": {"label": "PHÒNG TRỌ (nghỉ trưa)", "pos": [-16.0, 0.0], "color": "#22c55e", "fee": 15000, "rest_minutes": 60.0, "rest_stamina": 25.0},
+	"radius": 6.0,
+}
+## Khung đa địa hình (chỉ metadata; scene xem scenes/zones/). Hợp đồng: scripts/zone.gd.
+const ZONES := {
+	"city": {"scene": "res://scenes/zones/map_city.tscn", "label": "Sài Gòn (phố)", "ready": true},
+	"rural": {"scene": "res://scenes/zones/map_rural.tscn", "label": "Nông thôn (placeholder)", "ready": false, "extent": 120.0},
+	"mountain": {"scene": "res://scenes/zones/map_mountain.tscn", "label": "Miền núi (placeholder)", "ready": false, "extent": 120.0},
+}

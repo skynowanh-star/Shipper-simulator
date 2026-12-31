@@ -14,93 +14,110 @@ Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke te
 ├── HANDOFF.md                   # tài liệu này
 ├── project.godot                # autoload, input, Mobile, landscape
 ├── export_presets.cfg           # Android APK/AAB và iOS Xcode
+├── docs/
+│   └── osm_dem_pipeline.md      # quy trình bake tĩnh .osm + DEM sang Zone .tscn (offline)
 ├── scenes/
-│   ├── main.tscn                # composition root (City + Room + Player + HUD)
+│   ├── main.tscn                # composition root (City/Zone + Traffic + Services + Room + Player + HUD)
 │   ├── player.tscn              # xe máy low-poly + shipper + thùng giữ nhiệt
-│   └── room.tscn                # cảnh phòng trọ Sài Gòn 3D (diorama lúc 18:00)
+│   ├── room.tscn                # cảnh phòng trọ Sài Gòn 3D (diorama lúc 18:00)
+│   └── zones/
+│       ├── map_city.tscn        # Zone phố Sài Gòn 5×5 (active mặc định)
+│       ├── map_rural.tscn       # Zone nông thôn (placeholder phẳng + rào biên)
+│       └── map_mountain.tscn    # Zone miền núi (placeholder phẳng + rào biên)
 ├── scripts/
-│   ├── config.gd                # Config autoload: toàn bộ balance chính (giữ nguyên)
-│   ├── game_state.gd            # GameState autoload: economy, save, ca làm (giữ nguyên)
-│   ├── order_manager.gd         # một đơn, deadline, sự cố đời thường (giữ nguyên)
-│   ├── vehicle_controller.gd    # CharacterBody3D arcade-sim + hoạt ảnh xe & shipper
-│   ├── city.gd                  # phố Sài Gòn low-poly, MultiMesh vạch đường, prop chia sẻ
+│   ├── config.gd                # Config autoload: toàn bộ balance, 4 nghề, đèn/AI/CSGT, dịch vụ, zones
+│   ├── game_state.gd            # GameState autoload: economy, 4 nghề, cảnh báo CSGT, độ bền xe, save
+│   ├── order_manager.gd         # một đơn, hệ số theo nghề, deadline, sự cố đời thường
+│   ├── vehicle_controller.gd    # CharacterBody3D arcade-sim + hoạt ảnh xe/shipper + kẹp biên an toàn
+│   ├── zone.gd                  # base class & contract chung cho mọi địa hình Zone
+│   ├── city.gd                  # Zone phố Sài Gòn low-poly, rào chắn + biển HẾT ĐƯỜNG cuối phố
+│   ├── traffic.gd               # đèn xanh/vàng/đỏ đếm ngược, 8 AI chạy tuyến cố định, CSGT bắt đèn đỏ
+│   ├── services.gd              # tương tác ven đường: trạm xăng, tiệm sửa xe, phòng trọ nghỉ trưa
+│   ├── nav_hint.gd              # hysteresis + debounce chống nháy QUAY ĐẦU (<15 m) đồng bộ minimap
 │   ├── room.gd                  # dựng phòng trọ 3D, nội thất, quạt xoay, đồ nghề, nhân vật nghỉ
-│   ├── minimap.gd               # minimap radar 2D & chỉ đường theo trục lưới phố
-│   ├── main.gd                  # kết nối signals, camera phố/phòng trọ, mưa MultiMesh, marker
-│   ├── hud.gd                   # HUD landscape, safe-area, bảng 2 cột
+│   ├── minimap.gd               # minimap radar 2D, ghim dịch vụ & mũi tên dẫn hướng đồng bộ NavHint
+│   ├── main.gd                  # kết nối signals, load_zone(), cảnh báo biên, camera, mưa MultiMesh
+│   ├── hud.gd                   # HUD landscape, chọn nghề ở phòng trọ, gợi ý dịch vụ, safe-area
 │   └── touch_controls.gd        # router raw touch theo ngón, hitbox = rect hiển thị
 └── tests/
     ├── smoke.tscn
     ├── smoke.gd                 # 24 kiểm thử logic & vật lý headless (giữ nguyên)
     ├── mobile_controls.tscn
-    └── mobile_controls.gd       # regression đa chạm, phanh/lùi, va chạm, safe-area
+    ├── mobile_controls.gd       # 28 regression đa chạm, phanh/lùi, va chạm, safe-area
+    ├── phase2.tscn
+    └── phase2.gd                # 42 kiểm thử Phase 2: debounce nav, đèn/AI/CSGT, 4 nghề, dịch vụ, zones
 ```
 
 Godot tạo thêm file `*.gd.uid` (text, nên giữ trong Git); không commit
-`.godot/`, `android/`, `build/`, artifact mobile hoặc khóa ký. Scene
+`.godot/`, `android/`, `build/`, `raw_gis/`, artifact mobile hoặc khóa ký. Scene
 và script là nguồn chính; không sửa cache/import sinh tự động.
 
 ### Tách trách nhiệm
 
-- **Config** là dữ liệu balance: giờ, tốc độ, lực, xăng, kinh tế, 4 nghề,
-  giá nâng cấp, sinh hoạt, khách hàng, mốc đường. Chỉ `food_shipper` được mở;
-  COD (lương tuần), truck (kèo qua điện thoại), VIP (hợp đồng/tháng)
-  hiện chỉ là dữ liệu, chưa có gameplay/payout riêng.
+- **Config** là dữ liệu balance: giờ, tốc độ (`max_speed = 17.0` giữ nguyên), lực, xăng,
+  kinh tế, 4 nghề đã mở (`food_shipper` lương ngày, `cod_courier` lương tuần, `cargo_truck`
+  phí chuyến/gig, `vip_express` hợp đồng tháng), nâng cấp, sinh hoạt, biên bản đồ (`BOUNDS`),
+  debounce điều hướng (`NAV`), đèn & tuyến AI (`TRAFFIC`, `AI_ROUTES`), CSGT (`POLICE`),
+  3 điểm dịch vụ (`SERVICES`) và danh mục địa hình (`ZONES`).
 - **GameState** giữ dữ liệu tiền/thể lực/tinh thần/uy tín/nợ trọ/ngày,
-  hồ sơ, nghề, cấp nâng cấp, xăng, đơn đang làm, sổ và pose xe. Không lưu node.
-  UI chỉ gọi API action, không tự cộng tiền. Save schema v1:
+  hồ sơ, nghề (`set_job`), cấp nâng cấp, xăng, độ bền xe (`bike_condition`, `repair_bike`),
+  mức cảnh báo CSGT (`traffic_warnings`, `traffic_violation`), nghỉ trưa (`rest_at_room`),
+  đơn đang làm, sổ và pose xe. Không lưu node.
+  UI/Services chỉ gọi API action, không tự cộng trừ tiền. Save schema v1 (tương thích ngược):
   `user://save.json`, ghi `.tmp` rồi rename, giữ `.bak` của checkpoint cũ.
   Autosave 5 s lúc đang ngoài phòng trọ; save khi đổi trạng thái/đơn/giao dịch,
   pause app hoặc đóng cửa sổ. Không có cloud sync; tiến trình không chạy khi đóng.
-- **OrderManager** tạo đơn một lần theo RNG, lưu cờ sự kiện trong order để
-  không roll lại sau restart; kiểm tra khoảng cách phẳng và thời hạn, gửi signal.
-  Chỉ đơn đã nhận mới bị phạt. Phí dựa trên đường lưới Manhattan, không phải
-  GPS/định tuyến thành phố thật. Tip theo chất lượng; lạnh/xóc giảm tiền.
-- **Vehicle (`vehicle_controller.gd` + `player.tscn`)** dùng `move_and_slide()`,
+- **OrderManager** tạo đơn cho cả 4 nghề theo RNG + hệ số nghề (`Config.job_value`),
+  lưu cờ sự kiện trong order để không roll lại sau restart; kiểm tra khoảng cách phẳng và
+  thời hạn, gửi signal. Chỉ đơn đã nhận mới bị phạt. Phí dựa trên đường lưới Manhattan.
+  Tip theo chất lượng; đồ ăn nguội theo thời gian (`cold_chain`), các nghề hàng khô chỉ giảm nguyên vẹn khi xóc.
+- **Vehicle (`vehicle_controller.gd` + `player.tscn`)** giữ nguyên cảm giác lái & thông số vật lý gốc,
+  dùng `move_and_slide()`, kẹp failsafe theo `play_limit` của Zone đang nạp để không lọt khỏi biên;
   `CollisionShape3D` không nghiêng; chỉ nhánh `Visual` nghiêng và diễn hoạt:
   bánh trước/sau có mâm & nan hoa quay theo vận tốc, cổ lái/ghi đông (kèm đèn pha,
   giá đỡ điện thoại) xoay theo hướng rẽ, đèn hậu sáng đỏ khi phanh, giảm xóc
   nhún/rung thùng hàng khi phanh gấp hoặc va chạm, nhân vật shipper thở idle,
   chống chân trái khi xe dừng, cúi người khi tăng tốc/ôm cua và gật tay khi nhận/giao.
-- **City (`city.gd`)** dựng lưới phố Sài Gòn 5×5 low-poly sạch sẽ: mặt đường nhựa
-  (đổi độ bóng khi mưa), vạch đứt tim đường & vạch qua đường gom trong một
-  `MultiMeshInstance3D` (`RoadMarkings`), dãy nhà ống nhiều màu có cửa cuốn,
-  bảng hiệu, mái hiên, ban công, cửa sổ sáng đèn, bồn nước sân thượng, cây xanh
-  hai tầng tán, đèn đường, đèn giao thông và 8 điểm dừng (`StopPad` + bảng hiệu góc vỉa hè).
+- **Zone (`zone.gd`) & City (`city.gd` / `scenes/zones/map_*.tscn`)**: `zone.gd` định nghĩa contract địa hình
+  dùng chung cho `map_city.tscn`, `map_rural.tscn`, `map_mountain.tscn`. `city.gd` kế thừa `zone.gd`,
+  dựng lưới phố Sài Gòn 5×5 low-poly, `RoadMarkings` (`MultiMeshInstance3D`), nhà ống, cây xanh,
+  rào chắn biên cao `2,4 m` + vạch vàng-đen & biển đỏ `⚠ HẾT ĐƯỜNG` ở cuối mọi trục phố, và 8 điểm dừng.
+- **Traffic (`traffic.gd`) & Services (`services.gd`)**: `traffic.gd` vận hành đèn xanh/vàng/đỏ có số đếm ngược
+  tại các ngã tư, 8 xe máy/ô tô AI (`AnimatableBody3D`) chạy theo vòng cố định có dừng đèn đỏ & nhường khoảng cách,
+  cùng 2 chốt CSGT phát hiện vượt đèn đỏ. `services.gd` dựng 3 điểm tương tác ven đường (Trạm xăng, Tiệm sửa xe, Phòng trọ nghỉ trưa).
 - **Room (`room.tscn` + `room.gd`)** dựng cảnh phòng trọ 3D diorama tách biệt tại
   `(220, 0, 220)` chỉ bật khi `phase == "room"`: sàn gạch men, tường sơn hai màu,
   cửa sổ khung sắt nhìn ra phố đêm, giường đơn, kệ nón bảo hiểm, bàn gỗ thấp
   (tô cơm tấm, ly cà phê, điện thoại), quạt cây xoay cánh, áo khoác theo màu nhân vật,
   góc đồ nghề phản ánh cấp nâng cấp và nhân vật ngồi ghế nhựa nghỉ ngơi.
-- **Main (`main.gd`)** nối signals, đổi màu/nhãn `TargetMarker` (vàng cam khi nhận,
-  xanh ngọc khi giao, kèm vòng tròn mặt đất co giãn), chuyển mượt giữa camera bám xe
-  ngoài phố và camera góc 3/4 nhìn vào phòng trọ 3D lúc 18:00, bật hiệu ứng hạt mưa
-  nhẹ bằng `MultiMeshInstance3D` (`Camera3D/RainFX`) và mặt đường ướt.
-- **HUD (`hud.gd`) & Minimap (`minimap.gd`)** bố trí chuẩn landscape di động, tự động
+- **Main (`main.gd`)** nối signals, hỗ trợ `load_zone(zone_id)` hoán đổi địa hình dùng chung xe & đơn,
+  cảnh báo khi tiến sát biên vùng chơi, ưu tiên tương tác dịch vụ ven đường khi không giữ đơn `offer`,
+  đổi màu/nhãn `TargetMarker`, chuyển camera phố/phòng trọ và bật mưa `MultiMeshInstance3D` (`Camera3D/RainFX`).
+- **HUD (`hud.gd`), Minimap (`minimap.gd`) & NavHint (`nav_hint.gd`)** bố trí chuẩn landscape di động, tự động
   tính vùng `SafeArea` từ `DisplayServer.get_display_safe_area()`, chuyển về tọa độ
   viewport bằng inverse screen transform và giao với vùng game; fallback lề bảo thủ
   khi host LiveContainer trả safe-area cũ/sai tỷ lệ hoặc không có notch:
   - Góc trên trái: `StatusCard` (ngày, giờ, thời tiết, sao, ví VND, nút `+ XĂNG` nhanh
     và 3 thanh Sức / Tinh thần / Xăng).
-  - Giữa trái: `OrderCard` (trạng thái đơn, lộ trình, giờ hẹn, thanh Độ nóng & Nguyên vẹn).
-  - Góc trên phải: `MinimapCard` vẽ lưới phố 2D, ghim điểm nhận/giao, mũi tên hướng xe
-    và đường dẫn Manhattan bám theo trục phố kèm chỉ dẫn rẽ & khoảng cách.
+  - Giữa trái: `OrderCard` (trạng thái đơn, lộ trình, giờ hẹn, thanh Độ nóng & Nguyên vẹn, chỉ dẫn rẽ đã debounce).
+  - Góc trên phải: `MinimapCard` vẽ lưới phố 2D, ký hiệu 3 dịch vụ ven đường, ghim điểm nhận/giao, mũi tên hướng xe,
+    chevron hướng đích đồng bộ trực tiếp với `NavHint` và đường dẫn Manhattan bám theo trục phố.
   - Dưới trái / dưới phải: 6 pad trong `TouchControls` (`steer_left`, `steer_right`,
-    `brake`, `gas`, `reverse`, `interact`), hitbox trùng rect hiển thị;
+    `brake`, `gas`, `reverse`, `interact` tự đổi nhãn khi đứng tại trạm xăng/tiệm sửa/phòng trọ), hitbox trùng rect hiển thị;
     đồng hồ tốc độ `SpeedPill` ở giữa dưới.
   - Giữa trên (dưới thanh trạng thái): thông báo nổi `Message` không chặn cảm ứng.
-  - Các màn hình Hồ sơ nhân vật, Chốt sổ 17:00 và Phòng trọ 18:00 dùng bố cục 2 cột gọn
-    trong chiều cao landscape; riêng ở Phòng trọ, bảng điều khiển neo sang phải để mở
-    trọn tầm nhìn cảnh phòng trọ 3D bên trái.
+  - Các màn hình Hồ sơ nhân vật, Chốt sổ 17:00 và Phòng trọ 18:00 (có thêm hàng chọn 4 nghề + trạng thái độ bền xe & cảnh báo CSGT)
+    dùng bố cục 2 cột gọn trong chiều cao landscape; ở Phòng trọ bảng neo sang phải để mở tầm nhìn cảnh 3D bên trái.
 
 ```text
 START → CreateCharacter / Continue
       → MORNING (06:30; 12 giây thực)
       → WORK (07:00–17:00; 4 phút thực)
            offer → pickup → delivery → completed / failed
-      → SUMMARY (17:00; phạt đơn chưa giao, trả lương ngày đúng 1 lần)
-      → ROOM (18:00; cảnh phòng trọ 3D + ăn, cà phê/nhậu, xăng, nâng cấp, trả nợ)
-      → SLEEP (ngày 30/60/... thu tiền trọ, thiếu ghi nợ)
+           (+ đèn đỏ/CSGT, trạm xăng, sửa xe, nghỉ trưa phòng trọ)
+      → SUMMARY (17:00; phạt đơn chưa giao, trả lương kỳ đến hạn đúng 1 lần)
+      → ROOM (18:00; cảnh phòng trọ 3D + đổi nghề, ăn, cà phê/nhậu, xăng, nâng cấp, trả nợ)
+      → SLEEP (giảm 1 cảnh báo CSGT; ngày 30/60/... thu tiền trọ, thiếu ghi nợ)
       → MORNING ngày mới
 ```
 
@@ -115,9 +132,10 @@ Giá VND trong Config là thông số gameplay giả định, không phải giá
 Main (Node3D; main.gd)
 ├── WorldEnvironment
 ├── Sun (DirectionalLight3D)
-├── City (Node3D; city.gd)
+├── City (Node3D; scenes/zones/map_city.tscn → city.gd extends zone.gd)
 │   ├── Ground / AsphaltBase / RoadNS / RoadEW / RoadMarkings (MultiMeshInstance3D)
-│   ├── Sidewalk / Townhouse / Roof / Awning / Balcony / Tree / Lamp / Signal
+│   ├── Sidewalk / Townhouse / Roof / Awning / Balcony / Tree / Lamp
+│   ├── Edge / EdgeStripe / EdgeHazard / EdgeSignBoard / EdgeWarning (rào biên 2,4 m + biển cuối đường)
 │   ├── StaticBody3D + CollisionShape3D (nhà, sàn, biên)
 │   └── StopPad + StopKiosk + Label3D (8 điểm nhận/trả, tạo runtime)
 ├── Room (Node3D; room.tscn / room.gd, bật khi phase == "room")
@@ -130,6 +148,11 @@ Main (Node3D; main.gd)
 │       ├── Rider (+ LeftArm, RightArm, Hips, LeftLeg, RightLeg)
 │       ├── Helmet (+ Face, Visor, HelmetStripe)
 │       └── Plate (Label3D)
+├── Traffic (Node3D; traffic.gd — bật khi ngoài phòng trọ và Zone.has_traffic())
+│   ├── Signal_<ix>_<iz>_<axis> (+ Countdown Label3D)
+│   ├── PoliceBooth (2 chốt CSGT tại lưới [-1,-1] và [1,1])
+│   └── bike_AI_* / car_AI_* (8 AnimatableBody3D chạy tuyến cố định)
+├── Services (Node3D; services.gd — 3 điểm dịch vụ ven đường: gas, repair, room)
 ├── Camera3D
 │   └── RainFX (Node3D; 2 lớp MultiMesh mưa nhẹ)
 ├── TargetMarker (Node3D)
@@ -151,7 +174,7 @@ Main (Node3D; main.gd)
 Tên node cấp một và `Player/Visual/Rider`, `Plate`, `TargetMarker/Label3D`
 là contract đang được truy cập qua code. Nếu đổi tên phải sửa toàn bộ
 đường dẫn tương ứng. Trục Godot: Y lên, -Z tiến; 1 unit ~1 m vật lý.
-City mốc lưới 32 m, bán kính 2, khoảng 144 x 144 m. 4 điểm pickup
+City mốc lưới 32 m, bán kính 2, biên rào chắn ở `±72 m` (`144 × 144 m`). 4 điểm pickup
 (indices 0–3), 4 điểm drop (4–7); không đổi thứ tự nếu chưa migrate save.
 Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 
@@ -159,10 +182,15 @@ Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 
 | Phần | API / signal |
 |---|---|
-| GameState | `create_character(name, shirt, plate, origin)`, `resume_game()`, `sleep_next_day()`, `living_action(id)`, `refuel()`, `buy_upgrade(id)` |
+| GameState | `create_character(name, shirt, plate, origin)`, `resume_game()`, `sleep_next_day()`, `living_action(id)`, `refuel()`, `buy_upgrade(id)`, `set_job(id)`, `traffic_violation(witnessed)`, `repair_bike()`, `rest_at_room()` |
 | GameState | `phase_changed(phase)`, `time_advanced(previous,current)`, `changed`, `day_started`, `notice(message)`, `save_failed(message)` |
 | OrderManager | `interact_at(world_position)`, `target_index()`, `cargo_shock(strength)`, `target_changed(index)`, `message_received(message)` |
-| Player | `hard_brake(strength)`, `strong_impact(strength)`, `restore_pose()`, `speed` |
+| Player | `hard_brake(strength)`, `strong_impact(strength)`, `restore_pose()`, `speed`, `play_limit` |
+| Zone (`zone.gd`) | `zone_id`, `get_extent()`, `get_spawn()`, `get_stop_positions()`, `has_traffic()`, `set_rain_wetness(bool)` |
+| Main | `load_zone(zone_id)` |
+| Traffic | `signal_state(axis, t)`, `crossing(prev, cur, t)`, `police_witness(pos, warnings)`, `advance(dt)`, signal `red_light_violation(pos, witnessed)` |
+| Services | `service_at(pos)`, `try_interact(pos)` |
+| NavHint | `update(raw_bearing_deg, dist, delta)`, `classify(bearing, current)`, `label()`, `reset()` |
 | InputMap | `gas`, `brake`, `reverse`, `steer_left`, `steer_right`, `interact` |
 | TouchControls | `register_pad(action, pad)`, `action_strength(action)`, `set_enabled(bool)`, `release_all()`; signals `action_changed(action, pressed)`, `interact_requested` |
 | HUD | `safe_rect_for(view, screen_safe, canvas_to_screen, mobile)` (static), `safe_area_override` test-only |
@@ -208,23 +236,25 @@ Dùng `Config.stop_position(i)`, không copy tọa độ vào UI hoặc order.
 - [x] Nâng cấp `Visual` xe máy & hoạt ảnh nhân vật cơ bản: bánh xe nan hoa quay, bẻ ghi đông, đèn phanh, nhún thùng hàng, thở idle, chống chân khi dừng, nghiêng người khi chạy/vào cua, vẫy/gật khi nhận-giao.
 - [x] Hiệu ứng mưa nhẹ bằng `MultiMeshInstance3D` quanh camera + mặt đường nhựa ướt bóng khi trời mưa chiều.
 - [ ] (Tùy chọn mở rộng) Tách riêng từng màn hình UI thành `scenes/ui/*.tscn` hoặc thêm âm thanh động cơ/mưa procedural nếu dự án mở rộng quy mô.
-- [ ] (Tùy chọn gameplay mở rộng) Giao thông AI/NPC trên phố, mở khóa 3 nghề còn lại (`cod_courier`, `cargo_truck`, `vip_express`).
+- [x] Giao thông AI chạy tuyến cố định + đèn xanh/vàng/đỏ đếm ngược + chốt CSGT bắt vượt đèn đỏ, mở đủ 4 nghề (`food_shipper`, `cod_courier`, `cargo_truck`, `vip_express`) và 3 điểm tương tác dịch vụ ven đường.
+- [x] Khung đa địa hình `Zone` (`map_city.tscn`, `map_rural.tscn`, `map_mountain.tscn`) + tài liệu quy trình bake tĩnh `.osm` + DEM (`docs/osm_dem_pipeline.md`).
 - [ ] Tối ưu & đo đạc thực tế trên thiết bị Android/iPhone tầm trung (profile CPU/GPU draw calls, kiểm tra cảm ứng đa điểm, notch thực tế và Vulkan Mobile).
 - [ ] Polish phát hành: icon/logo riêng, kiểm tra chính sách Google Play / App Store.
 
 ## Checklist MVP
 
 - [x] Godot 4.8, Mobile, landscape, safe area & ultra-wide margin; scene thuần text, không asset ngoài.
-- [x] Tạo nhân vật: tên, màu áo, biển số, xuất thân; nghề `food_shipper`.
-- [x] Xe ga/phanh/lùi, lái theo tốc độ, lean, hoạt ảnh xe/nhân vật, va chạm slide + tín hiệu xóc.
-- [x] Đơn ngẫu nhiên (nhận → lấy → giao); điểm marker, minimap chỉ đường, giá/tip/quality.
+- [x] Tạo nhân vật: tên, màu áo, biển số, xuất thân; mở đủ 4 nghề với chu kỳ trả lương & rủi ro riêng.
+- [x] Xe ga/phanh/lùi, lái theo tốc độ, lean, hoạt ảnh xe/nhân vật, va chạm slide + tín hiệu xóc (giữ nguyên `max_speed = 17.0` và vật lý gốc).
+- [x] Đơn ngẫu nhiên (nhận → lấy → giao); điểm marker, minimap chỉ đường đồng bộ `NavHint` chống nháy `QUAY ĐẦU`, giá/tip/quality.
 - [x] 4 sự cố: boom/không nghe máy, đổi địa chỉ, mưa (kèm hiệu ứng hạt & đường ướt), đổ nước khi xóc.
-- [x] 06:30 → 07:00 → 17:00 → 18:00; phạt/trả lương không nhân đôi; cảnh phòng trọ 3D.
-- [x] Sổ ngày, thể lực/tinh thần, chi phí sống, xăng, giá/nâng cấp, rent debt.
+- [x] 06:30 → 07:00 → 17:00 → 18:00; phạt/trả lương theo kỳ nghề không nhân đôi; cảnh phòng trọ 3D.
+- [x] Sổ ngày, thể lực/tinh thần, chi phí sống, xăng, sửa xe, nghỉ trưa, giá/nâng cấp, rent debt.
 - [x] Offline checkpoint + backup; không yêu cầu tài khoản hay mạng trong game.
 - [x] Export presets, workflow_dispatch, Android ARM64/SDK 36, iOS unsigned.
 - [x] 24/24 Smoke test logic & vật lý headless chạy xanh sạch (`Smoke failures: 0`); nguyên bộ test cũ.
 - [x] 28/28 mobile regression headless (Godot 4.8.stable), 0 failure: đa ngón, phanh/lùi, thoát va tường, tương tác, safe-area và lifecycle.
+- [x] 42/42 Phase 2 regression headless (`tests/phase2.tscn`), 0 failure: hysteresis/debounce `QUAY ĐẦU`, đèn/AI/CSGT, 4 nghề, dịch vụ và `Zone` contract.
 - [ ] Build APK/AAB thực trên GitHub Actions; xác nhận chữ ký và cài thiết bị.
 - [ ] Build unsigned IPA thực trên macOS runner; ký/phân phối bằng quy trình Apple phù hợp.
 - [ ] QA hiệu năng/touch/notch trên điện thoại Android/iPhone thật trước khi phát hành store.
@@ -276,21 +306,23 @@ Tham chiếu: [Android export](https://docs.godotengine.org/en/stable/tutorials/
 ## QA local (tùy chọn, runner có thể thực hiện)
 
 ```bash
-godot --headless --editor --path . --import --quit
+godot --headless --path . --import
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/smoke.tscn
 XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/mobile_controls.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . res://tests/phase2.tscn
 godot --path .
 ```
 
 Desktop: W/↑ ga, S/↓ chỉ phanh, R lùi, A/D hoặc ←/→ lái, E/Space tương tác.
-Điện thoại: các nút ảo đa chạm ở 2 góc dưới; dùng nút `+ XĂNG` trên thanh trạng thái
-hoặc trong Phòng trọ để đổ xăng. Không cần GPS/Internet. Paused app lưu checkpoint;
-test save corrupt/backup, thoát giữa đơn, reload, chốt sổ, nợ tiền trọ, mua cấp tối đa,
-low fuel, trượt tường và phanh khi đang chở hàng.
+Điện thoại: các nút ảo đa chạm ở 2 góc dưới; dùng nút `+ XĂNG` trên thanh trạng thái,
+ghé 3 điểm dịch vụ ven đường (`TRẠM XĂNG`, `TIỆM SỬA XE`, `PHÒNG TRỌ`) hoặc trong Phòng trọ 18:00.
+Không cần GPS/Internet. Paused app lưu checkpoint; test save corrupt/backup, thoát giữa đơn,
+reload, chốt sổ, đổi nghề, vượt đèn đỏ trước chốt CSGT, nợ tiền trọ, mua cấp tối đa, low fuel,
+trượt tường và phanh khi đang chở hàng.
 
-**Giới hạn hiện tại:** chưa có giao thông AI/NPC hay âm thanh; các nghề ngoài
-`food_shipper` chưa mở. Chưa có benchmark GPU trên thiết bị di động thật hoặc
-chữ ký phát hành store; cần QA thiết bị thật trước khi công bố rộng rãi.
+**Giới hạn hiện tại:** chưa có âm thanh; `map_rural.tscn` và `map_mountain.tscn` hiện là khung
+placeholder phẳng (`ready = false`) chờ nạp dữ liệu bake tĩnh theo `docs/osm_dem_pipeline.md`.
+Chưa có benchmark GPU trên thiết bị di động thật hoặc chữ ký phát hành store; cần QA thiết bị thật trước khi công bố rộng rãi.
 
 ## Phase 1 – iOS/LiveContainer UX (branch fix/phase1-ios-livecontainer-ux)
 - **Landscape**: `project.godot` `orientation.ios=2` (LandscapeRight, khớp Orientation Lock của LiveContainer), plist `UIInterfaceOrientation` trong `export_presets.cfg`, `Main._enforce_landscape()` gọi lúc boot/resume/focus/đổi phase và retry khi cửa sổ portrait. Trong LiveContainer nên bật: giữ app → Settings → Orientation lock → Landscape.
@@ -299,3 +331,58 @@ chữ ký phát hành store; cần QA thiết bị thật trước khi công b�
 - **Minimap**: heading-up (xoay theo `rotation.y` xe), mũi tên hướng đi cố định giữa, chữ B chỉ hướng bắc, tuyến rẽ Manhattan có chevron, ghim ngoài tầm kẹp vào mép.
 - **Test**: import OK, smoke 24/24, mobile_controls 28/28 (headless).
 - **Chưa kiểm chứng**: iPhone/LiveContainer thật; plist export iOS chưa validate được cục bộ (thiếu export template). Chưa merge cho tới khi owner duyệt và test máy thật.
+
+## Phase 2 – Biên vùng chơi, Debounce điều hướng, Nghề/Đèn đỏ/CSGT/Dịch vụ & Khung Zone
+
+### 1. Biên vùng chơi & biển cảnh báo cuối đường (`city.gd`, `vehicle_controller.gd`, `main.gd`)
+- Rào chắn `Edge` nâng lên cao `2,4 m` (có collider `StaticBody3D` + sọc phản quang `EdgeStripe`) bao trọn `±extent` (`±72 m` ở phố Sài Gòn).
+- Cuối mỗi tuyến đường lưới dựng dải cảnh báo vàng-đen trên mặt đường, 2 trụ biên và biển đỏ `⚠ HẾT ĐƯỜNG / KHÔNG ĐƯỢC VÀO` (`_build_edge_warnings`).
+- `Main._check_boundary()` phát toast cảnh báo khi xe vào trong `Config.BOUNDS.warn_distance` (`12,0 m`, cooldown `6,0 s`); `vehicle_controller.gd` kẹp vị trí an toàn theo `play_limit = zone.get_extent() - 1,8 m` mà **không** kẹp hay giảm `max_speed` (`17,0 m/s`) hay thông số vật lý gốc.
+
+### 2. Contract Hysteresis / Debounce `QUAY ĐẦU` & đồng bộ Minimap (`scripts/nav_hint.gd`)
+- **Hysteresis góc (`NavHint.classify`)**:
+  - `↑ THẲNG`: vào khi `|bearing| < 20°`, chỉ thoát khi `|bearing| >= 28°`.
+  - `↩ QUAY ĐẦU`: vào khi `|bearing| >= 145°`, chỉ thoát khi `|bearing| <= 130°`.
+  - Khoảng giữa phân nhánh `↰ RẼ TRÁI` / `↱ RẼ PHẢI` theo dấu `bearing`.
+- **Hysteresis khoảng cách gần đích (`Config.NAV`)**: bật trạng thái `near = true` khi khoảng cách phẳng tới đích `< 15,0 m` (`near_enter`), chỉ tắt khi `> 18,0 m` (`near_exit`).
+- **Làm mượt góc + Debounce thời gian**:
+  - Góc `bearing` được lọc mượt bằng `lerp_angle` với tốc độ `2,5` khi `near` (chậm hơn mức `7,0` khi ở xa để triệt tiêu dao động quanh điểm dừng).
+  - Nhãn mới phải giữ liên tục đủ `hold_far = 0,30 s` (ở xa) hoặc `hold_near = 0,80 s` (khi `< 15 m`); riêng chuyển sang `QUAY ĐẦU` khi `< 15 m` cần giữ `1,5 × hold_near = 1,20 s` mới đổi trạng thái.
+- **Đồng bộ một nguồn duy nhất**: `Minimap.nav` là instance `NavHint` duy nhất; `HUD._update_work()` đọc `minimap_ctrl.nav.label()` và `Minimap._draw()` vẽ chevron hướng đích từ `nav.bearing` + `nav.hint`, đảm bảo chữ chỉ dẫn và mũi tên minimap không bao giờ lệch nhau.
+
+### 3. Contract Đèn giao thông, AI tuyến cố định & CSGT (`scripts/traffic.gd`, `GameState`)
+- **Đèn giao thông đếm giờ**:
+  - Mỗi ngã tư `(ix, iz)` có 2 trụ đèn theo trục `0` (xe đi dọc `Z` Bắc–Nam) và trục `1` (dọc `X` Đông–Tây).
+  - Chu kỳ `cycle = 2 × (green 9,0 s + yellow 2,5 s + all_red 1,0 s) = 25,0 s`; trục `1` lệch nửa chu kỳ (`12,5 s`) nên không bao giờ hai trục cùng xanh; mỗi ngã tư lệch pha cố định `((3·ix + 5·iz) mod 7) × 2,3 s`.
+  - `Countdown` (`Label3D`) hiển thị số giây còn lại (`ceil(remaining)`) theo màu đèn cho các trụ trong bán kính `48 m` quanh người chơi.
+- **AI xe máy & ô tô (`Config.AI_ROUTES`)**:
+  - Sinh 8 `AnimatableBody3D` (5 xe máy `7,5 m/s`, 3 ô tô `6,0 m/s`) bám làn phải (`ai_lane_offset = 2,2 m`) trên 3 vòng chữ nhật cố định; tự hãm dừng trước vạch dừng khi đèn đỏ (hoặc vàng khi còn cách `> 2 m`) và giữ khoảng cách `ai_follow_gap = 6,0 m` với xe khác và người chơi.
+- **CSGT & phát hiện vượt đèn đỏ (`Traffic.crossing`, `GameState.traffic_violation`)**:
+  - Chỉ kiểm tra khi `GameState.running` và `GameState.phase == "work"`.
+  - Ghi nhận vi phạm khi đoạn di chuyển `prev → cur` cắt qua vạch dừng (`stop_line = 5,5 m` phía trước tâm ngã tư, trong bề rộng làn đường) đúng lúc trục di chuyển đang **`red`** (vượt đèn `yellow` không bị phạt), tốc độ `|speed| >= 2,0 m/s`, cách lần vi phạm trước `>= 3,0 s` (`violation_cooldown`).
+  - Hai chốt `PoliceBooth` đặt tại giao lộ lưới `[-1, -1]` và `[1, 1]`. Bán kính quan sát `witness_radius = 38,0 × (1 + 0,25 × traffic_warnings) m`.
+  - Nếu có chốt quan sát thấy (`witnessed == true`) **hoặc** `traffic_warnings + 1 >= 3` (`warn_limit`): phạt trực tiếp `100.000 đ` (trừ `money`, cộng `ledger.penalty`), trừ `0,15★`, reset `traffic_warnings = 0` và phát signal `red_light_violation(pos, witnessed)`.
+  - Nếu khuất chốt (`witnessed == false` và chưa chạm ngưỡng): tăng `traffic_warnings += 1`, nhắc đầu ca `work` kế tiếp; mỗi lần `sleep_next_day()` giảm `1` mức cảnh báo.
+
+### 4. Nhánh nghề & Dịch vụ ven đường (`Config.JOBS`, `scripts/services.gd`)
+- **4 nghề trong `Config.JOBS`** (đổi qua `GameState.set_job(id)` ở `morning` / `room` khi không có đơn đang nhận):
+  - `food_shipper`: lương cứng ngày `80.000 đ`, giữ nguyên 100% công thức gốc (đảm bảo `24/24` smoke test).
+  - `cod_courier` (`>= 3,5★`): lương tuần `1.800.000 đ` trả lúc chốt ca ngày `7, 14, 21...`; phí đơn `0,55×`, tip `0,3×`, hạn giao `1,3×`, không nguội hàng (`cold_chain = false`).
+  - `cargo_truck`: trả theo chuyến (`gig`) cộng trực tiếp `+250.000 đ` vào mỗi đơn; phí quãng đường `1,6×`, hao xăng `2,2×`, hư hại xóc `1,8×`, phạt trễ `3,0×`.
+  - `vip_express` (`>= 4,3★`): hợp đồng tháng `9.000.000 đ` trả ngày `30, 60...`; hạn giao gấp `0,5×`, tip `2,0×`, không boom đơn, phạt trễ tiền `4,0×` & sao `3,0×`.
+- **3 dịch vụ ven đường (`Config.SERVICES`, bán kính `6,0 m`, nhấn `interact` khi không giữ đơn `offer`)**:
+  - `gas` (`TRẠM XĂNG` tại `(0, -16)`): gọi `GameState.refuel()`.
+  - `repair` (`TIỆM SỬA XE` tại `(0, 16)`): gọi `GameState.repair_bike()` (`800 đ` mỗi điểm `bike_condition`; va chạm mạnh làm mòn xe, dưới `35%` hao xăng `1,5×`).
+  - `room` (`PHÒNG TRỌ` tại `(-16, 0)`): gọi `GameState.rest_at_room()` khi không ôm đơn (`-15.000 đ`, tua `+60` phút game, hồi `+25` thể lực).
+
+### 5. Contract Zone đa địa hình & Pipeline `.osm` + DEM tĩnh (`scripts/zone.gd`, `scenes/zones/`, `docs/osm_dem_pipeline.md`)
+- **Contract `Zone` (`scripts/zone.gd`)**:
+  - Thuộc tính `@export var zone_id: String`, `@export var extent: float`.
+  - Hàm dựng hình học `_build_zone()` (mặc định gọi `build_placeholder()` tạo sàn phẳng + rào biên `2,4 m`; Zone thực như `city.gd` override `_build_zone()` để không sinh trùng collider).
+  - Các phương thức bắt buộc: `get_extent() -> float`, `get_spawn() -> Transform3D`, `get_stop_positions() -> PackedVector3Array`, `has_traffic() -> bool`, `set_rain_wetness(bool)`.
+- **3 scene tách biệt**:
+  - `res://scenes/zones/map_city.tscn` (`zone_id = "city"`, `ready = true`, gắn `city.gd`).
+  - `res://scenes/zones/map_rural.tscn` (`zone_id = "rural"`, `ready = false`, `extent = 120.0`, placeholder nhẹ).
+  - `res://scenes/zones/map_mountain.tscn` (`zone_id = "mountain"`, `ready = false`, `extent = 120.0`, placeholder nhẹ).
+- **Hoán đổi & tái sử dụng lõi**: `Main.load_zone(zone_id)` nạp scene Zone vào vị trí node `$City`, cập nhật `Player.play_limit`, đặt xe về `get_spawn()`, tự ẩn/hiện `Traffic` + `Services` theo `has_traffic()` và dùng chung toàn bộ `Player`, `OrderManager`, `HUD`.
+- **Quy trình `.osm` + DEM tĩnh**: mô tả chi tiết tại `docs/osm_dem_pipeline.md` — mọi bước đọc `.osm` và lấy mẫu cao độ DEM phải bake **offline** ra `.tscn`/`ArrayMesh` tĩnh trước khi đóng gói, tuyệt đối không parse `.osm` lúc mở app.
