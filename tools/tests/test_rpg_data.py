@@ -110,7 +110,7 @@ class TestRpgData(unittest.TestCase):
         self.assertIn('include_filter="data/*.json"', presets)
         self.assertIn('data/README.md', presets)
         self.assertEqual({p.name for p in DATA.glob("*.json")},
-                         {f"{name}.json" for name in FILES})
+                         {f"{name}.json" for name in FILES} | {"zones_manifest.json"})
         for name, doc in self.data.items():
             with self.subTest(file=name):
                 self.keys(doc, "schema_version", "currency", "balance_note")

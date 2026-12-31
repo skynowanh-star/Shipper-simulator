@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "default_zone": "city",
+  "units": {
+    "runtime_distance": "world_m",
+    "bake_distance": "source_m",
+    "size": "bytes"
+  },
+  "activation": {
+    "max_active_zones": 1,
+    "require_ready_for_player": true,
+    "require_no_active_order": true,
+    "allow_placeholder_qa": true,
+    "require_collision_and_stop_qa": true,
+    "fallback_zone": "city"
+  },
+  "packaging": {
+    "test_layout": "embedded",
+    "external_packs_enabled": false,
+    "pack_contract_version": 1,
+    "base_ipa_growth_budget_bytes": 5242880,
+    "max_optional_pack_bytes": 8388608,
+    "texture_policy": "vertex_color_first_astc_if_needed"
+  },
+  "zones": {
+    "city": {
+      "label": "Sài Gòn (phố)",
+      "scene_path": "res://scenes/zones/map_city.tscn",
+      "ready": true,
+      "default_enabled": true,
+      "has_traffic": true,
+      "extent_world_m": 72,
+      "status": "playable",
+      "static_triangle_budget": 35000,
+      "max_glb_bytes": 1500000,
+      "current_glb": {
+        "path": "res://assets/zones/city_sample.glb",
+        "source": "stylized_phase3b",
+        "triangles": 16794,
+        "mesh_batches": 2,
+        "bytes": 1029232,
+        "embedded_images": 0
+      },
+      "pool": {
+        "near_radius_world_m": 20,
+        "spawn_min_radius_world_m": 8.5,
+        "player_safe_radius_world_m": 6,
+        "vehicles_max": 10,
+        "walkers_max": 10
+      },
+      "lod": {
+        "runtime_enabled": false,
+        "near_radius_world_m": 25,
+        "mid_radius_world_m": 45,
+        "far_radius_world_m": 90,
+        "hysteresis_world_m": 3
+      },
+      "bake_profile": {
+        "scale": 1.0,
+        "terrain_step": 8.0,
+        "simplify": 0.75,
+        "max_span": 400,
+        "max_points_per_kind": 32
+      },
+      "package": {
+        "test_delivery": "base",
+        "planned_pack_path": null,
+        "planned_resource_prefix": null
+      },
+      "notes": "Asset stylized Phase 3B hiện tại, không phải output OSM; giữ nguyên Node CityGLB, scale 1, offset 0, collider và Config.STOPS. LOD chỉ là mục tiêu cho lần chia chunk sau."
+    },
+    "rural": {
+      "label": "Nông thôn (placeholder)",
+      "scene_path": "res://scenes/zones/map_rural.tscn",
+      "ready": false,
+      "default_enabled": false,
+      "has_traffic": false,
+      "extent_world_m": 120,
+      "status": "placeholder",
+      "static_triangle_budget": 35000,
+      "max_glb_bytes": 1500000,
+      "current_glb": null,
+      "pool": {
+        "near_radius_world_m": 24,
+        "spawn_min_radius_world_m": 10,
+        "player_safe_radius_world_m": 6,
+        "vehicles_max": 5,
+        "walkers_max": 4
+      },
+      "lod": {
+        "runtime_enabled": false,
+        "near_radius_world_m": 30,
+        "mid_radius_world_m": 70,
+        "far_radius_world_m": 130,
+        "hysteresis_world_m": 4
+      },
+      "bake_profile": {
+        "scale": 1.0,
+        "terrain_step": 12.0,
+        "simplify": 1.5,
+        "max_span": 800,
+        "max_points_per_kind": 32
+      },
+      "package": {
+        "test_delivery": "placeholder_only",
+        "planned_pack_path": "user://zone_packs/rural-v1.pck",
+        "planned_resource_prefix": "res://zone_packs/rural/"
+      },
+      "notes": "Chưa có GLB hoặc pack. Pool/LOD là đề xuất; bật vùng thật sau QA đường, collider, 4+4 điểm giao/nhận và rào biên."
+    },
+    "mountain": {
+      "label": "Miền núi (placeholder)",
+      "scene_path": "res://scenes/zones/map_mountain.tscn",
+      "ready": false,
+      "default_enabled": false,
+      "has_traffic": false,
+      "extent_world_m": 120,
+      "status": "placeholder",
+      "static_triangle_budget": 35000,
+      "max_glb_bytes": 1500000,
+      "current_glb": null,
+      "pool": {
+        "near_radius_world_m": 22,
+        "spawn_min_radius_world_m": 10,
+        "player_safe_radius_world_m": 6,
+        "vehicles_max": 4,
+        "walkers_max": 2
+      },
+      "lod": {
+        "runtime_enabled": false,
+        "near_radius_world_m": 28,
+        "mid_radius_world_m": 60,
+        "far_radius_world_m": 120,
+        "hysteresis_world_m": 4
+      },
+      "bake_profile": {
+        "scale": 1.0,
+        "terrain_step": 16.0,
+        "simplify": 1.5,
+        "max_span": 800,
+        "max_points_per_kind": 32
+      },
+      "package": {
+        "test_delivery": "placeholder_only",
+        "planned_pack_path": "user://zone_packs/mountain-v1.pck",
+        "planned_resource_prefix": "res://zone_packs/mountain/"
+      },
+      "notes": "Chưa có GLB hoặc pack. DEM khuyến nghị; rà soát dốc, cua, collider và spawn theo cao độ trước khi mở vùng. Pool/LOD chỉ là đề xuất."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # RPG Realism Data — Phase 4A / 4B
 
-Bộ dữ liệu độc lập, chưa được game nạp. Snapshot nghiên cứu 2025–2026, rà soát ngày **31/12/2026**. Không đổi scene, HUD, GDScript, Config hoặc test Godot Phase 3C.
+Snapshot nghiên cứu 2025–2026, rà soát ngày **31/12/2026**. Bốn file RPG đã được tích hợp vào runtime ở Phase 4A/4B; Phase 4C thêm manifest Zone độc lập (chưa được runtime nạp).
 
 ## Hợp đồng JSON v1
 
@@ -42,9 +42,13 @@ Không có thống kê đủ tin cậy về trung bình tip, cọc, xác suất 
 
 ## Handoff Phase 4A / 4B
 
-1. **Hiện tại:** `data/.gdignore` ngăn Godot quét thư mục; không có autoload mới, không sửa export, không chạy Godot. Chỉ Python đọc dữ liệu. PR này không kích hoạt hệ thống mới.
+1. **Trạng thái từ Phase 4A:** `data/.gdignore` đã được gỡ; autoload `RpgData` nạp 4 JSON RPG và preset include `data/*.json`. Không thêm lại .gdignore. Các mục 2–5 ghi contract tích hợp gốc để đối chiếu; xem HANDOFF Phase 4A/4B cho trạng thái thực tế.
 2. **4A (PR riêng sau Phase 3C):** chọn bỏ `.gdignore` khi sẵn sàng tích hợp; kiểm tra bộ lọc export kèm `data/*.json` (và không đưa README vào runtime nếu không cần). Viết loader dùng `FileAccess.get_file_as_string("res://data/vehicle_wear.json")` / `JSON.parse_string()`, kiểm tra root Dictionary, schema version, required keys, kiểu số/range; nếu thiếu hoặc không hợp lệ thì fallback Config hiện hành và log cảnh báo ở debug, không crash. Index các mảng theo ID. Sau đó load traffic/jobs/dialogues tương tự, validate event refs rồi publish data một lần. Không truy cập web lúc runtime.
 3. Mapper wear: nhận quãng đường game (tham chiếu scale Config.CITY hoặc metadata map), signal va chạm/phanh chuẩn hóa; lưu condition từng part, clamping; service tick thời gian game, chống cộng trừ lặp; tuyệt đối không áp số wear mỗi frame. Traffic: chỉ xác nhận vi phạm khi có đúng biển/làn/tín hiệu/context và cơ chế chống trùng incident; tách điểm GPLX riêng sao, xử lý va chạm ưu tiên an toàn. Bổ sung luật chơi/UX khi hết điểm qua PR runtime, không tự tạm giữ.
 4. **4B:** phát event từ trạng thái order/traffic/vehicle, dùng `event_id` tra lời thoại và xử lý các nhánh chờ, liên hệ, đổi tuyến có xác nhận, hoàn hàng, báo cáo va chạm. Tách COD ledger, tiền cọc đã khóa, công đơn, tip, lương cứng; cập nhật save theo version có migration mặc định (condition 100, GPLX 12, COD 0) và giữ save cũ hợp lệ. Đối chiếu lương/payout để không cộng hai lần với Config hay OrderManager. Tinh chỉnh tài chính/độ khó sau test thực tế, không lấy legal fine làm mặc định cho mọi collision.
 5. Chạy Python từ root: `python3 -m unittest discover -s tools/tests -v`. Validator chỉ đọc dữ liệu, kiểm tra JSON, khóa bắt buộc, kiểu/range, enum, duplicate ID/key, liên kết nguồn/event; không yêu cầu Godot hoặc dependency ngoài. Khi tích hợp game ở PR khác, giữ mọi test Godot hiện có, bổ sung test loader, save migration, state transitions và kiểm thử trên mobile.
+
+## Phase 4C — zones_manifest.json
+
+Manifest độc lập schema v1 (không dùng `currency`/schema RPG); object `zones` theo 3 ID hiện có. `ready`/scene/extent/city GLB là snapshot của main, `default_enabled`, `activation`, `lod` và `package` là chính sách đề xuất cho loader sau; placeholder vẫn tắt. Ngân sách 35k tris tĩnh, 1,5 MB GLB/zone, radius tính bằng world m; `bake_profile` dùng mét nguồn. `current_glb` là file thực đã kiểm hoặc null; path pack tương lai chỉ là kế hoạch, chưa tồn tại. `tools/osm_to_glb.py --zone <id>` đọc profile offline; không chạm 4 JSON RPG. Xem [hướng dẫn đóng gói](../docs/zone_packaging.md) và [lệnh bake](../tools/README.md).
 
