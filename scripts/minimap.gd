@@ -1,5 +1,8 @@
 extends Control
-## Minimap radar 2D vẽ đường phố Sài Gòn, vị trí xe, điểm nhận/giao và lộ trình chỉ đường theo lưới phố.
+## Minimap radar 2D (heading-up): bản đồ xoay theo rotation.y của xe, mũi tên xe luôn hướng lên,
+## vẽ lộ trình theo lưới phố kèm mũi tên rẽ tới điểm nhận/giao kế tiếp.
+
+const VIEW_SPAN := 100.0 # mét hiển thị theo chiều ngang của minimap
 
 var player: Node3D
 var orders: Node
@@ -9,6 +12,7 @@ var _card_style: StyleBoxFlat
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(156, 156)
+	clip_contents = true
 	_card_style = StyleBoxFlat.new()
 	_card_style.bg_color = Color(0.05, 0.12, 0.16, 0.92)
 	_card_style.border_color = Color(0.20, 0.42, 0.49, 0.95)
@@ -21,119 +25,145 @@ func _process(delta: float) -> void:
 	_pulse += delta * 4.0
 	queue_redraw()
 
-func _to_map(world_x: float, world_z: float, pad: float, inner: Vector2) -> Vector2:
-	var span := 148.0
-	var nx := clampf((world_x + span * 0.5) / span, 0.0, 1.0)
-	var nz := clampf((world_z + span * 0.5) / span, 0.0, 1.0)
-	return Vector2(pad + nx * inner.x, pad + nz * inner.y)
+## Vector offset (mét, trục x/z) từ xe → toạ độ màn hình tương đối tâm, xe hướng lên.
+## Forward của xe là (-sin y, -cos y); right là (cos y, -sin y).
+static func rotate_offset(dx: float, dz: float, yaw: float) -> Vector2:
+	var s := sin(yaw)
+	var c := cos(yaw)
+	return Vector2(dx * c - dz * s, dx * s + dz * c)
 
-func _road_route_points(from_pos: Vector3, to_pos: Vector3, pad: float, inner: Vector2) -> PackedVector2Array:
+func _yaw() -> float:
+	return player.rotation.y if is_instance_valid(player) else 0.0
+
+func _center() -> Vector2:
+	return size * 0.5
+
+func _scale_px() -> float:
+	return size.x / VIEW_SPAN
+
+func _origin_world() -> Vector3:
+	return player.global_position if is_instance_valid(player) else Vector3.ZERO
+
+func _to_map(world_x: float, world_z: float) -> Vector2:
+	var o := _origin_world()
+	return _center() + rotate_offset(world_x - o.x, world_z - o.z, _yaw()) * _scale_px()
+
+func _road_route_points(from_pos: Vector3, to_pos: Vector3) -> PackedVector2Array:
 	var step := float(Config.CITY.grid_step)
 	var max_c := step * float(Config.CITY.grid_radius)
 	var snap_x := clampf(roundf(from_pos.x / step) * step, -max_c, max_c)
 	var snap_z := clampf(roundf(from_pos.z / step) * step, -max_c, max_c)
 	var pts := PackedVector2Array()
-	pts.append(_to_map(from_pos.x, from_pos.z, pad, inner))
+	pts.append(_to_map(from_pos.x, from_pos.z))
 	if absf(from_pos.x - snap_x) <= absf(from_pos.z - snap_z):
-		pts.append(_to_map(snap_x, from_pos.z, pad, inner))
-		pts.append(_to_map(snap_x, to_pos.z, pad, inner))
+		pts.append(_to_map(snap_x, from_pos.z))
+		pts.append(_to_map(snap_x, to_pos.z))
 	else:
-		pts.append(_to_map(from_pos.x, snap_z, pad, inner))
-		pts.append(_to_map(to_pos.x, snap_z, pad, inner))
-	pts.append(_to_map(to_pos.x, to_pos.z, pad, inner))
+		pts.append(_to_map(from_pos.x, snap_z))
+		pts.append(_to_map(to_pos.x, snap_z))
+	pts.append(_to_map(to_pos.x, to_pos.z))
 	return pts
 
 func _draw() -> void:
 	draw_style_box(_card_style, Rect2(Vector2.ZERO, size))
-	var pad := 11.0
-	var inner := Vector2(maxf(40.0, size.x - pad * 2.0), maxf(40.0, size.y - pad * 2.0))
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
 
-	# Vẽ các ô nhà phố nền chìm.
+	# Các ô nhà phố (đa giác xoay).
 	for gx in range(-radius, radius):
 		for gz in range(-radius, radius):
-			var c_min := _to_map(gx * step + 4.8, gz * step + 4.8, pad, inner)
-			var c_max := _to_map((gx + 1) * step - 4.8, (gz + 1) * step - 4.8, pad, inner)
-			draw_rect(Rect2(c_min, c_max - c_min), Color(0.12, 0.23, 0.28, 0.85), true)
+			var x0 := gx * step + 4.8
+			var z0 := gz * step + 4.8
+			var x1 := (gx + 1) * step - 4.8
+			var z1 := (gz + 1) * step - 4.8
+			var quad := PackedVector2Array([_to_map(x0, z0), _to_map(x1, z0), _to_map(x1, z1), _to_map(x0, z1)])
+			draw_colored_polygon(quad, Color(0.12, 0.23, 0.28, 0.85))
 
-	# Vẽ mạng lưới đường phố 5x5.
+	# Lưới đường.
 	var road_col := Color(0.24, 0.35, 0.41, 0.95)
-	var road_px := maxf(4.5, inner.x * (float(Config.CITY.road_width) / 148.0))
+	var road_px := maxf(4.0, float(Config.CITY.road_width) * _scale_px())
 	for i in range(-radius, radius + 1):
 		var c := i * step
-		var v_a := _to_map(c, -70.0, pad, inner)
-		var v_b := _to_map(c, 70.0, pad, inner)
-		draw_line(v_a, v_b, road_col, road_px)
-		var h_a := _to_map(-70.0, c, pad, inner)
-		var h_b := _to_map(70.0, c, pad, inner)
-		draw_line(h_a, h_b, road_col, road_px)
+		draw_line(_to_map(c, -70.0), _to_map(c, 70.0), road_col, road_px)
+		draw_line(_to_map(-70.0, c), _to_map(70.0, c), road_col, road_px)
 
-	# Các điểm dừng phụ (mờ nhẹ để định vị).
+	# Điểm dừng mờ.
 	for i in Config.STOPS.size():
 		var sp := Config.stop_position(i)
-		var mp := _to_map(sp.x, sp.z, pad, inner)
 		var dot_col := Color(0.95, 0.65, 0.20, 0.32) if i < 4 else Color(0.18, 0.78, 0.72, 0.32)
-		draw_circle(mp, 2.2, dot_col)
+		draw_circle(_to_map(sp.x, sp.z), 2.2, dot_col)
 
-	# Lộ trình chỉ đường & ghim điểm nhận / điểm giao.
+	# Lộ trình & ghim.
 	var order := GameState.order
 	if GameState.phase == "work" and not order.is_empty():
 		var stage := str(order.get("stage", ""))
 		var from_idx := int(order.get("from", -1))
 		var to_idx := int(order.get("to", -1))
 		var pulse_r := 6.2 + sin(_pulse) * 1.8
-
 		if stage == "offer" and from_idx >= 0 and to_idx >= 0:
 			var p_from := Config.stop_position(from_idx)
 			var p_to := Config.stop_position(to_idx)
-			var preview := _road_route_points(p_from, p_to, pad, inner)
-			draw_polyline(preview, Color(0.96, 0.73, 0.22, 0.65), 2.4, true)
-			_draw_pin(_to_map(p_from.x, p_from.z, pad, inner), Color("#f59e0b"), pulse_r)
-			_draw_pin(_to_map(p_to.x, p_to.z, pad, inner), Color("#14b8a6"), 5.0)
+			draw_polyline(_road_route_points(p_from, p_to), Color(0.96, 0.73, 0.22, 0.65), 2.4, true)
+			_draw_pin(p_from, Color("#f59e0b"), pulse_r)
+			_draw_pin(p_to, Color("#14b8a6"), 5.0)
 		elif stage == "pickup" and from_idx >= 0 and is_instance_valid(player):
 			var p_pickup := Config.stop_position(from_idx)
 			if to_idx >= 0:
 				var p_drop := Config.stop_position(to_idx)
-				var next_leg := _road_route_points(p_pickup, p_drop, pad, inner)
-				draw_polyline(next_leg, Color(0.15, 0.80, 0.74, 0.38), 2.0, true)
-				draw_circle(_to_map(p_drop.x, p_drop.z, pad, inner), 3.6, Color("#2dd4bf"))
-			var active_pts := _road_route_points(player.global_position, p_pickup, pad, inner)
-			_draw_active_route(active_pts, Color("#fbbf24"))
-			_draw_pin(_to_map(p_pickup.x, p_pickup.z, pad, inner), Color("#f59e0b"), pulse_r)
+				draw_polyline(_road_route_points(p_pickup, p_drop), Color(0.15, 0.80, 0.74, 0.38), 2.0, true)
+				_draw_pin(p_drop, Color("#2dd4bf"), 3.6, false)
+			_draw_active_route(_road_route_points(player.global_position, p_pickup), Color("#fbbf24"))
+			_draw_pin(p_pickup, Color("#f59e0b"), pulse_r)
 		elif stage == "delivery" and to_idx >= 0 and is_instance_valid(player):
 			var p_target := Config.stop_position(to_idx)
-			var active_pts := _road_route_points(player.global_position, p_target, pad, inner)
-			_draw_active_route(active_pts, Color("#2dd4bf"))
-			_draw_pin(_to_map(p_target.x, p_target.z, pad, inner), Color("#14b8a6"), pulse_r)
+			_draw_active_route(_road_route_points(player.global_position, p_target), Color("#2dd4bf"))
+			_draw_pin(p_target, Color("#14b8a6"), pulse_r)
 
-	# Mũi tên vị trí và hướng đầu xe người chơi.
-	if is_instance_valid(player):
-		var p_map := _to_map(player.global_position.x, player.global_position.z, pad, inner)
-		var fwd3 := -player.global_transform.basis.z
-		var dir2 := Vector2(fwd3.x, fwd3.z)
-		if dir2.length_squared() < 0.001:
-			dir2 = Vector2.UP
-		else:
-			dir2 = dir2.normalized()
-		var side := Vector2(-dir2.y, dir2.x)
-		var tip := p_map + dir2 * 7.2
-		var left_wing := p_map - dir2 * 4.8 - side * 4.6
-		var back_notch := p_map - dir2 * 2.4
-		var right_wing := p_map - dir2 * 4.8 + side * 4.6
-		var arrow := PackedVector2Array([tip, left_wing, back_notch, right_wing])
-		draw_circle(p_map, 7.8, Color(0.04, 0.10, 0.14, 0.65))
-		draw_colored_polygon(arrow, Color("#ffffff"))
-		var outline := PackedVector2Array([tip, left_wing, back_notch, right_wing, tip])
-		draw_polyline(outline, Color("#0ea5e9"), 1.5, true)
+	# Mũi tên xe: luôn ở tâm, hướng lên (bản đồ xoay theo xe).
+	var p_map := _center()
+	var tip := p_map + Vector2(0, -10.5)
+	var left_wing := p_map + Vector2(-7.0, 7.0)
+	var back_notch := p_map + Vector2(0, 3.0)
+	var right_wing := p_map + Vector2(7.0, 7.0)
+	draw_circle(p_map, 10.5, Color(0.04, 0.10, 0.14, 0.7))
+	draw_colored_polygon(PackedVector2Array([tip, left_wing, back_notch, right_wing]), Color("#ffffff"))
+	draw_polyline(PackedVector2Array([tip, left_wing, back_notch, right_wing, tip]), Color("#0ea5e9"), 2.0, true)
+	# Chỉ báo Bắc nhỏ ở mép để người chơi biết bản đồ đang xoay.
+	var north := _center() + rotate_offset(0.0, -1.0, _yaw()) * (size.x * 0.5 - 9.0)
+	draw_circle(north, 7.0, Color(0.05, 0.12, 0.16, 0.85))
+	draw_string(ThemeDB.fallback_font, north + Vector2(-4.0, 4.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fca5a5"))
 
 func _draw_active_route(pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 2:
 		return
-	draw_polyline(pts, Color(col.r, col.g, col.b, 0.28), 5.4, true)
-	draw_polyline(pts, col, 2.8, true)
+	draw_polyline(pts, Color(col.r, col.g, col.b, 0.30), 6.0, true)
+	draw_polyline(pts, col, 3.0, true)
+	# Mũi tên rẽ ở ngã rẽ kế tiếp (đoạn 1 → 2), và mũi tên tới đích.
+	if pts.size() >= 3 and pts[0].distance_to(pts[1]) > 3.0 and pts[1].distance_to(pts[2]) > 6.0:
+		_draw_chevron(pts[1], (pts[2] - pts[1]).normalized(), col)
+	if pts.size() >= 4 and pts[2].distance_to(pts[3]) > 12.0:
+		_draw_chevron(pts[2].lerp(pts[3], 0.5), (pts[3] - pts[2]).normalized(), col)
 
-func _draw_pin(pos: Vector2, col: Color, ring_r: float) -> void:
-	draw_arc(pos, ring_r, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.72), 1.8, true)
-	draw_circle(pos, 4.4, col)
-	draw_circle(pos, 1.9, Color.WHITE)
+func _draw_chevron(at: Vector2, dir: Vector2, col: Color) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var tip := at + dir * 6.0
+	var poly := PackedVector2Array([tip, at - dir * 3.0 + side * 5.0, at - dir * 0.5, at - dir * 3.0 - side * 5.0])
+	draw_colored_polygon(poly, Color(0.03, 0.09, 0.12, 0.9))
+	draw_polyline(PackedVector2Array([at - dir * 3.0 + side * 4.0, tip, at - dir * 3.0 - side * 4.0]), col.lightened(0.25), 2.4, true)
+
+func _draw_pin(world_pos: Vector3, col: Color, ring_r: float, with_ring: bool = true) -> void:
+	var raw := _to_map(world_pos.x, world_pos.z)
+	var inner := Rect2(Vector2(8, 8), size - Vector2(16, 16))
+	if inner.has_point(raw):
+		if with_ring:
+			draw_arc(raw, ring_r, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.72), 1.8, true)
+		draw_circle(raw, 4.4, col)
+		draw_circle(raw, 1.9, Color.WHITE)
+		return
+	# Ngoài tầm nhìn: kẹp vào mép và vẽ mũi tên chỉ hướng.
+	var c := _center()
+	var dir := (raw - c).normalized()
+	var edge := c + dir * (minf(size.x, size.y) * 0.5 - 9.0)
+	draw_circle(edge, 6.5, Color(0.03, 0.09, 0.12, 0.9))
+	draw_circle(edge, 4.2, col)
+	_draw_chevron(edge + dir * 1.0, dir, Color.WHITE)

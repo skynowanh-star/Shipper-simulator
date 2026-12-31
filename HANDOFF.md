@@ -291,3 +291,11 @@ low fuel, trượt tường và phanh khi đang chở hàng.
 **Giới hạn hiện tại:** chưa có giao thông AI/NPC hay âm thanh; các nghề ngoài
 `food_shipper` chưa mở. Chưa có benchmark GPU trên thiết bị di động thật hoặc
 chữ ký phát hành store; cần QA thiết bị thật trước khi công bố rộng rãi.
+
+## Phase 1 – iOS/LiveContainer UX (branch fix/phase1-ios-livecontainer-ux)
+- **Landscape**: project.godot  (LandscapeRight, khớp Orientation Lock của LiveContainer), plist  trong export_presets.cfg,  gọi lúc boot/resume/focus/đổi phase và retry khi cửa sổ portrait. Trong LiveContainer nên bật: giữ app → Settings → Orientation lock → Landscape.
+- **SafeArea**:  nâng MenuLayer theo chiều cao bàn phím ảo (ô nhập hồ sơ không bị che).  giữ nguyên.
+- **Nhãn 3D**:  /  + : ẩn khi <7.2m (xe) / <8.8m (camera), thu nhỏ/mờ dần theo khoảng cách; nhãn ĐIỂM GIAO nhỏ hơn và cao hơn.
+- **Minimap**: heading-up (xoay theo rotation.y xe), mũi tên hướng đi cố định giữa, chữ B chỉ hướng bắc, tuyến rẽ Manhattan có chevron, ghim ngoài tầm kẹp vào mép.
+- **Test**: import OK, smoke 24/24, mobile_controls 28/28 (headless).
+- **Chưa kiểm chứng**: thiết bị iPhone/LiveContainer thật; plist export iOS chưa validate được cục bộ (thiếu export template). Chưa merge cho tới khi owner duyệt và test máy thật.
