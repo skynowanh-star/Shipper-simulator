@@ -905,12 +905,13 @@ func _build_crowd_multimeshes() -> void:
 	var si := 0
 	# 16 khách ngồi quanh 4 quán ăn / cà phê (Config.STOPS 0..3), đặt gọn trên vỉa hè.
 	for stop_i in 4:
-		var sp := Config.stop_position(stop_i)
+		var sp := Config.stop_frontage(stop_i)
+		var side := signf(sp.x - Config.stop_position(stop_i).x)
 		for k in 4:
 			if si >= seat_max:
 				break
-			var ox := 5.6 + float(k % 2) * 0.72
-			var oz := -2.2 + float(k / 2) * 1.35
+			var ox := -side * (0.4 + float(k % 2) * 0.15)
+			var oz := -4.0 + float(k / 2) * 8.0
 			var pos := Vector3(sp.x + ox, 0.19, sp.z + oz)
 			var yaw := -PI * 0.5 + (0.25 if k % 2 == 0 else -0.25)
 			_seated_patrons.append({"pos": pos, "yaw": yaw, "phase": float(si) * 0.7})

@@ -12,7 +12,7 @@
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
 background_color = Color(0.65, 0.79, 0.86, 1)
-ambient_light_source = 3
+ambient_light_source = 2
 ambient_light_color = Color(0.88, 0.92, 0.98, 1)
 ambient_light_energy = 0.78
 
@@ -36,8 +36,8 @@ albedo_color = Color(1, 0.82, 0.28, 0.82)
 
 [sub_resource type="CylinderMesh" id="ring_mesh"]
 material = SubResource("ring_mat")
-top_radius = 2.3
-bottom_radius = 2.3
+top_radius = 0.75
+bottom_radius = 0.75
 height = 0.05
 radial_segments = 20
 rings = 1
@@ -85,7 +85,7 @@ mesh = SubResource("marker")
 cast_shadow = 0
 
 [node name="GroundRing" type="MeshInstance3D" parent="TargetMarker"]
-position = Vector3(0, 0.06, 0)
+position = Vector3(0, 0.24, 0)
 mesh = SubResource("ring_mesh")
 cast_shadow = 0
 

@@ -1,5 +1,11 @@
 # HANDOFF — 1 Ngày Làm Shipper Sài Gòn • MVP v1.1 (Visual & Mobile UX Polish)
 
+## QA 1.0.1 (2) — Curbside city / Visual pass 1
+- Fix all 8 pickup/drop-off centers: compact bike bays parallel to the street, 16 m from intersections and 5.5 m off the road centerline. Stable IDs preserve save / active-order compatibility. Frontage labels, actual geometry, minimap and route length share the same world coordinates. Interactions no longer require entering a signal zone.
+- Real asphalt 512px PBR (CC0 Poly Haven) with planar baked UV; small CC0 KayKit furniture placed outside parking zones. See assets/vendor/THIRD_PARTY_NOTICES.md. Corrected ambient source (Color, not Sky with no sky); lower follow camera with collider ray protection. City remains the original grid in this QA; an OSM conversion is a separate work in progress, not a playable map yet.
+- Regression: tests/curbside_map.tscn checks all 8 parking spaces, no stop-line crossing for curb approaches, and 56 routing pairs; 80 checks. Existing 8 Godot suites and 44 Python tests pass locally. Device graphics and feel still require real iPhone acceptance.
+- QA-only push trigger is limited to branch fix/curbside-delivery-city-qa with commit marker [qa-ios]. Android is not triggered. Do not auto-merge main or publish.
+
 **Mục tiêu:** prototype di động 3D stylized/low-poly offline, không dùng asset ngoài.
 Godot 4.8 stable / GDScript / renderer Mobile / landscape.
 Giữ nguyên lõi gameplay/config đã ổn định và 24/24 headless smoke test; không merge hoặc phát hành thương mại trước khi chủ dự án duyệt và kiểm thử thiết bị thật.

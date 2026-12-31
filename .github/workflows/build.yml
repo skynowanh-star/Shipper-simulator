@@ -1,5 +1,7 @@
 name: Manual mobile build
 on:
+  push:
+    branches: [fix/curbside-delivery-city-qa]
   workflow_dispatch:
     inputs:
       android:
@@ -136,8 +138,8 @@ jobs:
           retention-days: 7
 
   ios:
-    if: ${{ inputs.ios }}
-    runs-on: ${{ inputs.ios_runner }}
+    if: ${{ inputs.ios || (github.event_name == 'push' && contains(github.event.head_commit.message, '[qa-ios]')) }}
+    runs-on: ${{ inputs.ios_runner || 'macos-26-intel' }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -209,6 +211,7 @@ jobs:
           # Remove stale imported textures so ETC2/ASTC is regenerated for iOS.
           rm -rf -- .godot/imported
           "$GODOT" --headless --editor --path . --import --quit
+          XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/curbside_map.tscn
           mkdir -p "$RUNNER_TEMP/ios"
           "$GODOT" --headless --path . --export-release "iOS Xcode" "$RUNNER_TEMP/ios/ShipperSimulator.ipa"
           test -d "$RUNNER_TEMP/ios/ShipperSimulator.xcodeproj"
@@ -229,12 +232,12 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ipa/Payload" build
           ditto "$RUNNER_TEMP/ios-products/ShipperSimulator.app" "$RUNNER_TEMP/ipa/Payload/ShipperSimulator.app"
-          output="$GITHUB_WORKSPACE/build/ShipperSimulator-v1.0-unsigned.ipa"
+          output="$GITHUB_WORKSPACE/build/ShipperSimulator-v1.0.1-qa2-unsigned.ipa"
           (cd "$RUNNER_TEMP/ipa" && zip -q -r -y "$output" Payload)
           unzip -t "$output"
       - uses: actions/upload-artifact@v4
         with:
           name: ShipperSimulator-iOS-unsigned
-          path: build/ShipperSimulator-v1.0-unsigned.ipa
+          path: build/ShipperSimulator-v1.0.1-qa2-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

@@ -96,13 +96,60 @@ const SHIRT_COLORS := {
 	"Xanh ngọc": "#169b89", "Cam": "#ed8437", "Xanh dương": "#3983c7", "Tím": "#8868bc"
 }
 
+## Parking/interaction bays are on the street frontage, halfway between crossings.
+## Keep the stable stop indices (old orders/save state remain compatible).
+const STOP_BAY_SIDE := 5.5
+const STOP_BAY_ALONG := 16.0
 func stop_position(index: int) -> Vector3:
 	var grid: Array = STOPS[index]["grid"]
-	return Vector3(float(grid[0]) * CITY.grid_step, 0.0, float(grid[1]) * CITY.grid_step)
+	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
+	var along := -1.0 if int(grid[1]) >= int(CITY.grid_radius) else 1.0
+	return Vector3(float(grid[0]) * CITY.grid_step + STOP_BAY_SIDE * side, 0.0, float(grid[1]) * CITY.grid_step + STOP_BAY_ALONG * along)
+
+## Position of restaurant/customer frontage (different from where the bike parks).
+func stop_frontage(index: int) -> Vector3:
+	var grid: Array = STOPS[index]["grid"]
+	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
+	return stop_position(index) + Vector3(side * 1.25, 0.0, 0.0)
+
+## Grid-route projection for the legacy city. The new OSM zone needs its own graph.
+## Each waypoint outside the side parking bay follows a road centerline, not a block.
+func road_route_points(start: Vector3, target: Vector3) -> PackedVector3Array:
+	var step := float(CITY.grid_step)
+	var limit := step * float(CITY.grid_radius)
+	var fx := clampf(roundf(start.x / step) * step, -limit, limit)
+	var fz := clampf(roundf(start.z / step) * step, -limit, limit)
+	var tx := clampf(roundf(target.x / step) * step, -limit, limit)
+	var tz := clampf(roundf(target.z / step) * step, -limit, limit)
+	var from_vertical := absf(start.x - fx) <= absf(start.z - fz)
+	var to_vertical := absf(target.x - tx) <= absf(target.z - tz)
+	var a := Vector3(fx, 0.0, start.z) if from_vertical else Vector3(start.x, 0.0, fz)
+	var b := Vector3(tx, 0.0, target.z) if to_vertical else Vector3(target.x, 0.0, tz)
+	var result := PackedVector3Array([Vector3(start.x, 0.0, start.z), a])
+	if from_vertical and to_vertical and not is_equal_approx(a.x, b.x):
+		var cross_z := clampf(roundf((a.z + b.z) * 0.5 / step) * step, -limit, limit)
+		result.append(Vector3(a.x, 0, cross_z))
+		result.append(Vector3(b.x, 0, cross_z))
+	elif not from_vertical and not to_vertical and not is_equal_approx(a.z, b.z):
+		var cross_x := clampf(roundf((a.x + b.x) * 0.5 / step) * step, -limit, limit)
+		result.append(Vector3(cross_x, 0, a.z))
+		result.append(Vector3(cross_x, 0, b.z))
+	elif from_vertical != to_vertical:
+		result.append(Vector3(a.x if from_vertical else b.x, 0, b.z if from_vertical else a.z))
+	result.append(b)
+	result.append(Vector3(target.x, 0, target.z))
+	var clean := PackedVector3Array()
+	for point in result:
+		if clean.is_empty() or not clean[-1].is_equal_approx(point):
+			clean.append(point)
+	return clean
 
 func route_km(from: int, to: int) -> float:
-	var diff := stop_position(from) - stop_position(to)
-	return (absf(diff.x) + absf(diff.z)) / float(CITY.world_meters_per_km)
+	var points := road_route_points(stop_position(from), stop_position(to))
+	var meters := 0.0
+	for i in range(1, points.size()):
+		meters += points[i - 1].distance_to(points[i])
+	return meters / float(CITY.world_meters_per_km)
 
 func clock_text(minutes: float) -> String:
 	var total := int(minutes)

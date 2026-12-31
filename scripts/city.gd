@@ -10,6 +10,11 @@ const STATIC_GLB_OFFSET := Vector3.ZERO
 var _road_material: StandardMaterial3D
 var _stop_entries: Array[Dictionary] = []
 var _street_lights_group: Node3D
+const ASPHALT_ALBEDO := preload("res://assets/vendor/polyhaven/asphalt_02/albedo.png")
+const ASPHALT_NORMAL := preload("res://assets/vendor/polyhaven/asphalt_02/normal.png")
+const ASPHALT_ROUGHNESS := preload("res://assets/vendor/polyhaven/asphalt_02/roughness.png")
+const BENCH_SCENE := preload("res://assets/vendor/kaykit_citybits/bench.gltf")
+const DUMPSTER_SCENE := preload("res://assets/vendor/kaykit_citybits/dumpster.gltf")
 
 func get_extent() -> float:
 	return Config.world_extent()
@@ -34,6 +39,7 @@ func _build_zone() -> void:
 	_build_static_collisions(step, radius, span)
 	_build_edge_warning_labels(step, radius, extent)
 	_build_street_lights(step, radius)
+	_build_sidewalk_props()
 	for i in Config.STOPS.size():
 		_build_stop_label(i)
 
@@ -66,11 +72,45 @@ func _configure_glb_materials() -> void:
 			mat.vertex_color_use_as_albedo = true
 			mat.vertex_color_is_srgb = false
 			if mi.name == "RoadSurface":
-				mat.roughness = 0.88
+				mat.roughness = 0.92
+				# UVs baked in meters; use a single sample per texture on Mobile.
+				mat.vertex_color_use_as_albedo = false
+				mat.albedo_texture = ASPHALT_ALBEDO
+				mat.normal_enabled = true
+				mat.normal_texture = ASPHALT_NORMAL
+				mat.normal_scale = 0.65
+				mat.roughness_texture = ASPHALT_ROUGHNESS
+				mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				mat.texture_repeat = true
 				_road_material = mat
 			else:
 				mat.roughness = 0.93
 			mi.material_override = mat
+
+## Small CC0 street furniture stays outside road lanes and parking bays.
+func _build_sidewalk_props() -> void:
+	var group := Node3D.new()
+	group.name = "SidewalkProps"
+	add_child(group)
+	var specs := [
+		{"scene": BENCH_SCENE, "position": Vector3(-58.5, 0.19, -8.8), "scale": 4.0, "half": Vector3(0.32, 0.45, 0.82)},
+		{"scene": BENCH_SCENE, "position": Vector3(-26.5, 0.19, -24.0), "scale": 4.0, "half": Vector3(0.32, 0.45, 0.82)},
+		{"scene": BENCH_SCENE, "position": Vector3(37.5, 0.19, 7.5), "scale": 4.0, "half": Vector3(0.32, 0.45, 0.82)},
+		{"scene": DUMPSTER_SCENE, "position": Vector3(5.5, 0.19, -24.0), "scale": 2.5, "half": Vector3(0.45, 0.40, 0.72)},
+		{"scene": DUMPSTER_SCENE, "position": Vector3(58.5, 0.19, -24.0), "scale": 2.5, "half": Vector3(0.45, 0.40, 0.72)},
+		{"scene": DUMPSTER_SCENE, "position": Vector3(-26.5, 0.19, 8.0), "scale": 2.5, "half": Vector3(0.45, 0.40, 0.72)}
+	]
+	for i in specs.size():
+		var entry: Dictionary = specs[i]
+		var prop := (entry.scene as PackedScene).instantiate() as Node3D
+		if prop == null:
+			continue
+		group.add_child(prop)
+		prop.position = entry.position
+		prop.rotation.y = PI * 0.5
+		prop.scale = Vector3.ONE * float(entry.scale)
+		var half: Vector3 = entry.half
+		_collider_box("StreetProp_%d" % i, (entry.position as Vector3) + Vector3.UP * half.y, half * 2.0)
 
 ## Gắn va chạm tĩnh đơn giản (`BoxShape3D`) cho mặt đất, 2 dãy nhà mỗi ô phố (giữ hẻm giữa thông thoáng) và rào biên 2,4 m.
 func _build_static_collisions(step: float, radius: int, span: float) -> void:
@@ -219,7 +259,8 @@ func _build_stop_label(index: int) -> void:
 	var label := Label3D.new()
 	label.name = "StopLabel_%d" % index
 	label.text = ("%s\n%s" % ["QUÁN" if is_pickup else "ĐIỂM GIAO", Config.STOPS[index].name])
-	label.position = p + Vector3(0.0, 2.75, 0.0)
+	var frontage := Config.stop_frontage(index)
+	label.position = frontage + Vector3(0.0, 3.3, 0.0)
 	label.font_size = 36
 	label.pixel_size = 0.0135
 	label.width = 440.0

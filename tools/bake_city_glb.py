@@ -568,43 +568,23 @@ def build_city_meshes() -> list[MeshBuilder]:
                     skip_bottom=False,
                 )
 
-    # 4. 8 Pickup / Delivery Stop Pads & Sculpted Sidewalk Kiosks synced with Config.STOPS
+    # 4. Curbside parking bays: stay between crossings, keep the lane clear.
+    # Stable index and formula match Config.stop_position; restaurants are the
+    # existing shopfronts, not separate carts/pylons occupying the junction.
     for idx, stop in enumerate(STOPS):
-        is_pickup = idx < 4
         gx, gz = stop["grid"]
-        px, pz = gx * GRID_STEP, gz * GRID_STEP
-        main_col = hex_rgba("#f59e0b") if is_pickup else hex_rgba("#14b8a6")
-        dark_col = hex_rgba("#b45309") if is_pickup else hex_rgba("#0f766e")
-        inner_col = hex_rgba("#fef3c7") if is_pickup else hex_rgba("#ccfbf1")
-        city_mesh.add_flat_rect(px, 0.038, pz, 4.4, 4.4, main_col)
-        city_mesh.add_flat_rect(px, 0.043, pz, 2.8, 2.8, inner_col)
-
-        side_x = -6.1 if gx >= GRID_RADIUS else 6.1
-        side_z = -6.1 if gz >= GRID_RADIUS else 6.1
-        kx, kz = px + side_x, pz + side_z
-
-        if is_pickup:
-            # Saigon street-food stall / glass-cabinet cart (quầy quán ăn)
-            city_mesh.add_box((kx, 0.62, kz), (1.7, 0.88, 1.05), main_col)
-            city_mesh.add_box((kx, 1.08, kz), (1.82, 0.08, 1.16), hex_rgba("#e2e8f0"), skip_bottom=False)
-            # Glass food display box
-            city_mesh.add_box((kx - 0.28, 1.44, kz), (0.86, 0.64, 0.68), hex_rgba("#bae6fd"))
-            # Canopy posts & pitched striped roof
-            for sx_off in (-0.78, 0.78):
-                for sz_off in (-0.46, 0.46):
-                    city_mesh.add_box((kx + sx_off, 1.65, kz + sz_off), (0.07, 1.3, 0.07), hex_rgba("#475569"))
-            city_mesh.add_gable_roof(kx, 2.28, kz, 2.15, 1.55, 0.46, main_col, dark_col)
-            # Vertical signboard beside cart
-            city_mesh.add_box((kx + 1.05, 1.25, kz), (0.12, 2.1, 0.12), hex_rgba("#334155"))
-            city_mesh.add_box((kx + 1.05, 2.12, kz), (0.18, 0.62, 1.1), hex_rgba("#fef08a"), skip_bottom=False)
-        else:
-            # Sculpted sidewalk delivery landmark pylon + twin bollards
-            city_mesh.add_tapered_prism_y((kx, 0.34, kz), 0.52, 0.42, 0.30, 6, hex_rgba("#475569"))
-            city_mesh.add_tapered_prism_y((kx, 1.45, kz), 0.22, 0.16, 1.95, 6, hex_rgba("#334155"))
-            city_mesh.add_box((kx, 2.52, kz), (1.45, 0.72, 0.28), main_col, skip_bottom=False)
-            city_mesh.add_gable_roof(kx, 2.88, kz, 1.65, 0.42, 0.26, dark_col, inner_col)
-            for b_off in (-0.95, 0.95):
-                city_mesh.add_tapered_prism_y((kx + b_off, 0.46, kz), 0.11, 0.09, 0.55, 6, main_col)
+        side = -1 if gx >= GRID_RADIUS else 1
+        along = -1 if gz >= GRID_RADIUS else 1
+        px = gx * GRID_STEP + side * 5.5
+        pz = gz * GRID_STEP + along * 16.0
+        main_col = hex_rgba("#f59e0b") if idx < 4 else hex_rgba("#14b8a6")
+        inner_col = hex_rgba("#fef3c7") if idx < 4 else hex_rgba("#ccfbf1")
+        # Paint a compact bay on the pavement; no collision or object in traffic.
+        city_mesh.add_flat_rect(px, 0.201, pz, 1.45, 3.6, main_col)
+        city_mesh.add_flat_rect(px, 0.204, pz, 0.95, 2.8, inner_col)
+        # Face the street at the existing shop's outer wall. No walls added.
+        kx = px + side * 1.25
+        city_mesh.add_box((kx, 3.27, pz), (0.10, 0.62, 3.7), main_col, skip_bottom=False)
 
     return [road_mesh, city_mesh]
 
@@ -709,6 +689,14 @@ def export_glb(meshes: list[MeshBuilder], out_path: Path) -> dict:
             }
         )
 
+        # Road planar UVs (4 m tile) avoid expensive triplanar texture sampling.
+        extra_attrs = {}
+        if mb.name == "RoadSurface":
+            uv_bytes = b"".join(struct.pack("<2f", x / 4.0, z / 4.0) for x, _y, z in mb.positions)
+            uv_view = append_bytes(uv_bytes, 34962)
+            extra_attrs["TEXCOORD_0"] = len(accessors)
+            accessors.append({"bufferView": uv_view, "componentType": 5126, "count": v_count, "type": "VEC2"})
+
         gltf_meshes.append(
             {
                 "name": mb.name,
@@ -718,6 +706,7 @@ def export_glb(meshes: list[MeshBuilder], out_path: Path) -> dict:
                             "POSITION": acc_pos,
                             "NORMAL": acc_norm,
                             "COLOR_0": acc_col,
+                            **extra_attrs,
                         },
                         "indices": acc_idx,
                         "material": m_idx,

@@ -327,15 +327,29 @@ static func constrain_camera(desired: Vector3, extent: float) -> Vector3:
 func _camera_extent() -> float:
 	return float(city.get_extent()) if is_instance_valid(city) and city.has_method("get_extent") else Config.world_extent()
 
+func _safe_follow_camera(desired: Vector3) -> Vector3:
+	var candidate := constrain_camera(desired, _camera_extent())
+	var origin: Vector3 = player.position + Vector3.UP * 1.55
+	if origin.distance_to(candidate) < 0.2:
+		return candidate
+	var query := PhysicsRayQueryParameters3D.create(origin, candidate)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var direction := (candidate - origin).normalized()
+		var hit_pos: Vector3 = hit["position"]
+		return constrain_camera(hit_pos - direction * 0.40, _camera_extent())
+	return candidate
+
 func _snap_camera() -> void:
 	if GameState.running and GameState.phase == "room":
 		camera.fov = 52.0
 		camera.position = room.get_camera_position()
 		camera.look_at(room.get_camera_target())
 	else:
-		camera.fov = 66.0
-		camera.position = constrain_camera(player.position + player.transform.basis.z * 8.8 + Vector3.UP * 6.2, _camera_extent())
-		camera.look_at(player.position + Vector3.UP * 1.05)
+		camera.fov = 65.0
+		camera.position = _safe_follow_camera(player.position + player.transform.basis.z * 6.0 + Vector3.UP * 3.5)
+		camera.look_at(player.position + Vector3.UP * 1.35 - player.transform.basis.z * 1.15)
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
@@ -356,10 +370,9 @@ func _process(delta: float) -> void:
 		camera.look_at(room.get_camera_target())
 	else:
 		var speed_pull := clampf(absf(float(player.speed)) / 17.0, 0.0, 1.0)
-		var desired: Vector3 = player.position + player.transform.basis.z * (8.6 + speed_pull * 1.3) + Vector3.UP * (6.1 + speed_pull * 0.5)
-		var extent := _camera_extent()
-		camera.position = constrain_camera(camera.position.lerp(constrain_camera(desired, extent), 1.0 - exp(-delta * 8.0)), extent)
-		camera.look_at(player.position + Vector3.UP * 1.05 - player.transform.basis.z * (0.8 + speed_pull * 1.1))
+		var desired: Vector3 = player.position + player.transform.basis.z * (6.0 + speed_pull * 1.1) + Vector3.UP * (3.5 + speed_pull * 0.4)
+		camera.position = _safe_follow_camera(camera.position.lerp(_safe_follow_camera(desired), 1.0 - exp(-delta * 8.0)))
+		camera.look_at(player.position + Vector3.UP * 1.35 - player.transform.basis.z * (1.15 + speed_pull * 0.8))
 
 	if rain_fx.visible and _rain_layer_a != null and _rain_layer_b != null:
 		for layer: Node3D in [_rain_layer_a, _rain_layer_b]:

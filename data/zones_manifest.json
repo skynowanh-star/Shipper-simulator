@@ -36,9 +36,9 @@
       "current_glb": {
         "path": "res://assets/zones/city_sample.glb",
         "source": "stylized_phase3b",
-        "triangles": 16794,
+        "triangles": 16130,
         "mesh_batches": 2,
-        "bytes": 1029232,
+        "bytes": 991148,
         "embedded_images": 0
       },
       "pool": {
