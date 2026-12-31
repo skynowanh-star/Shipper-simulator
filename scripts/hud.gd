@@ -806,6 +806,10 @@ func _start_screen() -> void:
 		var tip := _make_label(menu_box, "W/A/S/D lái, R lùi, E tương tác hoặc nút cảm ứng.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
 		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	if bool(ProjectSettings.get_setting("shipper/qa/osm_city_default",false)):
+		var credit := _make_label(menu_box,"MAP V2 • Hồ sơ QA riêng • © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright",12,COL_MUTED)
+		credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 	_button_in(menu_box, "TIẾP TỤC CA LÀM" if GameState.has_character() else "BẮT ĐẦU TẠO HỒ SƠ", func():
 		if GameState.has_character():
 			GameState.resume_game()
@@ -1178,6 +1182,8 @@ func _update_work() -> void:
 		var in_range := dist <= float(Config.ORDER.interaction_radius)
 		# Nhãn lấy từ NavHint (debounce) của minimap để đồng bộ với mũi tên trên bản đồ.
 		var dir_arrow: String = str(minimap_ctrl.nav.label()) if is_instance_valid(minimap_ctrl) else "↑ THẲNG"
+		if is_instance_valid(minimap_ctrl) and not minimap_ctrl.route_valid:
+			dir_arrow = "VỀ ĐƯỜNG CHÍNH"
 
 		order_stage_badge.text = "ĐẾN QUÁN LẤY MÓN" if is_pickup else "ĐANG GIAO KHÁCH"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
@@ -1214,7 +1220,8 @@ func _nearby_service(pos: Vector3) -> String:
 	var best := ""
 	var best_d := float(Config.SERVICES.radius)
 	for id: String in ["gas", "repair", "room"]:
-		var p: Array = Config.SERVICES[id].pos
+		var service_world := Config.service_position(id)
+		var p: Array = [service_world.x, service_world.z]
 		var d := Vector2(pos.x - float(p[0]), pos.z - float(p[1])).length()
 		if d <= best_d:
 			best = id

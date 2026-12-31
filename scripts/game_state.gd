@@ -8,7 +8,7 @@ signal notice(message: String)
 signal save_failed(message: String)
 signal npc_dialogue(payload: Dictionary)
 
-const SAVE_PATH := "user://save.json"
+const SAVE_PATH := "user://city_v2_qa_save.json"
 const SAVE_VERSION := 1
 const PHASES := ["morning", "work", "summary", "room"]
 
@@ -67,6 +67,7 @@ func create_character(player_name: String, shirt: String, plate: String, origin:
 			return false
 		job = initial_job
 	profile = {"name": player_name.strip_edges().left(24), "shirt": shirt, "plate": plate.strip_edges().left(16), "origin": origin}
+	bike_pose = Config.default_bike_pose()
 	daily_story = _make_daily_story(day)
 	save_game()
 	return true
@@ -743,7 +744,7 @@ func sleep_next_day() -> void:
 	rain = false
 	rain_checked = false
 	ledger = {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "completed": 0, "failed": 0}
-	bike_pose = [0.0, 0.0, 0.0]
+	bike_pose = Config.default_bike_pose()
 	_set_phase("morning")
 	day_started.emit()
 

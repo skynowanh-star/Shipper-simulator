@@ -98,9 +98,29 @@ const SHIRT_COLORS := {
 
 ## Parking/interaction bays are on the street frontage, halfway between crossings.
 ## Keep the stable stop indices (old orders/save state remain compatible).
+const RoadGraphScript := preload("res://scripts/road_graph.gd")
+var active_road_graph: RefCounted
+func activate_osm_city() -> bool:
+	var graph := RoadGraphScript.new()
+	if not graph.load_data("res://assets/zones/osm_city_v2/road_graph.tres"):
+		return false
+	active_road_graph = graph
+	return true
+func deactivate_osm_city() -> void:
+	active_road_graph = null
+
+func default_bike_pose() -> Array:
+	if active_road_graph == null:
+		return [0.0,0.0,0.0]
+	var p: Vector3 = active_road_graph.stop_at(11)
+	var d: Vector3 = active_road_graph.point_xz(active_road_graph.stops[11].approach_xz)
+	return [p.x,p.z,atan2(-d.x,-d.z)]
+
 const STOP_BAY_SIDE := 5.5
 const STOP_BAY_ALONG := 16.0
 func stop_position(index: int) -> Vector3:
+	if active_road_graph != null:
+		return active_road_graph.stop_at(index)
 	var grid: Array = STOPS[index]["grid"]
 	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
 	var along := -1.0 if int(grid[1]) >= int(CITY.grid_radius) else 1.0
@@ -108,6 +128,8 @@ func stop_position(index: int) -> Vector3:
 
 ## Position of restaurant/customer frontage (different from where the bike parks).
 func stop_frontage(index: int) -> Vector3:
+	if active_road_graph != null:
+		return active_road_graph.stop_at(index)
 	var grid: Array = STOPS[index]["grid"]
 	var side := -1.0 if int(grid[0]) >= int(CITY.grid_radius) else 1.0
 	return stop_position(index) + Vector3(side * 1.25, 0.0, 0.0)
@@ -115,6 +137,8 @@ func stop_frontage(index: int) -> Vector3:
 ## Grid-route projection for the legacy city. The new OSM zone needs its own graph.
 ## Each waypoint outside the side parking bay follows a road centerline, not a block.
 func road_route_points(start: Vector3, target: Vector3) -> PackedVector3Array:
+	if active_road_graph != null:
+		return active_road_graph.route(start,target)
 	var step := float(CITY.grid_step)
 	var limit := step * float(CITY.grid_radius)
 	var fx := clampf(roundf(start.x / step) * step, -limit, limit)
@@ -182,6 +206,8 @@ func salary_due(job_id: String, day: int) -> int:
 ## Biên vùng chơi: rào chắn ở `extent`, kẹp vị trí xe cách rào `margin` mét.
 const BOUNDS := {"margin": 1.8, "warn_distance": 12.0, "warn_cooldown": 6.0}
 func world_extent() -> float:
+	if active_road_graph != null:
+		return minf(active_road_graph.bounds.size.x, active_road_graph.bounds.size.y) * 0.5 - 1.0
 	return float(CITY.grid_step) * float(CITY.grid_radius) + 8.0
 func world_limit() -> float:
 	return world_extent() - float(BOUNDS.margin)
@@ -214,7 +240,15 @@ const SERVICES := {
 	"radius": 6.0,
 }
 ## Khung đa địa hình (chỉ metadata; scene xem scenes/zones/). Hợp đồng: scripts/zone.gd.
+func service_position(id: String) -> Vector3:
+	if active_road_graph != null:
+		var service_idx := 8 if id=="gas" else 9 if id=="repair" else 10
+		return active_road_graph.stop_at(service_idx)
+	var pos: Array = SERVICES[id].pos
+	return Vector3(float(pos[0]),0,float(pos[1]))
+
 const ZONES := {
+	"osm_city": {"scene": "res://scenes/zones/map_osm_city.tscn", "label": "Sài Gòn đường thật (QA riêng)", "ready": false},
 	"city": {"scene": "res://scenes/zones/map_city.tscn", "label": "Sài Gòn (phố)", "ready": true},
 	"rural": {"scene": "res://scenes/zones/map_rural.tscn", "label": "Nông thôn (placeholder)", "ready": false, "extent": 120.0},
 	"mountain": {"scene": "res://scenes/zones/map_mountain.tscn", "label": "Miền núi (placeholder)", "ready": false, "extent": 120.0},

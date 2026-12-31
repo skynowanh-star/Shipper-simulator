@@ -16,6 +16,8 @@ extends Node3D
 
 const CityScript := preload("res://scripts/city.gd")
 const TrafficScript := preload("res://scripts/traffic.gd")
+const GraphTrafficScript := preload("res://scripts/graph_traffic.gd")
+var graph_traffic: Node3D
 
 var _was_raining := false
 var _was_night_lights := false
@@ -120,18 +122,59 @@ func _ready() -> void:
 	_sync_environment(true)
 	_snap_camera()
 	_update_3d_labels()
+	if bool(ProjectSettings.get_setting("shipper/qa/osm_city_default", false)):
+		_maybe_start_osm_qa.call_deferred()
+
+func _maybe_start_osm_qa() -> void:
+	if get_tree().current_scene == self:
+		_start_osm_qa()
+
+## The pilot uses a separate QA save filename; resume that map's saved pose
+## and active order instead of resetting progress each app start.
+func _start_osm_qa() -> void:
+	var saved_pose: Array = GameState.bike_pose.duplicate()
+	if not load_zone("osm_city", true):
+		hud.show_message("Không mở được map thử OSM.")
+		return
+	if GameState.has_character():
+		GameState.bike_pose = saved_pose
+		player.restore_pose()
+	else:
+		GameState.bike_pose = Config.default_bike_pose()
+		player.restore_pose()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.05,1.20,2.15)
+	q.shape = box
+	q.transform = Transform3D(player.global_transform.basis,player.position + Vector3.UP*0.65)
+	q.exclude = [player.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_shape(q,8).is_empty():
+		GameState.bike_pose = Config.default_bike_pose()
+		player.restore_pose()
+	_snap_camera()
+	_sync_environment(true)
+	_update_target(orders.target_index())
 
 func _apply_zone_contract() -> void:
 	var ext := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
 	player.play_limit = maxf(8.0, ext - float(Config.BOUNDS.margin))
 
 ## Chuyển Zone runtime (city / rural / mountain) mà giữ nguyên Player, OrderManager và HUD.
-func load_zone(zone_id: String) -> bool:
+func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	if not Config.ZONES.has(zone_id):
 		return false
 	var packed := load(str(Config.ZONES[zone_id].scene)) as PackedScene
 	if packed == null:
 		return false
+	if zone_id == "osm_city":
+		if (GameState.has_active_order() and not restoring_qa) or not Config.activate_osm_city():
+			return false
+	else:
+		if Config.active_road_graph != null and GameState.has_active_order():
+			return false
+		Config.deactivate_osm_city()
 	var next_zone := packed.instantiate() as Node3D
 	if next_zone == null:
 		return false
@@ -143,6 +186,16 @@ func load_zone(zone_id: String) -> bool:
 	add_child(next_zone)
 	move_child(next_zone, idx)
 	city = next_zone
+	if is_instance_valid(graph_traffic):
+		remove_child(graph_traffic)
+		graph_traffic.queue_free()
+		graph_traffic = null
+	if Config.active_road_graph != null:
+		graph_traffic = GraphTrafficScript.new()
+		graph_traffic.name = "GraphTraffic"
+		add_child(graph_traffic)
+		graph_traffic.configure(Config.active_road_graph,player)
+	services.refresh_layout()
 	_apply_zone_contract()
 	if city.has_method("get_spawn"):
 		var sp: Transform3D = city.get_spawn()
@@ -282,9 +335,18 @@ func _update_3d_labels() -> void:
 func _sync_environment(force: bool) -> void:
 	var in_room := GameState.running and GameState.phase == "room"
 	var zone_traffic := bool(city.has_traffic()) if city != null and city.has_method("has_traffic") else true
+	# Short-distance sun shadows & light haze for the OSM pilot, no Forward+ effects.
+	var visual_city_v2 := Config.active_road_graph != null and not in_room
+	$Sun.shadow_enabled = visual_city_v2
+	$Sun.directional_shadow_max_distance = 42.0
+	$WorldEnvironment.environment.fog_enabled = visual_city_v2
+	$WorldEnvironment.environment.fog_density = 0.0045
+	$WorldEnvironment.environment.fog_light_color = Color("#b5c7d1")
 	room.visible = in_room
 	traffic.visible = not in_room and zone_traffic
-	services.visible = not in_room and zone_traffic
+	if is_instance_valid(graph_traffic):
+		graph_traffic.visible = not in_room and Config.active_road_graph != null
+	services.visible = not in_room and (zone_traffic or Config.active_road_graph != null)
 	city.visible = not in_room
 	player.visible = not in_room
 	if in_room:

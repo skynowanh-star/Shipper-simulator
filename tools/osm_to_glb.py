@@ -674,7 +674,7 @@ def snap_candidates(pois,edges,terrain,lift,max_snap,max_per_kind):
     return grouped
 
 
-def glb_bytes(meshes):
+def glb_bytes(meshes, road_uv=False):
     """Indexed glTF 2.0, little-endian aligned accessors; 1 material/mesh = <=4 draws."""
     data=bytearray()
     doc={"asset":{"version":"2.0","generator":"Shipper offline OSM DEM bake"},
@@ -706,7 +706,10 @@ def glb_bytes(meshes):
         typ,fmt=(5123,"H") if n<=65536 else (5125,"I")
         indices=accessor(struct.pack(f"<{len(mesh.indices)}{fmt}",*mesh.indices),34963,typ,"SCALAR",len(mesh.indices))
         m=len(doc["meshes"])
-        doc["meshes"].append({"name":mesh.name,"primitives":[{"attributes":{"POSITION":pos,"NORMAL":normal},"indices":indices,"material":mesh.material,"mode":4}]})
+        attributes={"POSITION":pos,"NORMAL":normal}
+        if road_uv and mesh.name=="Roads":
+            attributes["TEXCOORD_0"]=accessor(b"".join(struct.pack("<2f",x/4.0,z/4.0) for x,_y,z in mesh.position),34962,5126,"VEC2",n)
+        doc["meshes"].append({"name":mesh.name,"primitives":[{"attributes":attributes,"indices":indices,"material":mesh.material,"mode":4}]})
         node=len(doc["nodes"])
         doc["nodes"].append({"name":mesh.name,"mesh":m})
         doc["scenes"][0]["nodes"].append(node)
@@ -766,7 +769,7 @@ def bake(args):
     triangles=sum(m.triangles for m in meshes)
     if triangles>args.max_triangles:
         raise ValueError(f"{triangles:,} triangles exceed budget {args.max_triangles:,}; crop bbox, raise --terrain-step or --simplify")
-    binary=glb_bytes(meshes)
+    binary=glb_bytes(meshes, getattr(args,"road_uv",False))
     if len(binary)>args.max_glb_bytes:
         raise ValueError(f"GLB {len(binary):,} bytes exceeds budget {args.max_glb_bytes:,}; reduce bbox/mesh density")
     metadata={
@@ -905,6 +908,7 @@ def parser(defaults=None):
     p.add_argument("--scale",type=positive,default=1.,help="Game units per meter (default 1)")
     p.add_argument("--terrain-step",type=positive,default=8.,help="DEM terrain grid spacing in m")
     p.add_argument("--simplify",type=positive,default=.75,help="Road centerline RDP tolerance m")
+    p.add_argument("--road-uv",action="store_true",help="Optional planar 4m road UVs for textured mobile maps")
     p.add_argument("--road-lift",type=positive,default=.05,help="Road height above terrain in m")
     p.add_argument("--max-snap",type=positive,default=30.,help="Maximum POI distance to road center in m")
     p.add_argument("--max-points-per-kind",type=positive_int,default=32)

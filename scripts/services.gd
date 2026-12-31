@@ -7,6 +7,12 @@ const SERVICE_GLB := "res://assets/props/service_stations.glb"
 const SERVICE_MESH_NAMES := {"gas": "ServiceGas", "repair": "ServiceRepair", "room": "ServiceRoom"}
 
 func _ready() -> void:
+	refresh_layout()
+
+func refresh_layout() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
 	var meshes := PropAssets.load_meshes(SERVICE_GLB)
 	var mat := PropAssets.vertex_color_material(0.76, 0.05)
 	for id: String in ["gas", "repair", "room"]:
@@ -17,8 +23,8 @@ static func service_at(pos: Vector3) -> String:
 	var best := ""
 	var best_d := float(Config.SERVICES.radius)
 	for id: String in ["gas", "repair", "room"]:
-		var p: Array = Config.SERVICES[id].pos
-		var d := Vector2(pos.x - float(p[0]), pos.z - float(p[1])).length()
+		var p := Config.service_position(id)
+		var d := Vector2(pos.x-p.x,pos.z-p.z).length()
 		if d <= best_d:
 			best = id
 			best_d = d
@@ -46,8 +52,8 @@ func try_interact(pos: Vector3) -> bool:
 
 func _build_pad(id: String, station_mesh: Mesh, mat: StandardMaterial3D) -> void:
 	var cfg: Dictionary = Config.SERVICES[id]
-	var p := Vector3(float(cfg.pos[0]), 0.0, float(cfg.pos[1]))
-	if station_mesh != null:
+	var p := Config.service_position(id)
+	if station_mesh != null and Config.active_road_graph == null:
 		var mi := MeshInstance3D.new()
 		mi.name = "Station_%s" % id
 		mi.mesh = station_mesh

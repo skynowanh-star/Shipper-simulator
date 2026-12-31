@@ -12,6 +12,7 @@ var _card_style: StyleBoxFlat
 ## Nguồn duy nhất cho chỉ dẫn hướng (nhãn HUD + mũi tên minimap), đã debounce.
 var nav = NavHintScript.new()
 var _nav_key := -1
+var route_valid := true
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -31,6 +32,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _update_nav(delta: float) -> void:
+	route_valid = true
 	var idx: int = int(orders.target_index()) if is_instance_valid(orders) else -1
 	if idx < 0 or not is_instance_valid(player):
 		nav.reset()
@@ -45,6 +47,9 @@ func _update_nav(delta: float) -> void:
 	var goal := Config.stop_position(idx)
 	if distance > 11.0:
 		var path := Config.road_route_points(player.global_position, goal)
+		if Config.active_road_graph != null and path.is_empty():
+			route_valid = false
+			return
 		for point in path:
 			if Vector2(point.x - player.global_position.x, point.z - player.global_position.z).length() > 6.0:
 				goal = point
@@ -86,27 +91,40 @@ func _draw() -> void:
 	var step := float(Config.CITY.grid_step)
 	var radius := int(Config.CITY.grid_radius)
 
-	# Các ô nhà phố (đa giác xoay) + lối hẻm Sài Gòn giữa hai dãy nhà.
-	var alley_col := Color(0.18, 0.30, 0.36, 0.9)
-	var alley_px := maxf(1.5, 2.5 * _scale_px())
-	for gx in range(-radius, radius):
-		for gz in range(-radius, radius):
-			var x0 := gx * step + 4.8
-			var z0 := gz * step + 4.8
-			var x1 := (gx + 1) * step - 4.8
-			var z1 := (gz + 1) * step - 4.8
-			var quad := PackedVector2Array([_to_map(x0, z0), _to_map(x1, z0), _to_map(x1, z1), _to_map(x0, z1)])
-			draw_colored_polygon(quad, Color(0.12, 0.23, 0.28, 0.85))
-			var mid_x := (gx + 0.5) * step
-			draw_line(_to_map(mid_x, z0), _to_map(mid_x, z1), alley_col, alley_px)
+	if Config.active_road_graph != null:
+		var graph = Config.active_road_graph
+		for footprint in graph.footprints:
+			var poly := PackedVector2Array()
+			for v in footprint:
+				poly.append(_to_map(float(v[0]),float(v[1])))
+			if poly.size() >= 3:
+				draw_colored_polygon(poly, Color(0.12,0.23,0.28,0.85))
+		for road in graph.edges:
+			var a: Vector3 = graph.positions[int(road.a)]
+			var b: Vector3 = graph.positions[int(road.b)]
+			draw_line(_to_map(a.x,a.z),_to_map(b.x,b.z),Color(0.24,0.35,0.41,0.95), maxf(1.5,float(road.width_m)*_scale_px()))
+	else:
+		# Các ô nhà phố (đa giác xoay) + lối hẻm Sài Gòn giữa hai dãy nhà.
+		var alley_col := Color(0.18, 0.30, 0.36, 0.9)
+		var alley_px := maxf(1.5, 2.5 * _scale_px())
+		for gx in range(-radius, radius):
+			for gz in range(-radius, radius):
+				var x0 := gx * step + 4.8
+				var z0 := gz * step + 4.8
+				var x1 := (gx + 1) * step - 4.8
+				var z1 := (gz + 1) * step - 4.8
+				var quad := PackedVector2Array([_to_map(x0, z0), _to_map(x1, z0), _to_map(x1, z1), _to_map(x0, z1)])
+				draw_colored_polygon(quad, Color(0.12, 0.23, 0.28, 0.85))
+				var mid_x := (gx + 0.5) * step
+				draw_line(_to_map(mid_x, z0), _to_map(mid_x, z1), alley_col, alley_px)
 
-	# Lưới đường.
-	var road_col := Color(0.24, 0.35, 0.41, 0.95)
-	var road_px := maxf(4.0, float(Config.CITY.road_width) * _scale_px())
-	for i in range(-radius, radius + 1):
-		var c := i * step
-		draw_line(_to_map(c, -70.0), _to_map(c, 70.0), road_col, road_px)
-		draw_line(_to_map(-70.0, c), _to_map(70.0, c), road_col, road_px)
+		# Lưới đường.
+		var road_col := Color(0.24, 0.35, 0.41, 0.95)
+		var road_px := maxf(4.0, float(Config.CITY.road_width) * _scale_px())
+		for i in range(-radius, radius + 1):
+			var c := i * step
+			draw_line(_to_map(c, -70.0), _to_map(c, 70.0), road_col, road_px)
+			draw_line(_to_map(-70.0, c), _to_map(70.0, c), road_col, road_px)
 
 	# Điểm dừng mờ.
 	for i in Config.STOPS.size():
@@ -142,7 +160,8 @@ func _draw() -> void:
 
 	# Dịch vụ ven đường (xăng / sửa xe / phòng trọ).
 	for id: String in ["gas", "repair", "room"]:
-		var sv: Array = Config.SERVICES[id]["pos"]
+		var service_world := Config.service_position(id)
+		var sv: Array = [service_world.x, service_world.z]
 		var sp2 := _to_map(float(sv[0]), float(sv[1]))
 		if Rect2(Vector2(6, 6), size - Vector2(12, 12)).has_point(sp2):
 			draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(str(Config.SERVICES[id]["color"])))
@@ -157,12 +176,14 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([tip, left_wing, back_notch, right_wing]), Color("#ffffff"))
 	draw_polyline(PackedVector2Array([tip, left_wing, back_notch, right_wing, tip]), Color("#0ea5e9"), 2.0, true)
 	# Mũi tên dẫn hướng tới đích dùng chung bearing đã làm mượt với nhãn HUD.
-	if _nav_key >= 0:
+	if _nav_key >= 0 and route_valid:
 		var b := deg_to_rad(float(nav.bearing))
 		var dir := Vector2(sin(b), -cos(b))
 		var col := Color("#fbbf24") if nav.hint == "uturn" else Color("#7dd3fc")
 		_draw_chevron(p_map + dir * 24.0, dir, col)
 	# Chỉ báo Bắc nhỏ ở mép để người chơi biết bản đồ đang xoay.
+	if Config.active_road_graph != null:
+		draw_string(ThemeDB.fallback_font, Vector2(4,size.y-4), "© OSM", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("#d0e5ea"))
 	var north := _center() + rotate_offset(0.0, -1.0, _yaw()) * (size.x * 0.5 - 9.0)
 	draw_circle(north, 7.0, Color(0.05, 0.12, 0.16, 0.85))
 	draw_string(ThemeDB.fallback_font, north + Vector2(-4.0, 4.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fca5a5"))
