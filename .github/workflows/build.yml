@@ -60,8 +60,11 @@ jobs:
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
           mkdir -p "$HOME/.local/share/godot/export_templates"
           mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          chmod +x "$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64"
-          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64" >> "$GITHUB_ENV"
+          godot_bin="$RUNNER_TEMP/godot/Godot_v${GODOT_RELEASE}_linux.x86_64"
+          chmod +x "$godot_bin"
+          version="$("$godot_bin" --version)"
+          [[ "$version" == "${GODOT_VERSION}.stable."* ]] || { echo "::error::Unexpected Godot version: $version"; exit 1; }
+          echo "GODOT=$godot_bin" >> "$GITHUB_ENV"
       - name: Import and smoke test (isolated save)
         run: |
           set -euo pipefail
@@ -135,7 +138,13 @@ jobs:
         run: |
           set -euo pipefail
           base="https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE"
-          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_macos.universal.zip" -o "$RUNNER_TEMP/godot.zip"
+          # Godot 4.8 publishes separate macOS editors for Apple Silicon and Intel.
+          case "$(uname -m)" in
+            arm64|aarch64) godot_arch=arm64 ;;
+            x86_64) godot_arch=x86_64 ;;
+            *) echo "::error::Unsupported macOS runner architecture."; exit 1 ;;
+          esac
+          curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_macos.${godot_arch}.zip" -o "$RUNNER_TEMP/godot.zip"
           curl --fail --location --retry 3 "$base/Godot_v${GODOT_RELEASE}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
           ditto -x -k "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/godot"
           unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/godot-templates"
@@ -143,6 +152,8 @@ jobs:
           mv "$RUNNER_TEMP/godot-templates/templates" "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           godot_bin="$(find "$RUNNER_TEMP/godot" -type f -path '*/Contents/MacOS/Godot' -print -quit)"
           test -x "$godot_bin"
+          version="$("$godot_bin" --version)"
+          [[ "$version" == "${GODOT_VERSION}.stable."* ]] || { echo "::error::Unexpected Godot version: $version"; exit 1; }
           echo "GODOT=$godot_bin" >> "$GITHUB_ENV"
       - name: Export unsigned Xcode project
         shell: bash
