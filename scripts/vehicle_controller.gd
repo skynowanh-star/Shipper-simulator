@@ -29,6 +29,7 @@ var play_limit := 0.0
 var _braking := false
 var _impact_cooldown := 0.0
 var _collision_cooldown := 0.0
+var _contact_ages: Dictionary = {}
 var _wear_km_accum := 0.0
 var _anim_time := 0.0
 var _wheel_spin := 0.0
@@ -143,13 +144,18 @@ func _build_exhaust_smoke_fx() -> void:
 
 func restore_pose() -> void:
 	var pose: Array = GameState.bike_pose
-	position = Vector3(float(pose[0]), 0.05, float(pose[1]))
+	var limit := play_limit if play_limit > 0.0 else Config.world_limit()
+	# Old saves could be inside the newly-collidable road-end blocks.
+	var safe_limit := minf(limit, Config.world_extent() - 3.3) if is_equal_approx(limit, Config.world_limit()) else limit
+	position = Vector3(clampf(float(pose[0]), -safe_limit, safe_limit), 0.05, clampf(float(pose[1]), -safe_limit, safe_limit))
 	rotation.y = float(pose[2])
 	speed = 0.0
 	velocity = Vector3.ZERO
 	_jolt = 0.0
 	_brake_dive = 0.0
 	_braking = false
+	_contact_ages.clear()
+	_collision_cooldown = 0.0
 
 func trigger_interact_anim() -> void:
 	_interact_wave = 1.0
@@ -224,6 +230,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
+	for id in _contact_ages.keys():
+		_contact_ages[id] = float(_contact_ages[id]) + delta
+		if float(_contact_ages[id]) >= float(Config.ROAD_BALANCE.contact_release_seconds):
+			_contact_ages.erase(id)
 	for i in get_slide_collision_count():
 		var col := get_slide_collision(i)
 		var normal := col.get_normal()
@@ -231,7 +241,12 @@ func _physics_process(delta: float) -> void:
 		var impact := maxf(0.0, -before.dot(normal))
 		var collider := col.get_collider()
 		var is_ai := collider is AnimatableBody3D and String(collider.name).contains("_AI_")
-		if active and impact >= 2.2 and _collision_cooldown <= 0.0:
+		var id := col.get_collider_id()
+		var already_reported := _contact_ages.has(id)
+		if already_reported:
+			_contact_ages[id] = 0.0
+		if active and impact >= 2.2 and not already_reported and _collision_cooldown <= 0.0:
+			_contact_ages[id] = 0.0
 			collision_impact.emit(impact, collider, is_ai)
 			_collision_cooldown = 0.9
 		if active and impact >= float(v.impact_threshold) and _impact_cooldown <= 0.0:

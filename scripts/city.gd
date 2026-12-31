@@ -90,6 +90,15 @@ func _build_static_collisions(step: float, radius: int, span: float) -> void:
 		_collider_box("EdgeColliderX_%d" % sign_value, Vector3(sign_value * extent, 1.2, 0.0), Vector3(0.7, 2.4, span))
 		_collider_box("EdgeColliderZ_%d" % sign_value, Vector3(0.0, 1.2, sign_value * extent), Vector3(span, 2.4, 0.7))
 
+	# Jersey blocks in the GLB are centered 1.85m inside the edge; 0.4m gaps
+	# are narrower than the bike. One box per road end covers blocks + support posts.
+	for i in range(-radius, radius + 1):
+		for side: int in [-1, 1]:
+			var c := float(i) * step
+			var inner := float(side) * (extent - 1.85)
+			_collider_box("RoadEndX_%d_%d" % [i, side], Vector3(inner, 0.45, c), Vector3(0.65, 0.9, 6.9))
+			_collider_box("RoadEndZ_%d_%d" % [i, side], Vector3(c, 0.45, inner), Vector3(6.9, 0.9, 0.65))
+
 func _collider_box(title: String, pos: Vector3, dimensions: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = title

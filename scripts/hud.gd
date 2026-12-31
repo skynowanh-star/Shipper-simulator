@@ -86,6 +86,7 @@ var menu_box: VBoxContainer
 var safe_area_override := Rect2i() # screen coordinates, for regression tests
 
 var _notice_seconds := 0.0
+var _pending_notice := ""
 var _dialogue_seconds := 0.0
 var _last_refresh := 0.0
 
@@ -568,10 +569,11 @@ func _build_dialogue_box() -> void:
 
 	dialogue_speaker_label = _make_label(vbox, "", 13, Color("#fde68a"), true)
 	dialogue_speaker_label.name = "SpeakerLabel"
+	dialogue_speaker_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_line_label = _make_label(vbox, "", 14, COL_TEXT)
 	dialogue_line_label.name = "LineLabel"
 	dialogue_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_line_label.custom_minimum_size.x = 340
+	dialogue_line_label.custom_minimum_size.x = 260
 
 func show_npc_dialogue(payload: Dictionary) -> void:
 	if not is_instance_valid(dialogue_panel) or payload.is_empty():
@@ -610,7 +612,13 @@ func show_npc_dialogue(payload: Dictionary) -> void:
 		rep_txt = "  •  %d quan hệ" % rep_delta
 	dialogue_speaker_label.text = "%s %s%s" % [icon, speaker, rep_txt]
 	dialogue_speaker_label.add_theme_color_override("font_color", accent)
-	dialogue_line_label.text = "“%s”" % line
+	var extra := str(payload.get("extra_note", ""))
+	dialogue_line_label.text = "“%s”" % line + ("\n" + extra if not extra.is_empty() else "")
+	# One shared banner slot: no stacked dialogue and toast over the road.
+	if notification_panel.visible and _notice_seconds > 0.0:
+		_pending_notice = notification.text
+	notification_panel.hide()
+	_notice_seconds = 0.0
 	if dialogue_style != null:
 		dialogue_style.border_color = accent
 	dialogue_panel.modulate.a = 1.0
@@ -620,11 +628,12 @@ func show_npc_dialogue(payload: Dictionary) -> void:
 func _build_notification_toast() -> void:
 	notification_panel = PanelContainer.new()
 	notification_panel.name = "Message"
-	notification_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notification_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	notification_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	notification_panel.offset_left = -200
 	notification_panel.offset_right = 200
-	notification_panel.offset_top = 84
+	notification_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	notification_panel.offset_bottom = -48
 	notification_panel.custom_minimum_size = Vector2(240, 0)
 	notification_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notification_panel.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.20, 0.25, 0.95), 18, 2, Color("#fbbf24"), 16, 7))
@@ -634,7 +643,7 @@ func _build_notification_toast() -> void:
 	notification = _make_label(notification_panel, "", 15, Color("#fffbeb"), true)
 	notification.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notification.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notification.custom_minimum_size.x = 290
+	notification.custom_minimum_size.x = 260
 
 # Project the platform safe rectangle into the same logical canvas as the HUD.
 # Intersect before applying insets: a host may already inset/letterbox the game window.
@@ -660,16 +669,9 @@ func _on_viewport_resized() -> void:
 func _layout_safe() -> void:
 	if not is_instance_valid(safe):
 		return
-	var window := get_window()
 	var mobile := OS.has_feature("mobile") or safe_area_override.has_area()
-	# Landscape is requested by the exported app. If the host temporarily remains in
-	# portrait, keep a centered 16:9 frame instead of expanding gameplay vertically.
-	if mobile and window.size.x > 0 and window.size.y > 0:
-		var aspect_mode := Window.CONTENT_SCALE_ASPECT_KEEP if window.size.x < window.size.y else Window.CONTENT_SCALE_ASPECT_EXPAND
-		if window.content_scale_aspect != aspect_mode:
-			window.content_scale_aspect = aspect_mode
-			_layout_safe.call_deferred()
-			return
+	# Keep the project's canvas scaling constant through startup/resume. Switching
+	# aspect policy while the iOS drawable is resizing causes extra resize cycles.
 	var view := get_viewport().get_visible_rect()
 	if not view.has_area():
 		return
@@ -691,13 +693,28 @@ func _position_controls() -> void:
 	var s := safe.size
 	if s.x <= 0.0 or s.y <= 0.0:
 		return
-	var bottom_y := maxf(0.0, s.y - 92.0)
-	_touch_buttons[0].position = Vector2(0.0, bottom_y)
-	_touch_buttons[1].position = Vector2(146.0, bottom_y)
-	_touch_buttons[2].position = Vector2(s.x - 332.0, bottom_y)
-	_touch_buttons[3].position = Vector2(s.x - 160.0, bottom_y)
-	_touch_buttons[4].position = Vector2(s.x - 332.0, bottom_y - 80.0)
-	_touch_buttons[5].position = Vector2(s.x - 160.0, bottom_y - 80.0)
+	# Additional inward grip margin after the projected OS safe rectangle (or fallback).
+	var inset := 12.0
+	var bottom_y := maxf(0.0, s.y - 108.0)
+	_touch_buttons[0].position = Vector2(inset, bottom_y)
+	_touch_buttons[1].position = Vector2(inset + 146.0, bottom_y)
+	_touch_buttons[2].position = Vector2(s.x - 332.0 - inset, bottom_y)
+	_touch_buttons[3].position = Vector2(s.x - 160.0 - inset, bottom_y)
+	_touch_buttons[4].position = Vector2(s.x - 332.0 - inset, bottom_y - 80.0)
+	_touch_buttons[5].position = Vector2(s.x - 160.0 - inset, bottom_y - 80.0)
+	# On a narrow safe rect, dock both banners above the pads. Otherwise use the
+	# center lane between pads and above the speed pill.
+	var available := s.x - 2.0 * (332.0 + inset + 8.0)
+	var wide := available >= 320.0
+	var width := minf(420.0, available) if wide else minf(420.0, s.x - 24.0)
+	var dock := -48.0 if wide else -194.0
+	for panel: PanelContainer in [dialogue_panel, notification_panel]:
+		if not is_instance_valid(panel):
+			continue
+		panel.offset_left = -width * 0.5
+		panel.offset_right = width * 0.5
+		panel.offset_top = dock
+		panel.offset_bottom = dock
 	if is_instance_valid(minimap_card):
 		minimap_card.offset_left = -176
 		minimap_card.offset_right = 0
@@ -872,6 +889,7 @@ func _show_phase(phase: String) -> void:
 	if is_instance_valid(dialogue_panel) and phase not in ["morning", "work"]:
 		dialogue_panel.hide()
 		_dialogue_seconds = 0.0
+		_flush_pending_notice()
 	work_ui.visible = phase in ["morning", "work"]
 	menu.visible = phase in ["summary", "room"]
 	touch_controls.set_enabled(phase == "work")
@@ -1204,7 +1222,12 @@ func _nearby_service(pos: Vector3) -> String:
 	return best
 
 func show_message(message: String) -> void:
-	if not is_instance_valid(notification_panel):
+	if not is_instance_valid(notification_panel) or message.is_empty():
+		return
+	if _dialogue_seconds > 0.0 and dialogue_panel.visible:
+		_pending_notice = message
+		return
+	if notification_panel.visible and notification.text == message:
 		return
 	notification.text = message
 	notification_panel.modulate.a = 1.0
@@ -1212,6 +1235,13 @@ func show_message(message: String) -> void:
 	# Giữ thông báo nổi trên cùng nhưng không chặn cảm ứng.
 	safe.move_child(notification_panel, safe.get_child_count() - 1)
 	_notice_seconds = 4.2
+
+func _flush_pending_notice() -> void:
+	if _pending_notice.is_empty():
+		return
+	var message := _pending_notice
+	_pending_notice = ""
+	show_message(message)
 
 func _apply_keyboard_inset() -> void:
 	if not is_instance_valid(menu):
@@ -1248,6 +1278,7 @@ func _process(delta: float) -> void:
 			dialogue_panel.modulate.a = clampf(_dialogue_seconds / 0.6, 0.0, 1.0)
 		if _dialogue_seconds <= 0.0 and is_instance_valid(dialogue_panel):
 			dialogue_panel.hide()
+			_flush_pending_notice()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:

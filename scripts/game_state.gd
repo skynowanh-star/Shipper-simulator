@@ -28,7 +28,7 @@ var rain := false
 var rain_checked := false
 var order: Dictionary = {}
 var next_offer := float(Config.WORK_START)
-var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "completed": 0, "failed": 0}
+var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "completed": 0, "failed": 0}
 var bike_pose := [0.0, 0.0, 0.0] # x, z, yaw
 var traffic_warnings := 0 # cảnh báo CSGT (0..warn_limit-1); đạt warn_limit -> phạt tiền
 var traffic_record_count := 0 # số biên bản vi phạm đã xác nhận (để mở review tái phạm, không tự tạm giữ)
@@ -211,6 +211,17 @@ func set_job(id: String, from_popup: bool = false) -> bool:
 	notice.emit("Đã chuyển sang: %s." % Config.JOBS[id].label)
 	return true
 
+## Ghi chi phí thực trả, chia sẻ ngân sách giữa CSGT và va chạm; không thu thêm khi hết hạn mức.
+## ledger được lưu theo ca; save v1 cũ thiếu road_penalty tự mặc định 0.
+func _charge_road_penalty(requested: int) -> int:
+	var remaining := maxi(0, int(Config.ROAD_BALANCE.daily_cap) - int(ledger.get("road_penalty", 0)))
+	var available := maxi(0, money - int(Config.ROAD_BALANCE.debt_floor))
+	var paid := mini(maxi(0, requested), mini(remaining, available))
+	money -= paid
+	ledger.penalty += paid
+	ledger.road_penalty = int(ledger.get("road_penalty", 0)) + paid
+	return paid
+
 ## CSGT: `witnessed` = có chốt thấy. Không thấy -> +1 cảnh báo; đủ warn_limit hoặc bị thấy -> phạt + trừ điểm GPLX.
 func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> Dictionary:
 	if not running or phase != "work":
@@ -235,8 +246,8 @@ func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> D
 			fine = maxi(50000, roundi(float(legal_min) * 0.025))
 		else:
 			fine = int(cfg.fine_red_light)
-		money -= fine
-		ledger.penalty += fine
+		var requested := fine
+		fine = _charge_road_penalty(requested)
 		var rep_loss := float(game_v.get("reputation_loss_stars", float(cfg.fine_stars)))
 		stars = maxf(0.0, stars - rep_loss)
 		pts_deducted = int(legal.get("license_points_deducted", 0))
@@ -250,22 +261,21 @@ func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> D
 		var label := str(v_data.get("label", "Vượt đèn đỏ"))
 		var pts_txt := (" • -%dđ GPLX (%d/%d)" % [pts_deducted, license_points, RpgData.license_points_max()]) if pts_deducted > 0 else ""
 		var review_txt := " • Mở kiểm tra tái phạm" if repeat_review else ""
-		notice.emit("CSGT lập biên bản (%s): -%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt])
-		var police_ev := "police_impound_review" if repeat_review else str(game_v.get("event_id", "police_red_light"))
-		emit_npc_dialogue(police_ev, "CSGT • Chốt kiểm tra", -6)
+		var cap_txt := " • Đã chạm giới hạn tiền game" if fine < requested else ""
+		var detail := "%s: -%s%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt, cap_txt]
 		if license_points == 0:
-			notice.emit("⚠ GPLX còn 0/%d điểm — cần kiểm tra/phục hồi điểm, chạy thật cẩn thận!" % RpgData.license_points_max())
+			detail += " GPLX còn 0 điểm."
+		var police_ev := "police_impound_review" if repeat_review else str(game_v.get("event_id", "police_red_light"))
+		if emit_npc_dialogue(police_ev, "CSGT • Chốt kiểm tra", -6, detail).is_empty():
+			notice.emit("CSGT: " + detail)
 	else:
 		traffic_warnings += 1
 		shift_violations += 1
 		adjust_npc_relation("police", -2)
 		var warn_ev := str(RpgData.police_policy.get("warning_event_id", "police_warning"))
-		var warn_line := RpgData.dialogue_line(warn_ev)
-		emit_npc_dialogue(warn_ev, "CSGT • Nhắc nhở", -2)
-		if not warn_line.is_empty():
-			notice.emit("Cảnh báo CSGT %d/%d: %s" % [traffic_warnings, int(cfg.warn_limit), warn_line])
-		else:
-			notice.emit("Vượt đèn đỏ! Cảnh báo CSGT %d/%d — vi phạm nữa sẽ bị phạt." % [traffic_warnings, int(cfg.warn_limit)])
+		var detail := "Vượt đèn đỏ • Cảnh báo %d/%d" % [traffic_warnings, int(cfg.warn_limit)]
+		if emit_npc_dialogue(warn_ev, "CSGT • Nhắc nhở", -2, detail).is_empty():
+			notice.emit("CSGT: " + detail)
 	save_game()
 	changed.emit()
 	return {
@@ -314,15 +324,15 @@ func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool)
 	stars = maxf(0.0, stars - rep_loss)
 
 	var compensation := 0
+	var charge_limited := false
 	if is_ai_vehicle or level_id == "collision_severe":
 		var comp_min := float(acc["gameplay_compensation_vnd"]["min"])
 		var comp_max := float(acc["gameplay_compensation_vnd"]["max"])
 		# Thang bồi thường gameplay nhẹ tay hơn mức tối đa để không phá vỡ vòng lặp 1 ca.
 		var scale := 0.35 if is_ai_vehicle else 0.15
-		compensation = roundi(lerpf(comp_min, comp_max, t * 0.5) * scale)
-		if compensation > 0:
-			money -= compensation
-			ledger.penalty += compensation
+		var requested := roundi(lerpf(comp_min, comp_max, t * 0.5) * scale)
+		compensation = _charge_road_penalty(mini(requested, int(Config.ROAD_BALANCE.get(level_id, 25000))))
+		charge_limited = compensation < requested
 
 	# 4. Nối CSGT / điểm GPLX theo police_trigger (không tự áp phạt lỗi gây tai nạn chỉ vì có va chạm).
 	var police_trigger := str(acc.get("police_trigger", "report_or_dispute"))
@@ -351,22 +361,23 @@ func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool)
 
 	var stop_delivery := bool(acc.get("stop_delivery", false))
 	var acc_ev := str(acc.get("event_id", "road_minor_collision"))
-	var line := RpgData.dialogue_line(acc_ev)
 	var parts_msg: Array[String] = ["%s (%s)" % [label, "xe AI" if is_ai_vehicle else "vật cản"]]
 	if compensation > 0:
 		parts_msg.append("-%s" % Config.money_text(compensation))
+	if charge_limited:
+		parts_msg.append("Đã giới hạn bồi thường game")
 	if cargo_dmg >= 1.0:
 		parts_msg.append("hàng -%d%%" % roundi(cargo_dmg))
 	if police_called:
 		parts_msg.append("CSGT ghi nhận")
-	if not line.is_empty():
-		notice.emit("%s • %s" % [" • ".join(parts_msg), line])
-	else:
-		notice.emit(" • ".join(parts_msg))
+	var detail := " • ".join(parts_msg)
+	var dialogue: Dictionary
 	if police_called and level_id == "collision_severe":
-		emit_npc_dialogue("police_collision", "CSGT • Hiện trường va chạm", -3)
+		dialogue = emit_npc_dialogue("police_collision", "CSGT • Hiện trường va chạm", -3, detail)
 	else:
-		emit_npc_dialogue(acc_ev, "Người đi đường" if is_ai_vehicle else "Người đi đường • Ven phố")
+		dialogue = emit_npc_dialogue(acc_ev, "Người đi đường" if is_ai_vehicle else "Người đi đường • Ven phố", 0, detail)
+	if dialogue.is_empty():
+		notice.emit(detail)
 
 	# Nếu tai nạn nặng làm hư sạch hàng (integrity == 0) -> hủy đơn đang giao.
 	if stop_delivery and not order.is_empty() and str(order.get("stage", "")) == "delivery" and float(order.integrity) <= 0.0:
@@ -731,7 +742,7 @@ func sleep_next_day() -> void:
 	next_offer = float(Config.WORK_START)
 	rain = false
 	rain_checked = false
-	ledger = {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "completed": 0, "failed": 0}
+	ledger = {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "completed": 0, "failed": 0}
 	bike_pose = [0.0, 0.0, 0.0]
 	_set_phase("morning")
 	day_started.emit()

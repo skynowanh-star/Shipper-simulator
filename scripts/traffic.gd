@@ -29,6 +29,8 @@ var _ai: Array[Dictionary] = []
 var _prev_player := Vector3.ZERO
 var _have_prev := false
 var _cooldown := 0.0
+var _junction_latch := Vector2i(999, 999)
+var _last_work_day := -1
 var _paint_mats: Dictionary = {}
 var _street_meshes: Dictionary = {}
 var _vehicle_meshes: Dictionary = {}
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_build_signals()
 	_build_police_posts()
 	_build_ai()
+	GameState.day_started.connect(func(): _reset_ai_spawns.call_deferred())
 	_build_vehicle_pool()
 	_build_ai_wheel_and_light_multimeshes()
 	_build_crowd_multimeshes()
@@ -120,7 +123,7 @@ static func crossing(prev: Vector3, cur: Vector3, t: float) -> Dictionary:
 			var sgn := signf(along_cur - along_prev)
 			# Vạch dừng nằm phía xe đi tới: toạ độ tương đối -sgn * line.
 			var stop_at := -sgn * line
-			if (along_prev - stop_at) * (along_cur - stop_at) <= 0.0 and not is_equal_approx(along_prev, along_cur):
+			if (along_prev - stop_at) * sgn < 0.0 and (along_cur - stop_at) * sgn >= 0.0:
 				var st := signal_state(axis, t + intersection_offset(ix, iz))
 				return {"ix": ix, "iz": iz, "axis": axis, "color": st.color}
 	return {}
@@ -160,13 +163,33 @@ func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var cur := player.global_position
-	if GameState.running and GameState.phase == "work" and _have_prev:
-		if _cooldown <= 0.0 and absf(float(player.get("speed"))) >= float(Config.TRAFFIC.violation_min_speed):
-			var hit := crossing(_prev_player, cur, time)
-			if not hit.is_empty() and hit.color == "red":
-				_register_violation(cur)
+	if not GameState.running or GameState.phase != "work":
+		_have_prev = false
+		return
+	if GameState.day != _last_work_day:
+		_last_work_day = GameState.day
+		_have_prev = false
+		_cooldown = 0.0
+		_junction_latch = Vector2i(999, 999)
+	# A save/zone/day teleport is not a traffic offence.
+	if _have_prev and _prev_player.distance_to(cur) <= maxf(3.0, float(Config.VEHICLE.max_speed) * delta + 1.0):
+		_check_player_crossing(_prev_player, cur, absf(float(player.get("speed"))))
 	_prev_player = cur
 	_have_prev = true
+
+func _check_player_crossing(prev: Vector3, cur: Vector3, speed: float) -> void:
+	var step := float(Config.CITY.grid_step)
+	var latched_center := Vector2(_junction_latch) * step
+	if Vector2(cur.x, cur.z).distance_to(latched_center) > float(Config.TRAFFIC.violation_release_radius):
+		_junction_latch = Vector2i(999, 999)
+	if _cooldown > 0.0 or speed < float(Config.TRAFFIC.violation_min_speed):
+		return
+	var hit := crossing(prev, cur, time)
+	if not hit.is_empty() and hit.color == "red":
+		var junction := Vector2i(int(hit.ix), int(hit.iz))
+		if junction != _junction_latch:
+			_junction_latch = junction
+			_register_violation(cur)
 
 func _register_violation(pos: Vector3) -> void:
 	_cooldown = float(Config.TRAFFIC.violation_cooldown)
@@ -237,10 +260,10 @@ func _build_signals() -> void:
 						bulbs.append(b)
 				var label := Label3D.new()
 				label.name = "Countdown"
-				label.position = Vector3(0, 4.65, 0)
-				label.font_size = 40
-				label.pixel_size = 0.012
-				label.outline_size = 8
+				label.position = Vector3(0, 4.28, 0)
+				label.font_size = 26
+				label.pixel_size = 0.006
+				label.outline_size = 4
 				label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 				pole.add_child(label)
 				_poles.append({"ix": ix, "iz": iz, "axis": axis, "node": pole, "bulbs": bulbs, "label": label, "color": "", "sec": -1})
@@ -250,8 +273,10 @@ func _refresh_signals(force: bool) -> void:
 	for p in _poles:
 		var st := signal_state(int(p.axis), time + intersection_offset(int(p.ix), int(p.iz)))
 		var label: Label3D = p.label
-		var node: Node3D = p.node
-		var near := Vector2(node.global_position.x - ppos.x, node.global_position.z - ppos.z).length() < 48.0
+		var center := Vector2(float(p.ix), float(p.iz)) * float(Config.CITY.grid_step)
+		var diff := Vector2(ppos.x, ppos.z) - center
+		var approach_axis := 0 if absf(diff.y) >= absf(diff.x) else 1
+		var near := diff.length() < 18.0 and int(p.axis) == approach_axis
 		label.visible = near
 		var sec := int(ceil(float(st.remaining)))
 		if force or st.color != p.color:
@@ -346,9 +371,75 @@ func _build_ai() -> void:
 				"wheel_spin": 0.0, "lean": 0.0, "pitch": 0.0, "yaw_init": false}
 			# Rải đều dọc tuyến trước khi add_child để không bao giờ quét collider qua gốc (0,0,0).
 			var dist := length * float(n) / float(route.count) + 6.0
-			_place_on_route(ai, dist)
+			ai.spawn_distance = dist
+			ai.route_length = length
+			if not _find_clear_spawn(ai, dist, length):
+				# With the current routes this cannot occur; avoid a live overlapping body on future layouts.
+				body.free()
+				continue
 			add_child(body)
 			_ai.append(ai)
+
+# A conservative horizontal footprint keeps collider corners clear even when turning.
+static func footprints_overlap(a: Vector3, a_yaw: float, a_half: Vector2, b: Vector3, b_yaw: float, b_half: Vector2) -> bool:
+	var diff := Vector2(b.x - a.x, b.z - a.z)
+	var radius_sum := a_half.length() + b_half.length()
+	if diff.length_squared() >= radius_sum * radius_sum:
+		return false
+	var ax := Vector2(cos(a_yaw), -sin(a_yaw))
+	var az := Vector2(sin(a_yaw), cos(a_yaw))
+	var bx := Vector2(cos(b_yaw), -sin(b_yaw))
+	var bz := Vector2(sin(b_yaw), cos(b_yaw))
+	for axis: Vector2 in [ax, az, bx, bz]:
+		var ra := a_half.x * absf(ax.dot(axis)) + a_half.y * absf(az.dot(axis))
+		var rb := b_half.x * absf(bx.dot(axis)) + b_half.y * absf(bz.dot(axis))
+		if absf(diff.dot(axis)) >= ra + rb:
+			return false
+	return true
+
+static func _ai_half(ai: Dictionary) -> Vector2:
+	return Vector2(1.04, 2.19) if bool(ai.car) else Vector2(0.49, 1.04)
+
+func _footprint_clear(ai: Dictionary, pos: Vector3, yaw: float) -> bool:
+	var half := _ai_half(ai)
+	for other in _ai:
+		if other == ai:
+			continue
+		var body: Node3D = other.node
+		if footprints_overlap(pos, yaw, half, body.global_position, body.rotation.y, _ai_half(other)):
+			return false
+	if is_instance_valid(player) and footprints_overlap(pos, yaw, half, player.global_position, player.rotation.y, Vector2(0.62, 1.17)):
+		return false
+	return true
+
+func _find_clear_spawn(ai: Dictionary, preferred: float, length: float) -> bool:
+	var step := float(Config.CITY.grid_step)
+	var node: Node3D = ai.node
+	for i in ceili(length / 2.0):
+		_place_on_route(ai, fposmod(preferred + float(i) * 2.0, length))
+		var pos := node.position
+		var junction := Vector2(roundf(pos.x / step), roundf(pos.z / step)) * step
+		if Vector2(pos.x, pos.z).distance_to(junction) < 9.0:
+			continue
+		if is_instance_valid(player) and pos.distance_to(player.position) < 8.0:
+			continue
+		if _footprint_clear(ai, pos, node.rotation.y):
+			return true
+	return false
+
+func _reset_ai_spawns() -> void:
+	# Called deferred after Player.restore_pose. All candidates exclude other cars.
+	for ai in _ai:
+		var body: Node3D = ai.node
+		var old_pos := body.position
+		var old_yaw := body.rotation.y
+		var old_seg := int(ai.seg)
+		if not _find_clear_spawn(ai, float(ai.spawn_distance), float(ai.route_length)):
+			body.position = old_pos
+			body.rotation.y = old_yaw
+			ai.seg = old_seg
+		ai.speed = 0.0
+	_have_prev = false
 
 func _build_ai_visual(body: Node3D, is_car: bool, seed_i: int) -> Node3D:
 	var vis := Node3D.new()
@@ -470,8 +561,16 @@ func _move_ai(dt: float) -> void:
 		var prev_speed := float(ai.speed)
 		var want := 0.0 if _ai_should_stop(ai, node.global_position, dir) else float(ai.max)
 		ai.speed = move_toward(prev_speed, want, (6.0 if want == 0.0 else 3.0) * dt)
-		node.global_position += dir * minf(float(ai.speed) * dt, to.length())
-		_animate_ai_motion(ai, dir, prev_speed, dt)
+		var next := node.global_position + dir * minf(float(ai.speed) * dt, to.length())
+		var yaw := lerp_angle(node.rotation.y, atan2(-dir.x, -dir.z), minf(dt * 9.5, 1.0))
+		# Traffic bodies are moved by script, not move_and_slide(). Never commit an overlapping
+		# position/rotation (including perpendicular traffic and the player's bike).
+		if _footprint_clear(ai, next, yaw):
+			node.global_position = next
+			_animate_ai_motion(ai, dir, prev_speed, dt)
+		else:
+			ai.speed = 0.0
+			_animate_ai_motion(ai, -node.global_transform.basis.z, prev_speed, dt)
 
 # ---------- Phase 3C: Object Pooling xe gần camera (<20 m) & MultiMesh bánh/đèn/người vỉa hè ----------
 
