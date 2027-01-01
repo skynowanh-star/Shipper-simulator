@@ -8,6 +8,9 @@ var footprints: Array = []
 var building_heights: Array = []
 var street_furniture: Array = []
 var fictional_lot_centers:=PackedVector3Array()
+# Non-routing collision-safe scenery derived from independently licensed building footprints.
+var real_infill_rects: Array[Dictionary] = []
+var context_infill_rects: Array[Dictionary] = []
 var bounds := Rect2()
 var reverse_adjacency: Dictionary = {}
 var adjacency: Dictionary = {}
@@ -74,6 +77,8 @@ func load_data(path: String) -> bool:
 	building_heights.clear()
 	street_furniture.clear()
 	fictional_lot_centers.clear()
+	real_infill_rects.clear()
+	context_infill_rects.clear()
 	adjacency.clear()
 	reverse_adjacency.clear()
 	edge_by_id.clear()

@@ -107,7 +107,13 @@ class TestRpgData(unittest.TestCase):
         self.assertFalse((DATA / ".gdignore").exists(),
                          "Phase 4A requires removing data/.gdignore so Godot exports data/*.json")
         presets = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
-        self.assertIn('include_filter="data/*.json"', presets)
+        filters = [line.split('"')[1].split(',') for line in presets.splitlines()
+                   if line.startswith('include_filter=')]
+        self.assertEqual(len(filters), 3)
+        for includes in filters:
+            self.assertIn('data/*.json', includes)
+            self.assertIn('assets/zones/osm_city_v2/*.txt', includes)
+            self.assertIn('assets/zones/osm_city_v2/ATTRIBUTION.md', includes)
         self.assertIn('data/README.md', presets)
         self.assertEqual({p.name for p in DATA.glob("*.json")},
                          {f"{name}.json" for name in FILES} | {"zones_manifest.json"})

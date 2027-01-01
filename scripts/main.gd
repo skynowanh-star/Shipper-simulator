@@ -208,6 +208,8 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	if Config.active_road_graph != null:
 		# Decorative lot collision is also respected by the separate traffic graph.
 		Config.active_road_graph.fictional_lot_centers = city.graph.fictional_lot_centers.duplicate()
+		Config.active_road_graph.real_infill_rects = city.graph.real_infill_rects.duplicate(true)
+		Config.active_road_graph.context_infill_rects = city.graph.context_infill_rects.duplicate(true)
 		graph_traffic = GraphTrafficScript.new()
 		graph_traffic.name = "GraphTraffic"
 		add_child(graph_traffic)
@@ -256,9 +258,9 @@ func _build_rain_layers() -> void:
 	var drop_mat := StandardMaterial3D.new()
 	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	drop_mat.albedo_color = Color(0.84, 0.92, 0.99, 0.44)
+	drop_mat.albedo_color = Color(0.76, 0.84, 0.91, 0.28)
 	var drop_mesh := BoxMesh.new()
-	drop_mesh.size = Vector3(0.026, 0.56, 0.026)
+	drop_mesh.size = Vector3(0.010, 0.42, 0.010)
 	drop_mesh.material = drop_mat
 
 	var rng := RandomNumberGenerator.new()
@@ -278,7 +280,8 @@ func _make_rain_multimesh(drop_mesh: BoxMesh, rng: RandomNumberGenerator, count:
 	var tilt := Basis().rotated(Vector3.FORWARD, 0.14)
 	for i in count:
 		var p := Vector3(rng.randf_range(-9.5, 9.5), rng.randf_range(-4.5, 4.5), rng.randf_range(-13.0, -2.2))
-		mm.set_instance_transform(i, Transform3D(tilt, p))
+		var varied_tilt := tilt.scaled_local(Vector3(1.0, rng.randf_range(.55, 1.45), 1.0))
+		mm.set_instance_transform(i, Transform3D(varied_tilt, p))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = drop_mesh.material

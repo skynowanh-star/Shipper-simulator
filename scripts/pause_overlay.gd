@@ -147,6 +147,17 @@ func open_settings() -> void:
 	_add_slider(right, "ambience", "Môi trường / mưa", 0.0, 1.0, 0.05)
 	_add_slider(right, "effects", "Hiệu ứng đơn hàng", 0.0, 1.0, 0.05)
 	_hud._make_label(right, "Mẹo: vuốt vùng trống để nhìn xung quanh.\nCamera tự quay về sau xe khi thả tay.", 14, _hud.COL_MUTED)
+	_hud._make_label(right, "NGUỒN DỮ LIỆU BẢN ĐỒ & GIẤY PHÉP", 16, Color("#5eead4"), true)
+	var sources:Label=_hud._make_label(right, "© OpenStreetMap contributors — ODbL\nopenstreetmap.org/copyright\nMicrosoft Global ML Building Footprints — CDLA Permissive 2.0\ngithub.com/microsoft/GlobalMLBuildingFootprints\nDấu chân công trình từ ảnh vệ tinh; một phần nhà phố được mô phỏng. Không phải bản đồ dẫn đường.", 13, _hud.COL_MUTED)
+	sources.name="MapDataCredits"
+	sources.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	# Offline license bundled with the distributed footprint-derived data.
+	var notice:Label=_hud._make_label(right, FileAccess.get_file_as_string("res://assets/zones/osm_city_v2/CDLA-Permissive-2.0.txt"), 12, _hud.COL_MUTED)
+	notice.name="MapDataLicenseText"
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	notice.hide()
+	_hud._button_in(right,"XEM GIẤY PHÉP CDLA",func():notice.visible=not notice.visible,false)
+
 	_hud._button_in(_body, "KHÔI PHỤC MẶC ĐỊNH", func():
 		GameSettings.reset_preferences()
 		_sync_settings_widgets(), false)

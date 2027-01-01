@@ -16,6 +16,10 @@ func _street_material(road:bool)->ShaderMaterial:
 	mat.set_shader_parameter("surface_map",ASPHALT_ALBEDO if road else CONCRETE)
 	mat.set_shader_parameter("rough_map",ASPHALT_ROUGHNESS)
 	mat.set_shader_parameter("bump_map",ASPHALT_NORMAL)
+	if not road:
+		mat.set_shader_parameter("ground_mask",preload("res://assets/zones/osm_city_v2/ground_mask.png"))
+		mat.set_shader_parameter("earth_map",EARTH)
+		mat.set_shader_parameter("ground_bounds",Vector4(graph.bounds.position.x,graph.bounds.position.y,graph.bounds.end.x,graph.bounds.end.y))
 	return mat
 
 var _bay_labels: Array[Label3D] = []
@@ -26,6 +30,7 @@ const CONCRETE := preload("res://assets/visual_v3/concrete.png")
 const ROOF := preload("res://assets/visual_v3/roof.png")
 const EARTH := preload("res://assets/visual_v3/earth.png")
 const Remaster := preload("res://scripts/visual_remaster.gd")
+const WallMaterials := preload("res://scripts/wall_materials.gd")
 const ASPHALT_ALBEDO := preload("res://assets/vendor/polyhaven/asphalt_02/albedo.png")
 const ASPHALT_NORMAL := preload("res://assets/vendor/polyhaven/asphalt_02/normal.png")
 const ASPHALT_ROUGHNESS := preload("res://assets/vendor/polyhaven/asphalt_02/roughness.png")
@@ -59,6 +64,7 @@ func _build_zone() -> void:
 				material.uv1_world_triplanar = true
 				material.uv1_scale = Vector3.ONE*.55
 				material.roughness = .91
+				if key=="wall":WallMaterials.apply(material)
 				_frontage_materials[key] = material
 			mi.material_override = _frontage_materials[key]
 			if "Tile" in mi.name:
@@ -86,7 +92,7 @@ func _build_zone() -> void:
 	detail.name = "VisualCityV2"
 	add_child(detail)
 	detail.setup(graph)
-	remaster.build(graph,detail.extra_lots)
+	remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots)
 	for i in graph.stops.size():
 		_build_bay(i)
 	# Attribution visible in scene; must also be accessible from any shipped map UI.

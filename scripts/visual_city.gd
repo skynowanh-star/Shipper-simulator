@@ -29,6 +29,8 @@ var _tiles: Dictionary = {}
 var _pedestrians: Array[Dictionary] = []
 var _walking_sites: Array = []
 var extra_lots: Array[Dictionary] = []
+var real_infill_lots: Array[Dictionary] = []
+var context_infill_lots: Array[Dictionary] = []
 var _pedestrian_timer := 0.0
 var _ticks := .25
 var _street_batches: Dictionary={}
@@ -49,6 +51,7 @@ func setup(g: RefCounted) -> void:
 	_make_street_props()
 	_make_lane_markings()
 	_load_population()
+	_load_real_infill()
 	_street_layers()
 	_finish_batches()
 	_make_pedestrians()
@@ -125,7 +128,7 @@ func _finish_batches() -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.material_override = batch.material
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade and str(batch.group)!="far" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var group_name: String=str(batch.group)
 		if group_name=="street":
 			if not _street_batches.has(tile_id):_street_batches[tile_id]=[]
@@ -349,6 +352,63 @@ func _load_population() -> void:
 		extra_lots.append({"pos":p,"body":body,"yaw":yaw,"height":box.size.y*sc.y,"type":int(v[3])})
 		graph.fictional_lot_centers.append(p)
 
+## Separately licensed footprint-derived infill. Model heights are approximate.
+## Shape is a checked rectangle entirely inside the detected footprint, not new roads.
+func _load_real_infill() -> void:
+	var resource:=load("res://assets/zones/osm_city_v2/real_infill.tres") as Resource
+	if resource==null:return
+	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
+	if not data is Dictionary:return
+	var tile_bodies:Dictionary={}
+	for v in data.get("lots",[])+data.get("context_lots",[]):
+		if not v is Array or v.size()!=8:continue
+		var p:=Vector3(float(v[0]),0,float(v[1]))
+		var yaw:=float(v[2])
+		var w:=float(v[3])
+		var d:=float(v[4])
+		var h:=float(v[5])
+		if not is_finite(w) or not is_finite(d) or not is_finite(h) or w<2.6 or d<3.4 or h<3:continue
+		var style:=clampi(int(v[6]),0,VARIETY_BUILDINGS.size()-1)
+		var path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[style])+".glb"
+		var mesh_data:=_mesh_data(path)
+		if mesh_data.is_empty():continue
+		var bounds:AABB=mesh_data.aabb
+		if bounds.size.x<.1 or bounds.size.y<.1 or bounds.size.z<.1:continue
+		var rotation:=Basis(Vector3.UP,yaw)
+		var sc:=Vector3(w/bounds.size.x,h/bounds.size.y,d/bounds.size.z)
+		var basis:=rotation.scaled_local(sc)
+		var pivot:=p-basis*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
+		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		var lod_data:=_mesh_data(lod_path) if ResourceLoader.exists(lod_path) else {}
+		if not lod_data.is_empty():
+			_queue(path,Transform3D(basis,pivot),"near")
+			var low:AABB=lod_data.aabb
+			var low_basis:=rotation.scaled_local(Vector3(w/maxf(.1,low.size.x),h/maxf(.1,low.size.y),d/maxf(.1,low.size.z)))
+			_queue(lod_path,Transform3D(low_basis,p-low_basis*Vector3(low.get_center().x,low.position.y,low.get_center().z)),"far")
+		else:
+			_queue(path,Transform3D(basis,pivot))
+		var tile:=_tile_id(p)
+		if not tile_bodies.has(tile):
+			var body:=StaticBody3D.new()
+			body.name="RealInfillTile_%d_%d"%[tile.x,tile.y]
+			add_child(body)
+			tile_bodies[tile]=body
+		var body:StaticBody3D=tile_bodies[tile]
+		var collision:=CollisionShape3D.new()
+		var shape:=BoxShape3D.new()
+		shape.size=Vector3(w,h,d)
+		collision.shape=shape
+		collision.position=p+Vector3.UP*h*.5
+		collision.rotation.y=yaw
+		body.add_child(collision)
+		var entry:={"pos":p,"width":w,"depth":d,"height":h,"yaw":yaw,"basis":rotation,"type":style,"source_index":int(v[7])}
+		if int(v[7])>=0:
+			real_infill_lots.append(entry)
+			graph.real_infill_rects.append(entry.duplicate())
+		else:
+			context_infill_lots.append(entry)
+			graph.context_infill_rects.append(entry.duplicate())
+
 func _make_pedestrians() -> void:
 	# Pool of 24 diverse animated walking NPCs; all positions come from the
 	# validated sidewalk routes. No world-wide character nodes or lane blocking.
@@ -420,7 +480,8 @@ func _process(dt: float) -> void:
 			var center:=Vector3((id.x+.5)*TILE_SIZE,0,(id.y+.5)*TILE_SIZE)
 			var distance:=center.distance_to(pos)
 			var holder:Node3D=_tiles[id]
-			holder.visible=distance<DETAIL_DISTANCE+TILE_SIZE*.72
+			var visible_radius:float=[105.,125.,DETAIL_DISTANCE][tier]
+			holder.visible=distance<visible_radius+TILE_SIZE*.72
 			var street:=holder.get_node_or_null("street") as Node3D
 			if street!=null and refresh:
 				var radius:float=[29.,43.,58.][tier]
@@ -439,9 +500,7 @@ func _process(dt: float) -> void:
 			if near!=null and far!=null:
 				# Tile-level hysteresis: no high/low toggling from tiny camera movement.
 				var quality:=int(GameSettings.values.quality)
-				var threshold:=140.0
-				if quality==0:threshold=112.0
-				elif quality==2:threshold=165.0
+				var threshold:float=[83.,113.,148.][quality]
 				var use_near:=distance<threshold+(12.0 if near.visible else -12.0)
 				near.visible=use_near
 				far.visible=not use_near

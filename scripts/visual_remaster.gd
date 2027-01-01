@@ -2,10 +2,12 @@ extends Node3D
 ## Real 3D architectural details fit to authoritative OSM wall planes.
 ## No collision, no new footprint or route, no text billboard fake facade.
 const TILE := 100.0
+const WallMaterials := preload("res://scripts/wall_materials.gd")
 const PALETTE := [Color("#d7c3a2"),Color("#a8b6a6"),Color("#d9cfb5"),Color("#a2b8bd"),Color("#bcb4ad"),Color("#c9a99a")]
 const TRIMS := [Color("#59655e"),Color("#655649"),Color("#4c6268"),Color("#786f67")]
 var _panes:=ShaderMaterial.new()
 var _evening:=false
+var _quality_tier:=-1
 
 func set_evening(enabled:bool)->void:
 	if _evening==enabled:return
@@ -13,7 +15,7 @@ func set_evening(enabled:bool)->void:
 	_panes.set_shader_parameter("evening",enabled)
 
 var _tiles: Dictionary = {}
-var counts := {"frame":0, "glass":0,"detail":0,"curb":0,"paving":0}
+var counts := {"frame":0, "glass":0,"detail":0,"curb":0,"paving":0,"wall":0,"wall_old":0}
 var _reserved: Dictionary = {}
 
 func _part(kind: String, center: Vector3, x: Vector3, dims: Vector3, color: Color) -> void:
@@ -25,7 +27,7 @@ func _part(kind: String, center: Vector3, x: Vector3, dims: Vector3, color: Colo
 	_tiles[key].items.append({"xf":Transform3D(orientation.scaled_local(dims),center),"color":color})
 	counts[kind] += 1
 
-func build(graph: RefCounted, lots: Array) -> void:
+func build(graph: RefCounted, lots: Array, supplemental: Array=[]) -> void:
 	for stop in graph.stops:
 		if stop.has("frontage_building"):
 			var id := int(stop.frontage_building)
@@ -119,6 +121,8 @@ func build(graph: RefCounted, lots: Array) -> void:
 	# from a moving camera, not just shop-front stage scenery.
 	for i in lots.size():
 		_lot(lots[i],i)
+	for i in supplemental.size():
+		_infill_side_detail(supplemental[i],i)
 	_finish()
 
 func _lot(lot: Dictionary, seed: int) -> void:
@@ -145,7 +149,7 @@ func _lot(lot: Dictionary, seed: int) -> void:
 		var spacing:=width/float(slots)
 		# thin facade panels deliberately within the 4.95m validated lot radius
 		var body_h:=maxf(2.0,h-.7)
-		_part("frame",center+Vector3.UP*body_h*.5,across,Vector3(width-.15,body_h,.06),wall)
+		_part("wall_old" if style in [0,2] else "wall",center+Vector3.UP*body_h*.5,across,Vector3(width-.15,body_h,.06),wall)
 		_part("detail",center+out*.06+Vector3.UP*.18,across,Vector3(width-.12,.31,.12),trim)
 		for f in floors:
 			var y:=1.45+f*2.6
@@ -192,6 +196,41 @@ func _lot(lot: Dictionary, seed: int) -> void:
 			_part("detail",ac+out*.18,across,Vector3(.43,.27,.027),Color("#65706d"))
 		_part("detail",center+across*(width*.43)+out*.07+Vector3.UP*body_h*.5,across,Vector3(.075,body_h,.11),trim)
 
+## Lightweight architecture on the side/rear of supplemental row houses.
+## Rectangles and decorative projections remain within the baked .40m safety margin.
+func _infill_side_detail(lot:Dictionary, seed:int)->void:
+	var p:Vector3=lot.pos
+	var h:=float(lot.height)
+	var w:=float(lot.width)
+	var d:=float(lot.depth)
+	var b:=Basis(Vector3.UP,float(lot.yaw))
+	var trim:Color=TRIMS[seed%TRIMS.size()]
+	var wall:Color=PALETTE[(seed*7+int(lot.type))%PALETTE.size()]
+	for side in 3:
+		var n:Vector3=[-b.x,b.x,b.z][side]
+		var x:=Vector3.UP.cross(n)
+		var across:=d if side<2 else w
+		var center:=p+n*((w if side<2 else d)*.5+.025)
+		var body_h:=maxf(2.4,h-.62)
+		# A shallow textured facade panel supports window trim instead of floating glass.
+		_part("wall_old" if int(lot.type) in [0,2] else "wall",center+Vector3.UP*(body_h*.5),x,Vector3(across-.12,body_h,.052),wall)
+		_part("detail",center+n*.045+Vector3.UP*.18,x,Vector3(across-.1,.27,.11),trim)
+		var columns:=clampi(floori(across/2.7),1,3)
+		var floors:=clampi(floori((h-.85)/2.65),1,4)
+		for f in floors:
+			var y:=1.50+f*2.65
+			if y+.72>body_h:continue
+			for k in columns:
+				var q:=center+x*((k+.5)*across/columns-across*.5)+Vector3.UP*y
+				var win_w:=minf(1.25,across/columns*.57)
+				var win_h:=1.12 if f==0 else 1.35
+				_part("frame",q+n*.045,x,Vector3(win_w+.16,win_h+.14,.095),trim)
+				_part("glass",q+n*.112,x,Vector3(win_w,win_h,.033),Color("#39515b"))
+				_part("detail",q+n*.14,x,Vector3(.045,win_h,.025),wall)
+				_part("detail",q+n*.115-Vector3.UP*(win_h*.5+.11),x,Vector3(win_w+.21,.10,.16),wall.darkened(.22))
+			if f>0:
+				_part("detail",center+n*.035+Vector3.UP*(y-1.06),x,Vector3(across-.15,.10,.12),trim.lightened(.16))
+
 func _finish() -> void:
 	var cube:=BoxMesh.new()
 	cube.size=Vector3.ONE
@@ -204,6 +243,8 @@ func _finish() -> void:
 		var material:=StandardMaterial3D.new()
 		material.vertex_color_use_as_albedo=true
 		material.roughness=.84
+		if kind in ["wall","wall_old"]:
+			WallMaterials.apply(material,kind=="wall_old")
 		if kind=="frame":
 			material.albedo_texture=preload("res://assets/visual_v3/plaster.png")
 			material.uv1_triplanar=true
@@ -226,6 +267,7 @@ func _finish() -> void:
 			mm.set_instance_color(i,batch.items[i].color)
 		var inst:=MultiMeshInstance3D.new()
 		inst.name="V3_"+str(batch.kind)
+		inst.set_meta("v3_ground",batch.kind in ["curb","paving"])
 		inst.multimesh=mm
 		inst.material_override=materials[batch.kind]
 		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -233,3 +275,14 @@ func _finish() -> void:
 		inst.visibility_range_end_margin=14.0
 		add_child(inst)
 	_tiles.clear()
+	GameSettings.changed.connect(_apply_quality)
+	_apply_quality()
+
+func _apply_quality() -> void:
+	var tier:=int(GameSettings.values.quality)
+	if tier==_quality_tier:return
+	_quality_tier=tier
+	for node in get_children():
+		if not node is MultiMeshInstance3D:continue
+		var ground:=bool(node.get_meta("v3_ground",false))
+		node.visibility_range_end=[100.,125.,145.][tier] if ground else [74.,90.,105.][tier]

@@ -216,7 +216,12 @@ class ZoneManifestTests(unittest.TestCase):
                 self.assertFalse((ROOT / prefix).exists(), "Pack contents must not leak into base IPA")
         presets = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
         ios = presets.split('name="iOS Xcode"', 1)[1]
-        self.assertIn('include_filter="data/*.json"', ios)
+        includes = next(line for line in ios.splitlines()
+                        if line.startswith('include_filter=')).split('"')[1].split(',')
+        self.assertIn('data/*.json', includes)
+        self.assertIn('assets/zones/osm_city_v2/*.txt', includes)
+        self.assertIn('assets/zones/osm_city_v2/ATTRIBUTION.md', includes)
+        self.assertTrue((ROOT / 'assets/zones/osm_city_v2/CDLA-Permissive-2.0.txt').is_file())
         self.assertFalse((ROOT / "data/.gdignore").exists())
         project = (ROOT / "project.godot").read_text(encoding="utf-8")
         self.assertIn("textures/vram_compression/import_etc2_astc=true", project)

@@ -3,6 +3,9 @@ uniform sampler2D surface_map : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D bump_map : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool asphalt = false;
+uniform sampler2D ground_mask : filter_linear_mipmap, repeat_disable;
+uniform sampler2D earth_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 ground_bounds = vec4(-601.5,-600.2,601.5,600.2);
 uniform float wet = 0.0;
 varying vec3 world_pos;
 void vertex(){
@@ -26,7 +29,15 @@ void fragment(){
 		vec2 edge=abs(fract(grid)-.5);
 		float joint=smoothstep(.468,.495,max(edge.x,edge.y))*(1.-smoothstep(.036,.19,length(fwidth(grid))));
 		float cell=fract(sin(dot(floor(grid),vec2(72.34,16.78)))*4123.2);
-		ALBEDO=base*vec3(.49,.458,.427)*(.72+.22*cell+.15*mottled)*(1.-.52*joint)*(1.-wet*.34);
-		ROUGHNESS=.91-.29*water;
+		vec2 world_uv=clamp((p-ground_bounds.xy)/(ground_bounds.zw-ground_bounds.xy),vec2(0.),vec2(1.));
+		vec2 mask=texture(ground_mask,world_uv).rg;
+		float paving=smoothstep(.18,.86,mask.r);
+		vec3 bare=texture(earth_map,p*.47).rgb;
+		float grass=smoothstep(.44,.76,mottled)*.43;
+		grass=max(grass,mask.g);
+		vec3 soil=bare*mix(vec3(.62,.55,.40),vec3(.35,.46,.24),grass);
+		vec3 pavement=base*vec3(.49,.458,.427)*(.72+.22*cell+.15*mottled)*(1.-.52*joint);
+		ALBEDO=mix(soil,pavement,paving)*(1.-wet*.34);
+		ROUGHNESS=mix(.97,.91,paving)-.22*water;
 	}
 }

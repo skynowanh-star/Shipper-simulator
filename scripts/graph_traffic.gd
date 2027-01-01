@@ -35,6 +35,12 @@ func _visual_model(name: String) -> Node3D:
 	return scene.instantiate() as Node3D if scene!=null else null
 
 func _outside_footprint(p:Vector3)->bool:
+	# Only officer shoulders are checked; road graph coordinates stay unchanged.
+	for entry in graph.real_infill_rects+graph.context_infill_rects:
+		var offset:Vector3=p-entry.pos
+		if offset.length_squared()>100.0:continue
+		var local:Vector3=entry.basis.inverse()*offset
+		if absf(local.x)<float(entry.width)*.5+.45 and absf(local.z)<float(entry.depth)*.5+.45:return false
 	for center in graph.fictional_lot_centers:
 		if p.distance_squared_to(center)<4.65*4.65:return false
 	for polygon in graph.footprints_near(p,1.0):

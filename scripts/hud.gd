@@ -861,7 +861,7 @@ func _start_screen() -> void:
 	_menu_settings_btn.show()
 	_set_menu_dock_right(false, 470.0)
 	_clear_menu()
-	_menu_header("1 NGÀY LÀM SHIPPER SÀI GÒN", "Mô phỏng giao đồ ăn offline • Low-poly Sài Gòn")
+	_menu_header("1 NGÀY LÀM SHIPPER SÀI GÒN", "Mô phỏng giao hàng offline • Sài Gòn 3D")
 
 	if GameState.has_character():
 		var p := GameState.profile
