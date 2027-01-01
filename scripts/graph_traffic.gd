@@ -17,7 +17,8 @@ var violations := 0
 var _mat: StandardMaterial3D
 var _pole_mesh: Mesh
 var _signal_mats: Dictionary = {}
-const VISUAL_ROOT := "res://assets/runtime_visuals/vehicles/traffic/"
+const FLEET := {"ai_sedan_vietnam":"sedan","ai_hatchback_kaykit_cc0":"hatch",
+	"ai_delivery_truck_small":"truck","ai_motorbike_commuter":"commuter"}
 var _wide_adj: Dictionary = {}
 const ROAD_ROOT := "res://assets/runtime_visuals/road_details/"
 var officers: Array[Dictionary] = []
@@ -382,12 +383,13 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	collider.shape=shape
 	collider.position=Vector3.UP*(dims.y*.5+.025)
 	body.add_child(collider)
-	var packed:=load(VISUAL_ROOT+kind+".glb") as PackedScene
+	var packed:=load("res://assets/pho/%s.glb"%FLEET[kind]) as PackedScene
 	if packed!=null:
 		var visual:=packed.instantiate() as Node3D
 		body.add_child(visual)
 		for node in visual.find_children("*","MeshInstance3D",true,false):
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			node.visibility_range_end=94.0
 	elif fallback!=null:
 		var visual:=MeshInstance3D.new()
 		visual.mesh=fallback
@@ -401,7 +403,7 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	var dir:Vector3=(path[(start_idx+1)%path.size()]-body.position).normalized()
 	body.rotation.y=atan2(-dir.x,-dir.z)
 	add_child(body)
-	vehicles.append({"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
+	vehicles.append({"wheels":body.find_children("Wheel*","Node3D",true,false),"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
 
 func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	var body:Node3D=veh.body
@@ -544,6 +546,9 @@ func _physics_process(dt:float)->void:
 		if (not crossing.is_empty() and crossing.color!="green") or not _clear(veh,next,yaw):
 			veh.speed=0.0
 		else:
+			var travel:=body.position.distance_to(next)
+			for wheel in veh.wheels:
+				wheel.rotate_x(-travel/float(veh.radius))
 			body.position=next
 			body.rotation.y=yaw
 	if not GameState.running or GameState.phase!="work" or player==null:

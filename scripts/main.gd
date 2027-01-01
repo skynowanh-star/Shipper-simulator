@@ -385,8 +385,8 @@ func _sync_environment(force: bool) -> void:
 	# Short-distance sun shadows & light haze for the OSM pilot, no Forward+ effects.
 	var visual_city_v2 := Config.active_road_graph != null and not in_room
 	GameSettings.apply_city_quality($Sun, $WorldEnvironment.environment, visual_city_v2)
-	$WorldEnvironment.environment.fog_density = 0.0016
-	$WorldEnvironment.environment.fog_light_color = Color("#b1c0c8")
+	$WorldEnvironment.environment.fog_density = 0.0032
+	$WorldEnvironment.environment.fog_light_color = Color("#aabdcf")
 	room.visible = in_room
 	traffic.visible = not in_room and zone_traffic
 	if is_instance_valid(graph_traffic):
@@ -427,6 +427,22 @@ func _sync_environment(force: bool) -> void:
 		$Sun.light_color = Color("#dce6f2") if _was_raining else Color("#fff8e8")
 		$WorldEnvironment.environment.background_color = Color("#748899") if _was_raining else Color("#9ec8dc")
 		$WorldEnvironment.environment.ambient_light_energy = 0.48 if _was_raining else 0.53
+
+	var env: Environment = $WorldEnvironment.environment
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if visual_city_v2 else Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = .94 if visual_city_v2 else 1.0
+	env.ambient_light_color = Color("#b8ceec") if visual_city_v2 else Color(.88,.92,.98)
+	$Sun.rotation = Vector3(-.9,-.5,0)
+	if visual_city_v2:
+		$Sun.rotation = Vector3(-.32 if is_evening else -.77, 1.42, 0)
+		$Sun.light_energy = (.36 if _was_raining else .92) if is_evening else (.64 if _was_raining else 1.09)
+		env.ambient_light_energy = .31 if is_evening else .44
+		env.fog_light_color = Color("#505470") if is_evening else Color("#bad3e4")
+		env.fog_density = .005 if _was_raining else .0024
+		if is_evening:
+			_city_sky_material.sky_top_color = Color("#182347")
+			_city_sky_material.sky_horizon_color = Color("#855f76") if _was_raining else Color("#ffab72")
+			_city_sky_material.ground_horizon_color = _city_sky_material.sky_horizon_color
 
 
 func _apply_visual_preferences() -> void:

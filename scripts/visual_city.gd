@@ -31,6 +31,9 @@ var _walking_sites: Array = []
 var extra_lots: Array[Dictionary] = []
 var _pedestrian_timer := 0.0
 var _ticks := .25
+var _street_batches: Dictionary={}
+var _last_view:=Vector3.INF
+var _last_tier:=-1
 var placed_facades := 0
 var placed_props := 0
 var facade_types_used: Dictionary = {}
@@ -46,13 +49,14 @@ func setup(g: RefCounted) -> void:
 	_make_street_props()
 	_make_lane_markings()
 	_load_population()
+	_street_layers()
 	_finish_batches()
 	_make_pedestrians()
 	for i in 3:
 		var light := OmniLight3D.new()
 		light.light_color=Color("#ffd6a2")
-		light.light_energy=.85
-		light.omni_range=12.0
+		light.light_energy=2.3
+		light.omni_range=8.5
 		light.shadow_enabled=false
 		light.visible=false
 		add_child(light)
@@ -100,7 +104,7 @@ func _queue(path: String, xf: Transform3D, lod_group: String = "shared") -> void
 		var entry: Dictionary = data.meshes[idx]
 		var key := "%d:%d:%s:%s:%d" % [tile.x,tile.y,lod_group,path,idx]
 		if not _batches.has(key):
-			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"material":entry.material,"transforms":[]}
+			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"shade":"/buildings/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
 		_batches[key].transforms.append(xf*entry.xform)
 
 func _finish_batches() -> void:
@@ -121,8 +125,12 @@ func _finish_batches() -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.material_override = batch.material
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var group_name: String=str(batch.group)
+		if group_name=="street":
+			if not _street_batches.has(tile_id):_street_batches[tile_id]=[]
+			_street_batches[tile_id].append({"mm":mm,"placements":batch.transforms})
+			mm.visible_instance_count=0
 		var group:Node3D=_tiles[tile_id].get_node_or_null(group_name)
 		if group==null:
 			group=Node3D.new()
@@ -255,6 +263,7 @@ func _make_street_props() -> void:
 		elif i%4!=0:
 			var road_path:=ROOT+"road_details/street_details/"+str(ROAD_PROPS[posmod(i*7,ROAD_PROPS.size())])+".glb"
 			if ResourceLoader.exists(road_path):path=road_path
+		if "tree" in path:path="res://assets/pho/tree.glb"
 		var data := _mesh_data(path)
 		if data.is_empty():continue
 		var box: AABB = data.aabb
@@ -345,7 +354,7 @@ func _make_pedestrians() -> void:
 	# validated sidewalk routes. No world-wide character nodes or lane blocking.
 	if _walking_sites.is_empty():return
 	for i in mini(24,_walking_sites.size()):
-		var path:=ROOT+"variety/npc/"+str(VARIETY_PEOPLE[i%VARIETY_PEOPLE.size()])+".glb"
+		var path:="res://assets/pho/walker%d.glb" % (i%8)
 		var packed:=load(path) as PackedScene
 		if packed==null:continue
 		var node:=packed.instantiate() as Node3D
@@ -355,7 +364,7 @@ func _make_pedestrians() -> void:
 		var sc:=.91+float(i%5)*.045
 		node.scale=Vector3(sc*(.93+float(i%3)*.07),sc,sc)
 		for mi in node.find_children("*","MeshInstance3D",true,false):
-			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var limbs:Array[Node3D]=[]
 		for part in ["ArmLeft","ArmRight","LegLeft","LegRight"]:
 			var limb:=node.find_child(part,true,false) as Node3D
@@ -402,11 +411,29 @@ func _process(dt: float) -> void:
 		_ticks=0.0
 		var pos:=player.global_position
 		_update_lamps(pos)
+		var tier:=int(GameSettings.values.quality)
+		var refresh:=tier!=_last_tier or _last_view.distance_squared_to(pos)>4.0
+		if refresh:
+			_last_tier=tier
+			_last_view=pos
 		for id in _tiles:
 			var center:=Vector3((id.x+.5)*TILE_SIZE,0,(id.y+.5)*TILE_SIZE)
 			var distance:=center.distance_to(pos)
 			var holder:Node3D=_tiles[id]
 			holder.visible=distance<DETAIL_DISTANCE+TILE_SIZE*.72
+			var street:=holder.get_node_or_null("street") as Node3D
+			if street!=null and refresh:
+				var radius:float=[29.,43.,58.][tier]
+				street.visible=distance<radius+TILE_SIZE*.72
+				if street.visible:
+					for batch in _street_batches[id]:
+						var mm:MultiMesh=batch.mm
+						var count:=0
+						for xf:Transform3D in batch.placements:
+							if xf.origin.distance_squared_to(pos)>radius*radius:continue
+							mm.set_instance_transform(count,xf)
+							count+=1
+						mm.visible_instance_count=count
 			var near:Node3D=holder.get_node_or_null("near")
 			var far:Node3D=holder.get_node_or_null("far")
 			if near!=null and far!=null:
@@ -436,7 +463,7 @@ func _process(dt: float) -> void:
 		node.rotation.y=atan2(-d.x,-d.z)
 		for j in ped.limbs.size():
 			var limb:Node3D=ped.limbs[j]
-			limb.rotation.x=sin(t*TAU*4.0+PI*float(j%2))*.28
+			limb.rotation.x=sin(t*TAU*roundf(a.distance_to(b)/1.34)+PI*float(j%2))*(.33 if j>=2 else -.24)
 
 func set_night_lights(enabled:bool)->void:
 	_night=enabled
@@ -445,8 +472,66 @@ func set_night_lights(enabled:bool)->void:
 
 func _update_lamps(pos:Vector3)->void:
 	if not _night:return
-	var nearby:=_lamp_positions.duplicate()
+	var nearby:Array[Vector3]=[]
+	for lamp in _lamp_positions:
+		if pos.distance_squared_to(lamp)<1225.:nearby.append(lamp)
 	nearby.sort_custom(func(a:Vector3,b:Vector3): return a.distance_squared_to(pos)<b.distance_squared_to(pos))
 	for i in _lights.size():
-		_lights[i].visible=i<nearby.size() and nearby[i].distance_to(pos)<35.0
+		_lights[i].visible=i<=int(GameSettings.values.quality) and i<nearby.size() and nearby[i].distance_to(pos)<35.0
 		if _lights[i].visible:_lights[i].position=nearby[i]
+
+# Local +Z faces the viewer. Keep storefront bases inside the clear lot
+# radius. Only awnings / balconies project at head height.
+func _street_layers() -> void:
+	var connections:Dictionary={}
+	for i in extra_lots.size():
+		var lot:=extra_lots[i]
+		var p:Vector3=lot.pos
+		var b:=Basis(Vector3.UP,float(lot.yaw))
+		var h:float=lot.height
+		var tile:=_tile_id(p)
+		if not connections.has(tile):connections[tile]=[]
+		var choice:=i*31+int(lot.type)*7
+		var left:float=-1. if choice%2 else 1.
+		var road:Dictionary=graph.nearest_edge(p)
+		if not road.is_empty():
+			left=signf(((road.anchor as Vector3)-p).dot(b.x))
+		if is_zero_approx(left):left=1.
+		var normal:=b.x*left
+		var anchor:=p+normal*2.66
+		var basis:=Basis(Vector3.UP.cross(normal),Vector3.UP,normal)
+		if h>4.9:
+			var rear_basis:=Basis(b.x,Vector3.UP,b.z)
+			var rear:=p+b.z*3.66
+			for floor_idx in range(1,4):
+				var height:=3.34+(floor_idx-1)*2.61
+				if height+1.22<h and (floor_idx+choice)%3!=0:
+					_queue("res://assets/pho/balcony%d.glb"%((floor_idx+choice+1)%3),Transform3D(rear_basis.scaled_local(Vector3(.88,1.,.83)),rear+Vector3.UP*height),"street")
+		if h>3.9:
+			_queue("res://assets/pho/shop%d.glb"%(1+choice%9),Transform3D(basis,anchor),"street")
+			_lamp_positions.append(anchor+normal*1.33+Vector3.UP*2.71)
+			var point:=anchor+normal*.34+Vector3.UP*3.66
+			for other:Vector3 in connections[tile]:
+				var delta:=point-other
+				var length:=delta.length()
+				if length<5 or length>19:continue
+				var axis:=delta/length
+				_queue("res://assets/pho/wire.glb",Transform3D(Basis(delta,Vector3.UP,axis.cross(Vector3.UP)),point.lerp(other,.5)),"street")
+				break
+			connections[tile].append(point)
+		for j in range(1,4):
+			var y:=3.45+(j-1)*2.65
+			if y+1.25>h:break
+			if j==1 or (choice+j)%3!=0:
+				_queue("res://assets/pho/balcony%d.glb"%((choice+j)%3),Transform3D(basis,anchor+Vector3.UP*y),"street")
+		for offset in [1.,-1.]:
+			if offset<0 and choice%3!=0:continue
+			var site:=p+b.z*3.91*float(offset)-normal*1.95
+			var near:Dictionary=graph.nearest_edge(site)
+			if not near.is_empty() and float(near.distance)>float(near.edge.width_m)*.5+.45:
+				var clear:=true
+				for stop in graph.stops:
+					if graph.point_xz(stop.position_xz).distance_to(site)<2.7:
+						clear=false
+						break
+				if clear:_queue("res://assets/pho/tree.glb",Transform3D(Basis(Vector3.UP,float(choice)).scaled(Vector3.ONE*(.73+.065*(choice%6))),site),"street")

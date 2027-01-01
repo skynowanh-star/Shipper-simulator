@@ -4,6 +4,14 @@ extends Node3D
 const TILE := 100.0
 const PALETTE := [Color("#d7c3a2"),Color("#a8b6a6"),Color("#d9cfb5"),Color("#a2b8bd"),Color("#bcb4ad"),Color("#c9a99a")]
 const TRIMS := [Color("#59655e"),Color("#655649"),Color("#4c6268"),Color("#786f67")]
+var _panes:=ShaderMaterial.new()
+var _evening:=false
+
+func set_evening(enabled:bool)->void:
+	if _evening==enabled:return
+	_evening=enabled
+	_panes.set_shader_parameter("evening",enabled)
+
 var _tiles: Dictionary = {}
 var counts := {"frame":0, "glass":0,"detail":0,"curb":0,"paving":0}
 var _reserved: Dictionary = {}
@@ -97,7 +105,7 @@ func build(graph: RefCounted, lots: Array) -> void:
 			# actual road and delivery bay remain authoritative.
 			var walk_width:=1.45 if float(edge.width_m)>5.6 else .90
 			var walkway:=c+side*float(sign_value)*walk_width*.5
-			_part("paving",walkway+Vector3.UP*.022,x,Vector3(length-minf(7.0,length*.36),.028,walk_width),Color("#b2b0a2"))
+			_part("paving",walkway+Vector3.UP*.022,x,Vector3(length-minf(7.0,length*.36),.028,walk_width),Color("#898477"))
 			if length<19 or float(edge.width_m)<5.6: continue
 			var safe:=true
 			for stop in graph.stops:
@@ -188,11 +196,19 @@ func _finish() -> void:
 	var cube:=BoxMesh.new()
 	cube.size=Vector3.ONE
 	var materials: Dictionary={}
+	_panes.shader=preload("res://assets/pho/windows.gdshader")
 	for kind in counts:
+		if kind=="glass":
+			materials[kind]=_panes
+			continue
 		var material:=StandardMaterial3D.new()
 		material.vertex_color_use_as_albedo=true
-		material.roughness=.34 if kind=="glass" else .84
-		material.metallic=.12 if kind=="glass" else 0.0
+		material.roughness=.84
+		if kind=="frame":
+			material.albedo_texture=preload("res://assets/visual_v3/plaster.png")
+			material.uv1_triplanar=true
+			material.uv1_world_triplanar=true
+			material.uv1_scale=Vector3.ONE*.34
 		if kind=="paving":
 			material.albedo_texture=preload("res://assets/visual_v3/concrete.png")
 			material.uv1_triplanar=true

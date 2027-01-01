@@ -5,7 +5,19 @@ const GraphScript := preload("res://scripts/road_graph.gd")
 const VisualCity := preload("res://scripts/visual_city.gd")
 const MAP_PATH := "res://assets/zones/osm_city_v2/road_graph.tres"
 var graph = GraphScript.new()
-var _road: StandardMaterial3D
+var _road: ShaderMaterial
+var _ground: ShaderMaterial
+var _wet := false
+
+func _street_material(road:bool)->ShaderMaterial:
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://assets/pho/street.gdshader")
+	mat.set_shader_parameter("asphalt",road)
+	mat.set_shader_parameter("surface_map",ASPHALT_ALBEDO if road else CONCRETE)
+	mat.set_shader_parameter("rough_map",ASPHALT_ROUGHNESS)
+	mat.set_shader_parameter("bump_map",ASPHALT_NORMAL)
+	return mat
+
 var _bay_labels: Array[Label3D] = []
 var _attribution_label: Label3D
 var _frontage_materials: Dictionary = {}
@@ -35,14 +47,8 @@ func _build_zone() -> void:
 	for mesh in root.find_children("*","MeshInstance3D",true,false):
 		var mi := mesh as MeshInstance3D
 		if "Terrain" in mi.name:
-			var ground_material:=StandardMaterial3D.new()
-			ground_material.albedo_color=Color("#b4b5a6")
-			ground_material.albedo_texture=EARTH
-			ground_material.uv1_triplanar=true
-			ground_material.uv1_world_triplanar=true
-			ground_material.uv1_scale=Vector3.ONE*.32
-			ground_material.roughness=.96
-			mi.material_override=ground_material
+			if _ground==null:_ground=_street_material(false)
+			mi.material_override=_ground
 		if "Building" in mi.name:
 			var key := "roof" if "Roof" in mi.name else "wall"
 			if not _frontage_materials.has(key):
@@ -68,15 +74,7 @@ func _build_zone() -> void:
 			body.add_child(cs)
 		if "Roads" in mi.name:
 			if _road == null:
-				_road = StandardMaterial3D.new()
-				_road.albedo_texture = ASPHALT_ALBEDO
-				_road.albedo_color = Color("#62666a")
-				_road.normal_enabled = true
-				_road.normal_texture = ASPHALT_NORMAL
-				_road.normal_scale = 0.55
-				_road.roughness = 0.9
-				_road.roughness_texture = ASPHALT_ROUGHNESS
-				_road.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				_road = _street_material(true)
 			mi.material_override = _road
 			if "Tile" in mi.name:
 				mi.visibility_range_end = 300.0
@@ -166,7 +164,20 @@ func _build_bay(index: int) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.25,0.012,3.3)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = color.darkened(.42)
+	material.albedo_color = Color("#888176")
+	material.albedo_texture = CONCRETE
+	bay.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [-1.,1.]:
+		var stripe:=MeshInstance3D.new()
+		var line:=BoxMesh.new()
+		line.size=Vector3(.045,.003,3.22)
+		var paint:=StandardMaterial3D.new()
+		paint.albedo_color=color.lerp(Color("#ede2c2"),.38)
+		line.material=paint
+		stripe.mesh=line
+		stripe.position=Vector3(.592*side,.008,0)
+		stripe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bay.add_child(stripe)
 	material.roughness = .92
 	mesh.material = material
 	bay.mesh = mesh
@@ -274,9 +285,10 @@ func has_traffic() -> bool:
 	return false
 
 func set_rain_wetness(wet: bool) -> void:
-	if _road != null:
-		_road.roughness = 0.42 if wet else 0.9
-		_road.albedo_color = Color("#474c50") if wet else Color("#62666a")
+	if wet==_wet:return
+	_wet=wet
+	for mat in [_road,_ground]:
+		if mat!=null:mat.set_shader_parameter("wet",1.0 if wet else 0.0)
 
 func update_stop_labels(player_pos: Vector3, camera_pos: Vector3, active_idx: int) -> void:
 	for i in _bay_labels.size():
@@ -291,3 +303,5 @@ func update_stop_labels(player_pos: Vector3, camera_pos: Vector3, active_idx: in
 func set_night_lights(enabled:bool)->void:
 	var detail:=get_node_or_null("VisualCityV2")
 	if detail!=null:detail.set_night_lights(enabled)
+	var remaster:=get_node_or_null("VisualRemasterV3")
+	if remaster!=null:remaster.set_evening(enabled)
