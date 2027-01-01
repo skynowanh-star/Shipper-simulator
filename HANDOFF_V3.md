@@ -1,0 +1,18 @@
+# Shipper Simulator 1.2.0 (6) — Visual & Story V3 (source candidate)
+Base: `0f45cfa067f7574ba4d5f31c1493cfdb366cad2c`, `feat/osm-city-v2-runtime`. Do not use older main grid as a base. **Not a shipped IPA.** All IPA builds, even reruns, require Hua's explicit approval after announcing version and scope. Do not turn on CI or merge main as part of asset work.
+
+## New systems
+- Six-chapter original Vietnamese career story: first order, customer trust and good-quality orders, distinct destinations, clean shifts, savings, owning a new motorbike and 30 deliveries. Phone > Cốt truyện. Progress derives from real events and saves in the existing version-1 JSON. Migration retains old cash, bike, deliveries and known successful addresses. No story rewards duplicate actual economy. No forced wait.
+- Visual V3 remaster: original tiled plaster/concrete/roof/earth material PNGs (reproducible by tools/bake_visual_v3_textures.py), darker real asphalt with rain tint, earth terrain with paved lanes/door approaches, 3D window frames, glass, shutters, cornices, downpipes and ACs attached to real building walls and the existing 1,304 fictional lots. Meshes are tile-batched with distance culling; no added collision bodies. Existing city graph, exact delivery coordinates, traffic, saves, 40 stop/service bays, 1304 lots, 3040 pedestrian routes unchanged.
+- Small procedural skyline/lighting and subtler parking markers while retaining OSM attribution.
+
+## Continue from this source
+The prior visual quality was too basic. Actual Godot GL compatibility software-rendered comparisons show tangible improvement, but V3 remains a stylized prototype, **not GTA V-quality** and not yet validated for iPhone performance. The next major improvement must be genuine high-quality textured original GLBs, especially realistic motorcycles/rider anatomy, vehicle shape, NPC models, modular Vietnamese house architecture, signs, street clutter, believable foliage and a densely furnished showcase corridor. Hua has separately requested an Antigravity asset pack; keep that pack independent, verify license, mesh, bounds, texture/LOD and actual import before integrating. Do not replace all functional map data or randomly move delivery points. Add attractive environmental details only in collision-safe areas.
+
+## Local verification
+Run `python3 tools/prepare_runtime_visuals.py` before Godot import; source pack files remain untouched. Use Godot 4.8. Run all scenarios in tests/*.tscn with separate fresh XDG_DATA_HOME per test, including campaign_v3 and visual_v3_runtime, plus osm_launch.gd / osm_save_roundtrip.gd and `python3 -m unittest discover -s tools/tests`. Test actual game view (not just concept) using tools/preview_capture.gd with fresh isolated test save directory. Run on physical iPhone / LiveContainer before making performance or stability claims. The preview engine was software GL; actual release uses Mobile rendering.
+
+No GitHub Actions, iOS or Android export run was started during this stage. Keep a single V3 integration branch, never push to feat/osm-city-v2-runtime without reviewing workflow triggers (push triggers automated Android CI on that branch).
+
+### Final source verification
+Godot 4.8: 24/24 test invocations PASS (22 scenes, 2 scripts), including campaign 18/18 and visual V3 8/8; Python 44/44 PASS. Visual V3 geometry test counted 250,004 decorative cube mesh instances in 674 tile/material batches across the entire map, no added collision objects and positive visibility ranges. This is a full-world instance count, not an on-screen frame count. Test actual mobile GPU performance before shipping. Three V3 camera locations were rendered in-game with software OpenGL; no real-device FPS claim.

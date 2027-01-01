@@ -18,6 +18,7 @@ const VEHICLE_CATALOG := {
 	"underbone": {"label": "Xe số giao hàng", "cost": 600000, "deliveries": 5, "speed":1.02, "accel":.98, "grip":1.08, "fuel":.82, "brake":1.0, "detail":"Tiết kiệm xăng, dễ luồn hẻm"},
 	"scooter": {"label": "Xe tay ga giao hàng", "cost": 1800000, "deliveries": 15, "speed":1.08, "accel":1.12, "grip":.96, "fuel":.96, "brake":1.08, "detail":"Tăng tốc và phanh tốt hơn"},
 }
+const Campaign := preload("res://scripts/campaign.gd")
 const ECONOMY_HISTORY_LIMIT := 48
 const MAX_BANK_BALANCE := 1000000000
 
@@ -57,6 +58,7 @@ var npc_relations := {"restaurant": 50, "customer": 50, "police": 50, "mechanic"
 var shift_streak := 0
 var shift_violations := 0
 var daily_story: Dictionary = {}
+var campaign := {"good":0,"doors":[],"clean":0,"savings":0}
 var last_dialogue: Dictionary = {}
 var running := false
 var _autosave := 0.0
@@ -148,6 +150,7 @@ func _set_phase(value: String) -> void:
 func close_shift() -> void:
 	if phase != "work":
 		return
+	var before := int(campaign_status().completed)
 	minute = float(Config.WORK_END)
 	if not order.is_empty() and str(order.get("stage")) in ["pickup", "delivery"]:
 		fail_order("Đến 17:00 còn đơn chưa giao.", false)
@@ -162,6 +165,8 @@ func close_shift() -> void:
 		shift_streak = 0
 	if shift_violations == 0 and int(ledger.completed) >= 1:
 		adjust_npc_relation("police", 3)
+		if int(ledger.failed) == 0: campaign.clean += 1
+	_campaign_notice(before)
 	check_daily_story(true)
 	if job == "cod_courier":
 		emit_npc_dialogue("cod_reconcile", "Kho COD • Đối soát cuối ca")
@@ -193,6 +198,7 @@ func fail_order(message: String, persist: bool = true) -> void:
 func complete_order(pay: int, tip: int, quality: float) -> void:
 	if phase != "work" or str(order.get("stage")) != "delivery":
 		return
+	var before := int(campaign_status().completed)
 	money += pay + tip
 	ledger.delivery += pay
 	ledger.tips += tip
@@ -204,6 +210,10 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	var damaged := float(order.get("integrity", 100.0)) < 70.0 or not good
 	stars = clampf(stars + (Config.ORDER.success_stars if good else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
 	adjust_npc_relation("customer", -2 if damaged else 3)
+	if not damaged: campaign.good += 1
+	var door := int(order.get("to", -1))
+	if door >= 0 and not campaign.doors.has(door): campaign.doors.append(door)
+	_campaign_notice(before)
 	order.clear()
 	next_offer = minute + float(Config.ORDER.offer_every_minutes) * float(Config.job_value(job, "offer_mult", 1.0))
 	check_daily_story(false)
@@ -778,13 +788,18 @@ func bank_transfer(amount: int, deposit: bool, position: Vector3) -> bool:
 		return false
 	var previous_money := money
 	var previous_bank := bank_balance
+	var previous_peak := int(campaign.savings)
+	var before := int(campaign_status().completed)
 	var delta := amount if deposit else -amount
 	money -= delta
 	bank_balance += delta
+	campaign.savings = maxi(previous_peak, bank_balance)
 	if not save_game():
 		money = previous_money
 		bank_balance = previous_bank
+		campaign.savings = previous_peak
 		return false
+	_campaign_notice(before)
 	changed.emit()
 	return true
 
@@ -798,12 +813,14 @@ func purchase_vehicle(id: String, position: Vector3) -> bool:
 	if not can_use_facility("shop", position) or has_active_order() or not can_purchase_vehicle(id):
 		return false
 	var previous_money := money
+	var before := int(campaign_status().completed)
 	money -= int(VEHICLE_CATALOG[id].cost)
 	owned_vehicles.append(id)
 	if not save_game():
 		money = previous_money
 		owned_vehicles.erase(id)
 		return false
+	_campaign_notice(before)
 	changed.emit()
 	return true
 
@@ -824,6 +841,14 @@ func select_vehicle(id: String, position: Vector3) -> bool:
 func buy_upgrade_at_shop(id: String, position: Vector3) -> void:
 	if can_use_facility("shop", position) and not has_active_order():
 		_purchase_upgrade(id)
+
+func campaign_status() -> Dictionary:
+	return Campaign.status(campaign, career_deliveries, owned_vehicles.size() > 1)
+
+func _campaign_notice(before: int) -> void:
+	var status := campaign_status()
+	if int(status.completed) > before:
+		notice.emit("Hành trình • " + str(status.title) + " — xem trong điện thoại.")
 
 func career_rank() -> String:
 	if career_deliveries >= 30: return "Shipper chuyên nghiệp"
@@ -875,7 +900,7 @@ func snapshot() -> Dictionary:
 		"shift_violations": shift_violations, "daily_story": daily_story,
 		"bank_balance": bank_balance, "selected_vehicle": selected_vehicle, "owned_vehicles": owned_vehicles,
 		"career_deliveries": career_deliveries, "career_failed": career_failed, "career_income": career_income,
-		"delivery_history": delivery_history}
+		"delivery_history": delivery_history, "campaign": campaign}
 
 func save_game() -> bool:
 	if not has_character(): return false
@@ -999,6 +1024,15 @@ func load_game() -> bool:
 		daily_story = (saved_story as Dictionary).duplicate(true)
 	else:
 		daily_story = _make_daily_story(day)
+	campaign = Campaign.validated(data.get("campaign", {}), 10000)
+	campaign.savings = maxi(int(campaign.savings), bank_balance)
+	# Older saves only prove their existing totals and successful destinations;
+	# never invent delivery quality or an earlier penalty-free shift.
+	if not data.has("campaign"):
+		for entry in delivery_history:
+			var door := int(entry.to)
+			if bool(entry.success) and door >= 0 and not campaign.doors.has(door):
+				campaign.doors.append(door)
 	return true
 
 func _notification(what: int) -> void:

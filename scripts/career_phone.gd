@@ -105,7 +105,7 @@ func _build() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 5)
 	vbox.add_child(tabs)
-	for item in [["orders", "Đơn hàng"], ["income", "Thu nhập"], ["shop", "Cửa hàng xe"], ["bank", "ATM"], ["support", "Hỗ trợ"]]:
+	for item in [["orders", "Đơn hàng"], ["income", "Thu nhập"], ["story", "Cốt truyện"], ["shop", "Cửa hàng xe"], ["bank", "ATM"], ["support", "Hỗ trợ"]]:
 		var tab := _button(tabs, str(item[1]), _set_tab.bind(str(item[0])))
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
@@ -198,9 +198,27 @@ func _render_tab() -> void:
 	match current_tab:
 		"orders": _orders_tab()
 		"income": _income_tab()
+		"story": _story_tab()
 		"shop": _shop_tab()
 		"bank": _bank_tab()
 		"support": _support_tab()
+
+func _story_tab() -> void:
+	var chapter := GameState.campaign_status()
+	_label(content, "HÀNH TRÌNH TỰ LẬP · %d/%d chương" % [int(chapter.completed), int(chapter.total)], 20, Color("#5eead4"))
+	_label(content, str(chapter.title), 25)
+	_label(content, str(chapter.speaker), 18, Color("#fbbf24"))
+	_label(content, str(chapter.line), 19)
+	_label(content, str(chapter.goal), 19, Color("#5eead4"))
+	if int(chapter.target) > 0:
+		var progress := ProgressBar.new()
+		progress.max_value = float(chapter.target)
+		progress.value = float(chapter.current)
+		progress.custom_minimum_size.y = 24
+		content.add_child(progress)
+		_label(content, "%d / %d" % [int(chapter.current), int(chapter.target)], 17)
+	if chapter.has("extra"): _label(content, str(chapter.extra), 17, Color("#fbbf24"))
+	_label(content, "Tiến độ lưu theo nhân vật. Không phải chờ hoặc trả phí để mở chương tiếp theo.", 15)
 
 func _orders_tab() -> void:
 	_label(content, GameState.career_rank() + "  •  " + str(Config.JOBS[GameState.job].label), 20, Color("#5eead4"))

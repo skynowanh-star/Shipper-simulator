@@ -1,0 +1,1 @@
+Visual V3 original procedural material maps. Source: tools/bake_visual_v3_textures.py. No external image, game asset, screenshot or proprietary resource was used. Intended for the Shipper Simulator project.

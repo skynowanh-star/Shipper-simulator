@@ -250,7 +250,9 @@ func _make_street_props() -> void:
 		var p: Vector3 = graph.point_xz(site.position_xz)
 		var d: Vector3 = graph.point_xz(site.approach_xz)
 		var path := ROOT+"street/props/"+str(PROPS[posmod(i*5,PROPS.size())])+".glb"
-		if i%4!=0:
+		if i%3==0:
+			path=ROOT+"road_details/street_details/prop_urban_tree_bush.glb"
+		elif i%4!=0:
 			var road_path:=ROOT+"road_details/street_details/"+str(ROAD_PROPS[posmod(i*7,ROAD_PROPS.size())])+".glb"
 			if ResourceLoader.exists(road_path):path=road_path
 		var data := _mesh_data(path)
@@ -259,7 +261,7 @@ func _make_street_props() -> void:
 		# Existing street furniture anchor only guarantees a small safety footprint.
 		# Keep decorative prop max width/depth 1.25m (tree canopy can hang overhead).
 		var sc := minf(1.0,1.25/maxf(box.size.x,box.size.z))
-		if PROPS[posmod(i*5,PROPS.size())]=="prop_street_tree_saigon":sc=.70
+		if "tree" in path:sc=minf(1.0,2.8/maxf(box.size.x,box.size.z))
 		var yaw := atan2(-d.x,-d.z)+PI*.5
 		var basis := Basis(Vector3.UP,yaw).scaled_local(Vector3.ONE*sc)
 		var pivot := p - basis*Vector3(box.get_center().x,box.position.y,box.get_center().z)
@@ -335,7 +337,7 @@ func _load_population() -> void:
 		collision.position=p+Vector3.UP*shape.size.y*.5
 		collision.rotation.y=yaw
 		body.add_child(collision)
-		extra_lots.append({"pos":p,"body":body})
+		extra_lots.append({"pos":p,"body":body,"yaw":yaw,"height":box.size.y*sc.y,"type":int(v[3])})
 		graph.fictional_lot_centers.append(p)
 
 func _make_pedestrians() -> void:

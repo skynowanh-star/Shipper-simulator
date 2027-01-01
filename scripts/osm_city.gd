@@ -9,6 +9,11 @@ var _road: StandardMaterial3D
 var _bay_labels: Array[Label3D] = []
 var _attribution_label: Label3D
 var _frontage_materials: Dictionary = {}
+const PLASTER := preload("res://assets/visual_v3/plaster.png")
+const CONCRETE := preload("res://assets/visual_v3/concrete.png")
+const ROOF := preload("res://assets/visual_v3/roof.png")
+const EARTH := preload("res://assets/visual_v3/earth.png")
+const Remaster := preload("res://scripts/visual_remaster.gd")
 const ASPHALT_ALBEDO := preload("res://assets/vendor/polyhaven/asphalt_02/albedo.png")
 const ASPHALT_NORMAL := preload("res://assets/vendor/polyhaven/asphalt_02/normal.png")
 const ASPHALT_ROUGHNESS := preload("res://assets/vendor/polyhaven/asphalt_02/roughness.png")
@@ -31,10 +36,25 @@ func _build_zone() -> void:
 		var mi := mesh as MeshInstance3D
 		if "Terrain" in mi.name:
 			var ground_material:=StandardMaterial3D.new()
-			ground_material.albedo_color=Color("#b6b5a4")
+			ground_material.albedo_color=Color("#b4b5a6")
+			ground_material.albedo_texture=EARTH
+			ground_material.uv1_triplanar=true
+			ground_material.uv1_world_triplanar=true
+			ground_material.uv1_scale=Vector3.ONE*.32
 			ground_material.roughness=.96
 			mi.material_override=ground_material
 		if "Building" in mi.name:
+			var key := "roof" if "Roof" in mi.name else "wall"
+			if not _frontage_materials.has(key):
+				var material := StandardMaterial3D.new()
+				material.albedo_texture = ROOF if key=="roof" else PLASTER
+				material.albedo_color = Color("#b1ada2") if key=="roof" else Color("#d5cec0")
+				material.uv1_triplanar = true
+				material.uv1_world_triplanar = true
+				material.uv1_scale = Vector3.ONE*.55
+				material.roughness = .91
+				_frontage_materials[key] = material
+			mi.material_override = _frontage_materials[key]
 			if "Tile" in mi.name:
 				mi.visibility_range_end = 280.0
 				mi.visibility_range_end_margin = 25.0
@@ -50,6 +70,7 @@ func _build_zone() -> void:
 			if _road == null:
 				_road = StandardMaterial3D.new()
 				_road.albedo_texture = ASPHALT_ALBEDO
+				_road.albedo_color = Color("#62666a")
 				_road.normal_enabled = true
 				_road.normal_texture = ASPHALT_NORMAL
 				_road.normal_scale = 0.55
@@ -60,19 +81,22 @@ func _build_zone() -> void:
 			if "Tile" in mi.name:
 				mi.visibility_range_end = 300.0
 				mi.visibility_range_end_margin = 25.0
-	_build_facades()
+	var remaster := Remaster.new()
+	remaster.name = "VisualRemasterV3"
+	add_child(remaster)
 	var detail := VisualCity.new()
 	detail.name = "VisualCityV2"
 	add_child(detail)
 	detail.setup(graph)
+	remaster.build(graph,detail.extra_lots)
 	for i in graph.stops.size():
 		_build_bay(i)
 	# Attribution visible in scene; must also be accessible from any shipped map UI.
 	var l := Label3D.new()
 	l.name = "MapAttribution"
 	l.text = "© OpenStreetMap contributors • ODbL"
-	l.font_size = 28
-	l.pixel_size = 0.008
+	l.font_size = 20
+	l.pixel_size = 0.003
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = graph.stop_at(11) + Vector3.UP*3.3
 	add_child(l)
@@ -99,80 +123,6 @@ func _build_furniture() -> void:
 		body.add_child(cs)
 		add_child(body)
 
-## Temporary lightweight facade detail until modular Vietnamese street assets are ready.
-## Single instanced mesh per detail group, no new colliders or high-res textures.
-func _build_facades() -> void:
-	var windows: Dictionary = {}
-	var trim: Dictionary = {}
-	var reserved: Dictionary={}
-	for stop in graph.stops:
-		if stop.has("frontage_building"): reserved[int(stop.frontage_building)]=int(stop.frontage_edge)
-	var palette := [Color("#167c70"),Color("#d9653b"),Color("#b84444"),Color("#d48b28"),Color("#2c6fb2")]
-	for i in graph.footprints.size():
-		var poly: Array=graph.footprints[i]
-		var h := float(graph.building_heights[i]) if i<graph.building_heights.size() else 6.0
-		var area := 0.0
-		for j in poly.size():
-			var a:Vector3=graph.point_xz(poly[j])
-			var b:Vector3=graph.point_xz(poly[(j+1)%poly.size()])
-			area+=a.x*b.z-b.x*a.z
-		for j in poly.size():
-			var a:Vector3=graph.point_xz(poly[j])
-			var b:Vector3=graph.point_xz(poly[(j+1)%poly.size()])
-			var length:=a.distance_to(b)
-			if length<4.0:continue
-			var d:Vector3=(b-a).normalized()
-			var outward:=Vector3(d.z,0,-d.x)*signf(area)
-			var center:Vector3=a.lerp(b,.5)
-			var road:Dictionary=graph.nearest_edge(center)
-			var frontage:=not road.is_empty() and float(road.distance)<14.0 and outward.dot((road.anchor as Vector3)-center)>0.0
-			var yaw:=atan2(-d.z,d.x)
-			var cut:=mini(4,maxi(1,int(length/3.6)))
-			var floors:=mini(4,maxi(0,int(h/3.0)-1))
-			for floor_idx in floors:
-				for k in cut:
-					var q:=a.lerp(b,float(k+1)/float(cut+1))+outward*.075+Vector3.UP*(4.2+float(floor_idx)*3.0)
-					if q.y+0.6>=h:continue
-					var basis:=Basis(Vector3.UP,yaw).scaled(Vector3(1.25,1.25,.06))
-					var tile:=Vector2i(floori(q.x/100.0),floori(q.z/100.0))
-					if not windows.has(tile):windows[tile]=[]
-					windows[tile].append({"transform":Transform3D(basis,q),"color":Color("#435c67").lightened(float((i+j+k)%4)*.06)})
-			if frontage and int(reserved.get(i,-1))!=j:
-				# Neutral Vietnamese-style storefront stripe and shallow awning.
-				var q:=center+outward*.28+Vector3.UP*2.65
-				var basis:=Basis(Vector3.UP,yaw).scaled(Vector3(minf(length-.7,4.5),.45,.55))
-				var tile:=Vector2i(floori(q.x/100.0),floori(q.z/100.0))
-				if not trim.has(tile):trim[tile]=[]
-				trim[tile].append({"transform":Transform3D(basis,q),"color":palette[(i+j)%palette.size()]})
-	for tile in windows:
-		_make_details("FacadeWindows",windows[tile])
-	for tile in trim:
-		_make_details("FacadeAwnings",trim[tile])
-
-func _make_details(title:String,items:Array)->void:
-	if items.is_empty():return
-	var mesh:=BoxMesh.new()
-	mesh.size=Vector3.ONE
-	var mat:=StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.roughness=.8
-	var mm:=MultiMesh.new()
-	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.use_colors=true
-	mm.mesh=mesh
-	mm.instance_count=items.size()
-	for i in items.size():
-		mm.set_instance_transform(i,items[i].transform)
-		mm.set_instance_color(i,items[i].color)
-	var mi:=MultiMeshInstance3D.new()
-	mi.name=title
-	mi.visibility_range_end=145.0
-	mi.visibility_range_end_margin=15.0
-	mi.multimesh=mm
-	mi.material_override=mat
-	mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
 func _collider_box(title: String,pos: Vector3,dims: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = title
@@ -190,15 +140,37 @@ func _build_bay(index: int) -> void:
 	var dir: Vector3 = graph.point_xz(stop.approach_xz)
 	var pickup:=str(stop.kind)=="pickup"
 	var color := Color("#f59e0b") if pickup else Color("#14b8a6") if str(stop.kind)=="dropoff" else Color("#735db3")
+	# Real front-door apron from the known road approach; paint only, not a new
+	# shortcut or collision. Keeps the path legible in grassy/earthen gaps.
+	var anchor:Vector3=graph.point_xz(stop.anchor_xz)
+	var span:=Vector2(p.x-anchor.x,p.z-anchor.z).length()
+	if span>1.0 and span<18.0:
+		var apron:=MeshInstance3D.new()
+		var apron_mesh:=BoxMesh.new()
+		apron_mesh.size=Vector3(1.6,.025,span+1.1)
+		var apron_mat:=StandardMaterial3D.new()
+		apron_mat.albedo_texture=CONCRETE
+		apron_mat.albedo_color=Color("#c6c0b2")
+		apron_mat.uv1_triplanar=true
+		apron_mat.uv1_world_triplanar=true
+		apron_mat.uv1_scale=Vector3.ONE*.65
+		apron_mat.roughness=.9
+		apron_mesh.material=apron_mat
+		apron.mesh=apron_mesh
+		apron.position=p.lerp(anchor,.5)+Vector3.UP*.018
+		apron.rotation.y=atan2(-(anchor-p).x,-(anchor-p).z)
+		apron.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(apron)
 	var bay := MeshInstance3D.new()
 	bay.name = "Bay_%d" % index
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.4,0.035,3.6)
+	mesh.size = Vector3(1.25,0.012,3.3)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+	material.albedo_color = color.darkened(.42)
+	material.roughness = .92
 	mesh.material = material
 	bay.mesh = mesh
-	bay.position = p+Vector3.UP*0.06
+	bay.position = p+Vector3.UP*0.055
 	bay.rotation.y = atan2(-dir.x,-dir.z)
 	add_child(bay)
 	var label := Label3D.new()
@@ -304,7 +276,7 @@ func has_traffic() -> bool:
 func set_rain_wetness(wet: bool) -> void:
 	if _road != null:
 		_road.roughness = 0.42 if wet else 0.9
-		_road.albedo_color = Color("#cad0d5") if wet else Color.WHITE
+		_road.albedo_color = Color("#474c50") if wet else Color("#62666a")
 
 func update_stop_labels(player_pos: Vector3, camera_pos: Vector3, active_idx: int) -> void:
 	for i in _bay_labels.size():

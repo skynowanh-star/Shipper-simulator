@@ -355,14 +355,38 @@ func _update_3d_labels() -> void:
 			var near_beam := clampf((bike_dist - 2.5) / 8.0, 0.32, 1.0)
 			beam_mat.albedo_color.a = _marker_beam_alpha * near_beam
 
+var _city_sky: Sky
+var _city_sky_material: ProceduralSkyMaterial
+
+func _apply_visual_v3_sky(in_city: bool, rainy: bool, evening: bool) -> void:
+	var env: Environment = $WorldEnvironment.environment
+	if not in_city:
+		env.background_mode = Environment.BG_COLOR
+		return
+	if _city_sky == null:
+		_city_sky_material = ProceduralSkyMaterial.new()
+		_city_sky_material.sky_curve = .21
+		_city_sky_material.ground_curve = .16
+		_city_sky_material.sun_angle_max = 12.0
+		_city_sky = Sky.new()
+		_city_sky.sky_material = _city_sky_material
+		_city_sky.radiance_size = Sky.RADIANCE_SIZE_64
+		_city_sky.process_mode = Sky.PROCESS_MODE_QUALITY
+		env.sky = _city_sky
+	env.background_mode = Environment.BG_SKY
+	_city_sky_material.sky_top_color = Color("#7c9ab2") if rainy else Color("#425e81") if evening else Color("#487eae")
+	_city_sky_material.sky_horizon_color = Color("#adb8bb") if rainy else Color("#e4b797") if evening else Color("#b7d8e6")
+	_city_sky_material.ground_bottom_color = Color("#565a58")
+	_city_sky_material.ground_horizon_color = _city_sky_material.sky_horizon_color
+
 func _sync_environment(force: bool) -> void:
 	var in_room := GameState.running and GameState.phase == "room"
 	var zone_traffic := bool(city.has_traffic()) if city != null and city.has_method("has_traffic") else true
 	# Short-distance sun shadows & light haze for the OSM pilot, no Forward+ effects.
 	var visual_city_v2 := Config.active_road_graph != null and not in_room
 	GameSettings.apply_city_quality($Sun, $WorldEnvironment.environment, visual_city_v2)
-	$WorldEnvironment.environment.fog_density = 0.0045
-	$WorldEnvironment.environment.fog_light_color = Color("#b5c7d1")
+	$WorldEnvironment.environment.fog_density = 0.0016
+	$WorldEnvironment.environment.fog_light_color = Color("#b1c0c8")
 	room.visible = in_room
 	traffic.visible = not in_room and zone_traffic
 	if is_instance_valid(graph_traffic):
@@ -371,6 +395,7 @@ func _sync_environment(force: bool) -> void:
 	city.visible = not in_room
 	player.visible = not in_room
 	if in_room:
+		_apply_visual_v3_sky(false, false, false)
 		rain_fx.visible = false
 		$Sun.light_energy = 0.18
 		$WorldEnvironment.environment.background_color = Color("#121e2b")
@@ -391,16 +416,17 @@ func _sync_environment(force: bool) -> void:
 	if traffic != null and traffic.has_method("apply_time_of_day"):
 		traffic.apply_time_of_day(GameState.minute)
 	var is_evening := GameState.running and (GameState.phase == "summary" or night_lights)
+	_apply_visual_v3_sky(visual_city_v2, _was_raining, is_evening)
 	if is_evening:
-		$Sun.light_energy = 0.62 if GameState.phase == "summary" else 0.78
+		$Sun.light_energy = 0.60 if GameState.phase == "summary" else 0.70
 		$Sun.light_color = Color("#ffcb94") if GameState.phase == "summary" else Color("#ffd5a6")
 		$WorldEnvironment.environment.background_color = Color("#4a5d78") if GameState.phase == "summary" else Color("#c99882")
-		$WorldEnvironment.environment.ambient_light_energy = 0.56 if GameState.phase == "summary" else 0.68
+		$WorldEnvironment.environment.ambient_light_energy = 0.38 if GameState.phase == "summary" else 0.48
 	else:
-		$Sun.light_energy = 0.68 if _was_raining else 1.18
+		$Sun.light_energy = 0.65 if _was_raining else 0.94
 		$Sun.light_color = Color("#dce6f2") if _was_raining else Color("#fff8e8")
 		$WorldEnvironment.environment.background_color = Color("#748899") if _was_raining else Color("#9ec8dc")
-		$WorldEnvironment.environment.ambient_light_energy = 0.65 if _was_raining else 0.78
+		$WorldEnvironment.environment.ambient_light_energy = 0.48 if _was_raining else 0.53
 
 
 func _apply_visual_preferences() -> void:
