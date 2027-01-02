@@ -153,7 +153,7 @@ func open_settings() -> void:
 	_add_slider(right, "effects", "Hiệu ứng đơn hàng", 0.0, 1.0, 0.05)
 	_hud._make_label(right, "Mẹo: vuốt vùng trống để nhìn xung quanh.\nCamera tự quay về sau xe khi thả tay.", 14, _hud.COL_MUTED)
 	_hud._make_label(right, "NGUỒN DỮ LIỆU BẢN ĐỒ & GIẤY PHÉP", 16, Color("#5eead4"), true)
-	var sources:Label=_hud._make_label(right, "© OpenStreetMap contributors — ODbL\nopenstreetmap.org/copyright\nMicrosoft Global ML Building Footprints — CDLA Permissive 2.0\ngithub.com/microsoft/GlobalMLBuildingFootprints\nDấu chân công trình từ ảnh vệ tinh; một phần nhà phố được mô phỏng. Không phải bản đồ dẫn đường.\nAsset: Antigravity V1 (original commercial use), Antigravity V2 (CC0-1.0), Muse V1 (original commercial use). Biển hiệu và khách hàng hư cấu.", 13, _hud.COL_MUTED)
+	var sources:Label=_hud._make_label(right, "© OpenStreetMap contributors — ODbL\nopenstreetmap.org/copyright\nMicrosoft Global ML Building Footprints — CDLA Permissive 2.0\ngithub.com/microsoft/GlobalMLBuildingFootprints\nDấu chân công trình từ ảnh vệ tinh; một phần nhà phố được mô phỏng. Không phải bản đồ dẫn đường.\nAsset: Antigravity V1 (original commercial use), Antigravity V2 (CC0-1.0), Muse V1 (original commercial use). Chó Shiba: Quaternius (CC0 1.0). Biển hiệu và khách hàng hư cấu.", 13, _hud.COL_MUTED)
 	sources.name="MapDataCredits"
 	sources.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	# Offline license bundled with the distributed footprint-derived data.
@@ -165,7 +165,8 @@ func open_settings() -> void:
 	var asset_license:Label=_hud._make_label(right,
 		"Antigravity V1 • 1d79dd6\n"+FileAccess.get_file_as_string("res://assets/antigravity_v1/licenses/LICENSES.md")
 		+"\nAntigravity V2 • 681ebc2\n"+FileAccess.get_file_as_string("res://assets/visual_antigravity/licenses/LICENSES.md")
-		+"\nMuse • V1\n"+FileAccess.get_file_as_string("res://assets/muse_selected/LICENSES.md"),12,_hud.COL_MUTED)
+		+"\nMuse • V1\n"+FileAccess.get_file_as_string("res://assets/muse_selected/LICENSES.md")
+		+"\nQuaternius • Shiba Inu\n"+FileAccess.get_file_as_string("res://assets/vendor/quaternius_dogs/LICENSE.txt"),12,_hud.COL_MUTED)
 	asset_license.name="AssetLicenseText"
 	asset_license.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	asset_license.hide()

@@ -2,6 +2,7 @@ extends Node3D
 ## Dịch vụ ven đường (trạm xăng, tiệm sửa xe, phòng trọ). Tương tác bằng nút `interact` khi đứng trong
 ## Config.SERVICES.radius. Chỉ gọi API GameState (UI/Service không tự cộng trừ tiền).
 
+const FuelStationVisual := preload("res://scripts/fuel_station_visual.gd")
 const PropAssets := preload("res://scripts/prop_assets.gd")
 const SERVICE_GLB := "res://assets/props/service_stations.glb"
 const SERVICE_MESH_NAMES := {"gas": "ServiceGas", "repair": "ServiceRepair", "room": "ServiceRoom"}
@@ -64,6 +65,12 @@ func _build_pad(id: String, station_mesh: Mesh, mat: StandardMaterial3D) -> void
 			mi.rotation.y = -PI * 0.5
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	if id == "gas" and Config.active_road_graph != null:
+		var station := FuelStationVisual.new()
+		if station.build(p, RpgData.fuel_price_per_liter()):
+			add_child(station)
+		else:
+			station.free()
 	var label := Label3D.new()
 	label.name = "Label_%s" % id
 	label.text = str(cfg.label)

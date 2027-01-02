@@ -1,0 +1,6 @@
+Shiba Inu 3D model by Quaternius.
+Source: https://poly.pizza/m/y4wdQpg767
+License: Creative Commons Zero v1.0 Universal (CC0 1.0).
+https://creativecommons.org/publicdomain/zero/1.0/
+Unmodified downloaded GLB; resizing, animation and positioning done at runtime.
+SHA-256 9cbd4f1e12f85024126eab6a2c5706c099196df1a10db74e6c8b67bac3fff54a

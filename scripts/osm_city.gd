@@ -4,22 +4,25 @@ extends "res://scripts/zone.gd"
 const GraphScript := preload("res://scripts/road_graph.gd")
 const VisualCity := preload("res://scripts/visual_city.gd")
 const DistrictScenery := preload("res://scripts/district_scenery.gd")
+const RoadDetail3D := preload("res://scripts/road_detail_3d.gd")
 const MAP_PATH := "res://assets/zones/osm_city_v2/road_graph.tres"
 var graph = GraphScript.new()
 var _road: ShaderMaterial
 var _ground: ShaderMaterial
 var _wet := false
 
+const StreetTextureCache := preload("res://scripts/street_texture_cache.gd")
+
 func _street_material(road:bool)->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://assets/pho/street.gdshader")
 	mat.set_shader_parameter("asphalt",road)
-	mat.set_shader_parameter("surface_map",ASPHALT_ALBEDO if road else CONCRETE)
-	mat.set_shader_parameter("rough_map",ASPHALT_ROUGHNESS)
-	mat.set_shader_parameter("bump_map",ASPHALT_NORMAL)
+	mat.set_shader_parameter("surface_map",StreetTextureCache.get_texture(ASPHALT_ALBEDO if road else WallMaterials.CONCRETE_ALBEDO))
+	mat.set_shader_parameter("rough_map",StreetTextureCache.get_texture(ASPHALT_ROUGHNESS))
+	mat.set_shader_parameter("bump_map",StreetTextureCache.get_texture(ASPHALT_NORMAL, true))
 	if not road:
 		mat.set_shader_parameter("ground_mask",preload("res://assets/zones/osm_city_v2/ground_mask.png"))
-		mat.set_shader_parameter("earth_map",EARTH)
+		mat.set_shader_parameter("earth_map",StreetTextureCache.get_texture(EARTH))
 		mat.set_shader_parameter("ground_bounds",Vector4(graph.bounds.position.x,graph.bounds.position.y,graph.bounds.end.x,graph.bounds.end.y))
 	return mat
 
@@ -124,6 +127,11 @@ func _build_impl(cooperative:bool)->void:
 	add_child(detail)
 	if cooperative:await detail.setup(graph,true)
 	else:detail.setup(graph)
+	var road_finish:=RoadDetail3D.new()
+	road_finish.name="RoadDetail3D"
+	add_child(road_finish)
+	if cooperative:await road_finish.build(true)
+	else:road_finish.build()
 	startup_progress=.76
 	if cooperative:await remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true,true)
 	else:remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true)

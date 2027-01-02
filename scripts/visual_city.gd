@@ -70,6 +70,12 @@ var real_infill_lots: Array[Dictionary] = []
 var context_infill_lots: Array[Dictionary] = []
 var _pedestrian_timer := 0.0
 const PopulationProfile := preload("res://scripts/population_profile.gd")
+const DistrictArchitecture := preload("res://scripts/district_architecture.gd")
+const DistrictAvenue := preload("res://scripts/district_avenue.gd")
+var district_avenue:=DistrictAvenue.new()
+var district_architecture:RefCounted
+var _district_batches:Dictionary={}
+var _canopy_batches:Dictionary={}
 var _walk_safety:Dictionary={}
 var _pedestrian_goal:=0
 var _ticks := .25
@@ -94,6 +100,13 @@ func setup(g: RefCounted, cooperative:bool=false) -> void:
 	if cfg is Dictionary:_style_catalog=cfg
 	if cooperative:await _make_frontage(true)
 	else:_make_frontage()
+	district_architecture=DistrictArchitecture.new()
+	if cooperative:await district_architecture.build(self,true)
+	else:district_architecture.build(self)
+	# Share the real geometry coverage with the nearby pane decorator so
+	# it does not duplicate the existing GLB balcony and window railings.
+	var facade_details=get_parent().get_node_or_null("DistrictScenery/DistrictFacadeDetails")
+	if facade_details!=null:facade_details.start_with_coverage(district_architecture)
 	if cooperative:await _make_street_props(true)
 	else:_make_street_props()
 	if cooperative:await _make_lane_markings(true)
@@ -189,10 +202,18 @@ func _finish_batches(cooperative:bool=false) -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.material_override = batch.material
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade and not str(batch.group).ends_with("far") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade and not str(batch.group).ends_with("far") and not str(batch.group).begins_with("canopy_far") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var group_name: String=str(batch.group)
 		if group_name.begins_with("foliage") and ("/veg_sidewalk_planter_" in str(batch.path) or "/veg_bougainvillea_" in str(batch.path)):
 			inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if group_name.begins_with("district_"):
+			if not _district_batches.has(tile_id):_district_batches[tile_id]=[]
+			_district_batches[tile_id].append({"mm":mm,"placements":batch.transforms,"group":group_name})
+			mm.visible_instance_count=0
+		if group_name.begins_with("canopy_"):
+			if not _canopy_batches.has(tile_id):_canopy_batches[tile_id]=[]
+			_canopy_batches[tile_id].append({"mm":mm,"inst":inst,"placements":batch.transforms,"near":group_name.begins_with("canopy_near")})
+			mm.visible_instance_count=0
 		if group_name=="street":
 			if not _street_batches.has(tile_id):_street_batches[tile_id]=[]
 			_street_batches[tile_id].append({"mm":mm,"placements":batch.transforms})
@@ -587,12 +608,13 @@ func _load_frontage_fences(cooperative:bool=false)->void:
 		var bbox:AABB=md.aabb
 		var scale:=float(entry[3])/maxf(.1,bbox.size.y)
 		var basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*scale)
-		_queue(path,Transform3D(basis,p-basis*Vector3(bbox.get_center().x,bbox.position.y,bbox.get_center().z)),"near")
-		var far:=_mesh_data(far_path)
-		if not far.is_empty():
-			var low:AABB=far.aabb
-			var low_basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*(float(entry[3])/maxf(.1,low.size.y)))
-			_queue(far_path,Transform3D(low_basis,p-low_basis*Vector3(low.get_center().x,low.position.y,low.get_center().z)),"far")
+		if not district_avenue.queue_tree(self,p):
+			_queue(path,Transform3D(basis,p-basis*Vector3(bbox.get_center().x,bbox.position.y,bbox.get_center().z)),"near")
+			var far:=_mesh_data(far_path)
+			if not far.is_empty():
+				var low:AABB=far.aabb
+				var low_basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*(float(entry[3])/maxf(.1,low.size.y)))
+				_queue(far_path,Transform3D(low_basis,p-low_basis*Vector3(low.get_center().x,low.position.y,low.get_center().z)),"far")
 		var tile:=_tile_id(p)
 		if not tree_bodies.has(tile):
 			var body:=StaticBody3D.new()
@@ -667,7 +689,8 @@ func _load_qa150_greenery(cooperative:bool=false)->void:
 		var high:=_mesh_data(high_path)
 		var low:=_mesh_data(low_path)
 		if high.is_empty() or low.is_empty():continue
-		for item in [[high,high_path,"foliage_near"],[low,low_path,"foliage_far"]]:
+		var promoted:=kind<6 and district_avenue.queue_tree(self,pos,"foliage_near","foliage_far")
+		for item in ([] if promoted else [[high,high_path,"foliage_near"],[low,low_path,"foliage_far"]]):
 			var bounds:AABB=item[0].aabb
 			# Shrub ground footprint stays inside its checked 1.5m diameter.
 			# Keep tall canopy proportionate even in dense narrow rowhouse lots.
@@ -721,6 +744,10 @@ func _make_pedestrians() -> void:
 func _refresh_pedestrian_population(pos:Vector3)->void:
 	if _pedestrians.is_empty():return
 	_pedestrian_goal=int(PopulationProfile.at(graph,pos).walkers)
+	var avenue:=PopulationProfile.avenue_active(graph,pos)
+	if avenue and not _walk_safety.has(-2):
+		_walking_sites.append_array(PopulationProfile.avenue_walks(graph))
+		_walk_safety[-2]=true
 	var claimed:Dictionary={}
 	var unassigned:Array[Dictionary]=[]
 	var retained:=0
@@ -740,7 +767,9 @@ func _refresh_pedestrian_population(pos:Vector3)->void:
 		var a:=Vector3(float(w[0]),0,float(w[1]))
 		var b:=Vector3(float(w[2]),0,float(w[3]))
 		var d:=a.lerp(b,.5).distance_to(pos)
-		if d>18.0 and d<71.0:candidates.append(Vector2(d,float(i)))
+		if d>18.0 and d<71.0:
+			var score:=d+(PopulationProfile.avenue_walk_score(pos,a.lerp(b,.5)) if avenue else 0.0)
+			candidates.append(Vector2(score,float(i)))
 	candidates.sort_custom(func(a:Vector2,b:Vector2):return a.x<b.x)
 	var filled:=0
 	var budget:=160
@@ -815,6 +844,48 @@ func _process(dt: float) -> void:
 							mm.set_instance_transform(count,xf)
 							count+=1
 						mm.visible_instance_count=count
+			if refresh and _district_batches.has(id):
+				var near_radius:float=[45.,65.,86.][tier]
+				var district_far_radius:float=[105.,150.,185.][tier]
+				for grp in ["district_near","district_far"]:
+					var group:Node3D=holder.get_node_or_null(grp)
+					if group==null:continue
+					group.visible=distance<district_far_radius+TILE_SIZE*.72
+					if not group.visible:continue
+					for batch in _district_batches[id]:
+						if batch.group!=grp:continue
+						var mm:MultiMesh=batch.mm
+						var qty:=0
+						for xf:Transform3D in batch.placements:
+							var d2:=xf.origin.distance_squared_to(pos)
+							var nearest:=d2<=near_radius*near_radius
+							if grp=="district_near" and not nearest:continue
+							if grp=="district_far" and (nearest or d2>district_far_radius*district_far_radius):continue
+							mm.set_instance_transform(qty,xf)
+							qty+=1
+						mm.visible_instance_count=qty
+			if refresh and _canopy_batches.has(id):
+				var tree_near:float=[42.,64.,84.][tier]
+				var tree_far:float=[125.,170.,200.][tier]
+				var shadow_count:int=[2,4,6][tier]
+				for batch in _canopy_batches[id]:
+					var group:Node3D=batch.inst.get_parent()
+					group.visible=distance<tree_far+TILE_SIZE*.72
+					var mm:MultiMesh=batch.mm
+					var qty:=0
+					var nearest:float=INF
+					for xf:Transform3D in batch.placements:
+						var d2:=xf.origin.distance_squared_to(pos)
+						var close:=d2<=tree_near*tree_near
+						if batch.near and not close:continue
+						if not batch.near and (close or d2>tree_far*tree_far):continue
+						mm.set_instance_transform(qty,xf)
+						nearest=minf(nearest,d2)
+						qty+=1
+					mm.visible_instance_count=qty
+					var shadow_radius:float=[24.,37.,48.][tier]
+					# Far trees never cast shadows; only nearby detailed batches.
+					batch.inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.near and nearest<shadow_radius*shadow_radius and qty<=shadow_count else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var near:Node3D=holder.get_node_or_null("near")
 			var far:Node3D=holder.get_node_or_null("far")
 			if near!=null and far!=null:

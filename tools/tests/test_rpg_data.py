@@ -116,7 +116,7 @@ class TestRpgData(unittest.TestCase):
             self.assertIn('assets/zones/osm_city_v2/ATTRIBUTION.md', includes)
         self.assertIn('data/README.md', presets)
         self.assertEqual({p.name for p in DATA.glob("*.json")},
-                         {f"{name}.json" for name in FILES} | {"zones_manifest.json", "shop_catalog.json", "city_asset_catalog.json", "qa150_greenery.json"})
+                         {f"{name}.json" for name in FILES} | {"zones_manifest.json", "shop_catalog.json", "city_asset_catalog.json", "qa150_greenery.json", "qa160_frontage_layers.json", "qa160_road_details.json", "qa160_canopy_layout.json", "qa160_street_life.json", "qa160_dog_routes.json"})
         shops=json.loads((DATA/"shop_catalog.json").read_text(encoding="utf-8"))["shops"]
         self.assertEqual(set(map(int,shops)),{0,1,2,3,*range(12,24),*range(40,48)})
         self.assertEqual(len({v["name"] for v in shops.values()}),24)

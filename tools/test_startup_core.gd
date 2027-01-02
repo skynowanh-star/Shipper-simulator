@@ -85,7 +85,23 @@ func _run()->void:
 			var scenery=current_scene.city.get_node_or_null("VisualCityV2")
 			var district=current_scene.city.get_node_or_null("DistrictScenery")
 			var district_ok:bool=district!=null and int(district.mesh_count)>0 and int(district.wall_count)>0 and int(district.fence_count)>0 and not district.find_children("DistrictWater_Tile_*","MeshInstance3D",true,false).is_empty()
-			var ok:bool=not (expect_failure or expect_hash_error or expect_no_network or expect_invalid_pack) and current_scene.city.zone_id=="osm_city" and ResourceLoader.exists(HERO) and model._anti2 and model._hero!=null and texture_ok and scenery!=null and int(scenery.placed_facades)>0 and district_ok
+			# QA1.6 skin details use textures from the mounted (unchanged) art pack.
+			# Verify they can resolve at the real startup entry point, not just editor.
+			var facade_ok:=true
+			if str(ProjectSettings.get_setting("application/config/version",""))=="1.6.0":
+				var details:Node3D=district.get_node_or_null("DistrictFacadeDetails") if district!=null else null
+				facade_ok=details!=null and bool(details.get("_running")) and details.get("_pane")!=null and (details.get("_tiles") as Array).size()>90
+				for tex_name in ["window_modern","win_wood_glass","door_iron_fold","shutter_metal","tile_ceramic"]:
+					facade_ok=facade_ok and ResourceLoader.exists("res://assets/antigravity_v1/materials/"+tex_name+"/albedo.png")
+				var architecture= scenery.get("district_architecture") if scenery!=null else null
+				var road=current_scene.city.get_node_or_null("RoadDetail3D")
+				facade_ok=facade_ok and architecture!=null and int(architecture.get("count"))==2493 and road!=null and (road.get("edge_rows") as Array).size()==2318 and (road.get("lane_rows") as Array).size()==800
+				var life=current_scene.city.get_node_or_null("AvenueStreetLife")
+				var dogs=current_scene.city.get_node_or_null("AvenueDogs")
+				var fuel=current_scene.services.get_node_or_null("UrbanFuelStation")
+				facade_ok=facade_ok and life!=null and int(life.get("counts").get("sign",0))>=13 and dogs!=null and (dogs.get("dogs") as Array).size()==5 and fuel!=null and FileAccess.file_exists("res://assets/vendor/quaternius_dogs/LICENSE.txt")
+				print("CORE facade/road/life/animals/fuel mounted=",facade_ok)
+			var ok:bool=not (expect_failure or expect_hash_error or expect_no_network or expect_invalid_pack) and current_scene.city.zone_id=="osm_city" and ResourceLoader.exists(HERO) and model._anti2 and model._hero!=null and texture_ok and scenery!=null and int(scenery.placed_facades)>0 and district_ok and facade_ok
 			var preserved:=FileAccess.get_sha256(save_path)==save_digest and int(settings.values.camera_view)==settings_before
 			print("CORE READY ms=",now-t," worst frame=",worst," fullhero=",model._anti2," PBR texture=",texture_ok," district=",district_ok," preserved=",preserved)
 			quit(0 if ok and preserved else 1)

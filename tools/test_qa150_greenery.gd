@@ -21,11 +21,11 @@ func run()->void:
 	var near_shadows:=0
 	for node in visual.get_children():
 		if str(node.name).begins_with("GreenTrunkTile_"):shape_count+=node.get_child_count()
-		for name0 in ["foliage_near","foliage_far"]:
+		for name0 in ["foliage_near","foliage_far","canopy_near_foliage","canopy_far_foliage"]:
 			var holder=node.get_node_or_null(name0)
 			if holder==null:continue
 			for inst in holder.get_children():
-				if name0=="foliage_near":
+				if name0=="foliage_near" or name0=="canopy_near_foliage":
 					near_count+=inst.multimesh.instance_count
 					if inst.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:near_shadows+=1
 				else:

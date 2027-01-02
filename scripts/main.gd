@@ -1,5 +1,9 @@
 extends Node3D
 const BoundaryHint:=preload("res://scripts/boundary_hint.gd")
+const RoadSurfaceFeedback:=preload("res://scripts/road_surface_feedback.gd")
+const AvenueReflection:=preload("res://scripts/avenue_reflection.gd")
+const AvenueStreetLife:=preload("res://scripts/avenue_street_life.gd")
+const AvenueDogs:=preload("res://scripts/avenue_dogs.gd")
 
 @onready var city = $City
 @onready var room = $Room
@@ -39,6 +43,15 @@ var _camera_yaw := 0.0
 var _camera_touch := -1
 var _camera_mouse := false
 var _camera_hold := 0.0
+var _road_feel:=RoadSurfaceFeedback.new()
+var _road_feel_ready:=false
+var _road_feel_attempted:=false
+var _road_feel_tracking:=false
+var _road_feel_prev:=Vector3.ZERO
+var _road_jolt_strength:=0.0
+var _road_jolt_time:=0.0
+var _avenue_reflection:Node3D
+var _avenue_reflection_timer:=0.0
 const FootScript:=preload("res://scripts/on_foot.gd")
 var foot_actor:CharacterBody3D
 var _foot_active:=false
@@ -363,6 +376,16 @@ func _finish_zone()->void:
 		graph_traffic.name = "GraphTraffic"
 		add_child(graph_traffic)
 		graph_traffic.configure(Config.active_road_graph,player)
+		var street_life:=AvenueStreetLife.new()
+		street_life.name="AvenueStreetLife"
+		city.add_child(street_life)
+		street_life.build(Config.active_road_graph)
+		street_life.add_signal_vendors(graph_traffic)
+		var dogs:=AvenueDogs.new()
+		dogs.name="AvenueDogs"
+		city.add_child(dogs)
+		dogs.build(player)
+		dogs.bitten.connect(func(): GameState.handle_dog_bite())
 	services.refresh_layout()
 	_apply_zone_contract()
 	if city.has_method("get_spawn"):
@@ -519,6 +542,7 @@ func _update_3d_labels() -> void:
 
 var _city_sky: Sky
 var _city_sky_material: ProceduralSkyMaterial
+var _city_solar_bucket := -1
 
 func _apply_visual_v3_sky(in_city: bool, rainy: bool, evening: bool) -> void:
 	var env: Environment = $WorldEnvironment.environment
@@ -536,8 +560,8 @@ func _apply_visual_v3_sky(in_city: bool, rainy: bool, evening: bool) -> void:
 		_city_sky.process_mode = Sky.PROCESS_MODE_QUALITY
 		env.sky = _city_sky
 	env.background_mode = Environment.BG_SKY
-	_city_sky_material.sky_top_color = Color("#7c9ab2") if rainy else Color("#425e81") if evening else Color("#487eae")
-	_city_sky_material.sky_horizon_color = Color("#adb8bb") if rainy else Color("#e4b797") if evening else Color("#b7d8e6")
+	_city_sky_material.sky_top_color = Color("#7c9ab2") if rainy else Color("#425e81") if evening else Color("#326ea7")
+	_city_sky_material.sky_horizon_color = Color("#adb8bb") if rainy else Color("#e4b797") if evening else Color("#accce2")
 	_city_sky_material.ground_bottom_color = Color("#565a58")
 	_city_sky_material.ground_horizon_color = _city_sky_material.sky_horizon_color
 
@@ -592,19 +616,57 @@ func _sync_environment(force: bool) -> void:
 
 	var env: Environment = $WorldEnvironment.environment
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if visual_city_v2 else Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = .94 if visual_city_v2 else 1.0
-	env.ambient_light_color = Color("#b8ceec") if visual_city_v2 else Color(.88,.92,.98)
+	env.tonemap_exposure = .98 if visual_city_v2 else 1.0
+	env.ambient_light_color = Color("#d2e2f5") if visual_city_v2 else Color(.88,.92,.98)
 	$Sun.rotation = Vector3(-.9,-.5,0)
 	if visual_city_v2:
-		$Sun.rotation = Vector3(-.32 if is_evening else -.77, 1.42, 0)
-		$Sun.light_energy = (.36 if _was_raining else .92) if is_evening else (.64 if _was_raining else 1.09)
-		env.ambient_light_energy = .31 if is_evening else .44
-		env.fog_light_color = Color("#505470") if is_evening else Color("#bad3e4")
-		env.fog_density = .005 if _was_raining else .0024
+		_city_solar_bucket = floori(GameState.minute / 5.)
+		# Keep clear-day visibility crisp. Maintain damp haze for real rain.
+		# Only one directional shadow pass; no Mobile-incompatible screen effects.
+		var sun_profile := _daylight_profile(GameState.minute, _was_raining, is_evening)
+		$Sun.rotation = sun_profile.rotation
+		$Sun.light_color = sun_profile.color
+		$Sun.light_energy = sun_profile.energy
+		env.ambient_light_energy = sun_profile.ambient
+		env.fog_light_color = Color("#505470") if is_evening else Color("#a9cadf")
+		env.fog_density = .0045 if _was_raining else (.0015 if is_evening else .0008)
 		if is_evening:
 			_city_sky_material.sky_top_color = Color("#182347")
 			_city_sky_material.sky_horizon_color = Color("#855f76") if _was_raining else Color("#ffab72")
 			_city_sky_material.ground_horizon_color = _city_sky_material.sky_horizon_color
+
+
+# A tropical day changes shadows as a shift progresses. This analytic
+# approximation is artistic, not astronomical; axes follow the fictional map.
+static func _daylight_profile(minute:float,rainy:bool,evening:bool)->Dictionary:
+	var daylight:=clampf((minute-390.)/720.,0.,1.)
+	var height:=.28+1.10*sin(daylight*PI)
+	var azimuth:=1.9-2.7*daylight
+	var warm:=1.-smoothstep(.30,.72,height)
+	var sun_color:=Color("#fff8ed").lerp(Color("#ffd5aa"),warm*.74)
+	var energy:=1.05+.17*sin(daylight*PI)
+	var ambient:=.43+.04*sin(daylight*PI)
+	if evening:
+		height=maxf(.18,minf(height,.42))
+		sun_color=Color("#ffd2a0")
+		energy=.85
+		ambient=.32
+	if rainy:
+		sun_color=Color("#dce7f0")
+		energy=.61 if not evening else .36
+		ambient=.50 if not evening else .36
+	return {"rotation":Vector3(-height,azimuth,0.),"color":sun_color,"energy":energy,"ambient":ambient}
+
+func _refresh_city_sun()->void:
+	if Config.active_road_graph==null or _in_room_view:return
+	var bucket:=floori(GameState.minute/5.)
+	if bucket==_city_solar_bucket:return
+	_city_solar_bucket=bucket
+	var profile:=_daylight_profile(GameState.minute,_was_raining,_was_night_lights)
+	$Sun.rotation=profile.rotation
+	$Sun.light_color=profile.color
+	$Sun.light_energy=profile.energy
+	$WorldEnvironment.environment.ambient_light_energy=profile.ambient
 
 
 func _apply_visual_preferences() -> void:
@@ -700,6 +762,37 @@ func _set_travel_camera(alpha:float)->void:
 		camera.position=_safe_follow_camera(camera.position.lerp(_safe_follow_camera(desired),alpha))
 		camera.look_at(actor.position+Vector3.UP*1.35-back*(.6 if _foot_active else 1.15+pull*.8))
 
+
+func _update_road_feel(delta:float)->void:
+	if Config.active_road_graph==null or not GameState.running or GameState.phase!="work" or _foot_active or get_tree().paused:
+		_road_feel_tracking=false
+		_road_feel.reset()
+		_road_jolt_time=0.
+		camera.v_offset=0.
+		return
+	if not _road_feel_attempted:
+		_road_feel_attempted=true
+		_road_feel_ready=_road_feel.load_data()
+	if not _road_feel_ready:return
+	var point:Vector3=player.global_position
+	if not _road_feel_tracking:
+		_road_feel_prev=point
+		_road_feel_tracking=true
+		return
+	var hit:float=_road_feel.advance(_road_feel_prev,point,float(player.speed),delta)
+	_road_feel_prev=point
+	if hit>0.:
+		# A tiny rolling resistance and short suspension-like bounce. No
+		# collision event, licence points, fine, delivery damage, or AI changes.
+		player.speed*=1.-.055*hit
+		_road_jolt_strength=hit
+		_road_jolt_time=.36
+	if _road_jolt_time>0.:
+		_road_jolt_time=maxf(0.,_road_jolt_time-delta)
+		var fade:=_road_jolt_time/.36
+		camera.v_offset=sin((1.-fade)*TAU*1.35)*fade*.14*_road_jolt_strength
+	else:camera.v_offset=0.
+
 func _process(delta: float) -> void:
 	if _startup_build_in_progress:
 		if _startup_map_loading and is_instance_valid(city):
@@ -722,6 +815,7 @@ func _process(delta: float) -> void:
 		_sync_environment(true)
 		_snap_camera()
 
+	if not in_room: _refresh_city_sun()
 	if in_room:
 		camera.position = room.get_camera_position() + Vector3(sin(_pulse_time * 0.45) * 0.08, 0.0, cos(_pulse_time * 0.45) * 0.06)
 		camera.look_at(room.get_camera_target())
@@ -731,6 +825,19 @@ func _process(delta: float) -> void:
 			if _camera_hold <= 0.0:
 				_camera_yaw = lerp_angle(_camera_yaw, 0.0, 1.0 - exp(-delta * 4.0))
 		_set_travel_camera(1.0-exp(-delta*8.0))
+	_update_road_feel(delta)
+	if Config.active_road_graph!=null:
+		var dogs:=city.get_node_or_null("AvenueDogs")
+		if dogs!=null:dogs.set("player",active_actor())
+		var life:=city.get_node_or_null("AvenueStreetLife")
+		if life!=null:life.set("observer",active_actor())
+	_avenue_reflection_timer-=delta
+	if _avenue_reflection_timer<=0.:
+		_avenue_reflection_timer=.5
+		if not is_instance_valid(_avenue_reflection):
+			_avenue_reflection=AvenueReflection.new()
+			add_child(_avenue_reflection)
+		_avenue_reflection.update_for(city,active_actor().global_position,_was_raining and not in_room,int(GameSettings.values.quality))
 	if rain_fx.visible and _rain_layer_a != null and _rain_layer_b != null:
 		for layer: Node3D in [_rain_layer_a, _rain_layer_b]:
 			layer.position.y -= delta * 15.5

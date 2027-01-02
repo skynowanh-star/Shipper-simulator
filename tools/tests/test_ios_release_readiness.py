@@ -56,7 +56,7 @@ class IOSReleaseReadinessTests(unittest.TestCase):
         self.assertEqual({f"data/{name}" for name in calls}, declared)
         self.assertNotIn("zones_manifest", loader, "Zone manifest is planning-only until runtime loader ships")
         files = list((ROOT / "data").glob("*.json"))
-        expected = declared | {"data/zones_manifest.json", "data/shop_catalog.json", "data/city_asset_catalog.json", "data/qa150_greenery.json"}
+        expected = declared | {"data/zones_manifest.json", "data/shop_catalog.json", "data/city_asset_catalog.json", "data/qa150_greenery.json", "data/qa160_frontage_layers.json", "data/qa160_road_details.json", "data/qa160_canopy_layout.json", "data/qa160_street_life.json", "data/qa160_dog_routes.json"}
         self.assertEqual({p.relative_to(ROOT).as_posix() for p in files}, expected)
         for path in files:
             doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=bake._unique_json,
@@ -65,6 +65,34 @@ class IOSReleaseReadinessTests(unittest.TestCase):
                 self.assertEqual(doc["schema"], 1)
                 self.assertTrue(doc["fictional_planting"])
                 self.assertGreaterEqual(len(doc["sites"]), 1472)
+            elif path.name == "qa160_frontage_layers.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertEqual(len(doc["rows"]), 2493)
+                self.assertEqual(len(doc["models"]), 13)
+                self.assertLessEqual(doc["max_outer_depth_m"], .70)
+                self.assertTrue(all(len(row)==9 and 0<=row[5]<len(doc["models"]) for row in doc["rows"]))
+            elif path.name == "qa160_road_details.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertEqual(len(doc["edges"]), 2318)
+                self.assertEqual(len(doc["lane"]), 800)
+                self.assertEqual(doc["stats"]["protected_stops"], 60)
+                self.assertEqual(sum(row[3] == 2 for row in doc["lane"]), 210)
+                self.assertTrue(all(len(row)==8 for row in doc["edges"]))
+                self.assertTrue(all(len(row)==6 and row[3] in (0,1,2) and row[4]>0 and row[5]>0 for row in doc["lane"]))
+            elif path.name == "qa160_canopy_layout.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertEqual(len(doc["rows"]), 390)
+                self.assertEqual(doc["arterial_count"] + doc["residential_count"], 390)
+                self.assertEqual(doc["prototype_count"], 14)
+            elif path.name == "qa160_street_life.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertGreaterEqual(len(doc["signs"]), 10)
+                self.assertGreaterEqual(len(doc["props"]), 15)
+                self.assertGreaterEqual(len(doc["vendor_candidates"]), 100)
+            elif path.name == "qa160_dog_routes.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertEqual(len(doc["routes"]), 5)
+                self.assertTrue(all(len(row)==4 for row in doc["routes"]))
             else:
                 self.assertEqual(doc["schema_version"], 1)
             if path.relative_to(ROOT).as_posix() in declared:

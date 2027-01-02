@@ -81,8 +81,10 @@ func apply_city_quality(sun: DirectionalLight3D, env: Environment, in_city: bool
 	var tier := int(values.quality)
 	get_viewport().msaa_3d = Viewport.MSAA_2X if in_city and tier==2 else Viewport.MSAA_DISABLED
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_bias = .045
-	sun.shadow_normal_bias = .50
+	# Avoid directional self-shadow stripes on shallow road and character
+	# surfaces, while keeping the same split count and shadow range.
+	sun.shadow_bias = .11
+	sun.shadow_normal_bias = 1.20
 	sun.shadow_enabled = in_city and tier > 0
 	sun.directional_shadow_max_distance = 30.0 if tier < 2 else 44.0
 	env.fog_enabled = in_city and tier > 0

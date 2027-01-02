@@ -30,6 +30,12 @@ var _edge_widths:Dictionary={}
 var population_goal:=0
 var population_car_goal:=0
 var population_district:="alley"
+var _junctions:Dictionary={}
+var _junction_cells:Dictionary={}
+var _junction_owner:Dictionary={}
+var _junction_timer:=0.0
+const JUNCTION_CELL:=24.0
+var _avenue_paths:Dictionary={}
 
 func _visual_model(name: String) -> Node3D:
 	var path := ROAD_ROOT+name+".glb"
@@ -112,6 +118,7 @@ func configure(data: RefCounted, rider: CharacterBody3D) -> void:
 		signal_mat.albedo_color=Color({"red":"#ef4444","yellow":"#f59e0b","green":"#22c55e","off":"#26323b"}[key])
 		_signal_mats[key]=signal_mat
 	_build_signals()
+	_build_junctions()
 	_build_vehicles()
 
 func _incoming_edges() -> Dictionary:
@@ -455,7 +462,7 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 		for name in ["wheel_fl","wheel_fr","wheel_rl","wheel_rr"]:
 			var wheel:=body.find_child(name,true,false)
 			if wheel!=null:wheels.append(wheel)
-	vehicles.append({"wheels":wheels,"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i,"shadow":false})
+	vehicles.append({"wheels":wheels,"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i,"shadow":false,"gate":-1,"wait_since":-1.0})
 
 func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	var body:Node3D=veh.body
@@ -470,6 +477,186 @@ func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	q.transform=Transform3D(Basis(Vector3.UP,yaw),p+Vector3.UP*(veh.shape.size.y*.5+.025))
 	q.exclude=[body.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q,4).is_empty()
+
+# Intersection reservation is separate from the signal law. Do not enter
+# the conflict area unless the exit has room for the entire vehicle.
+func _build_junctions()->void:
+	var neighbors:Dictionary={}
+	var widths:Dictionary={}
+	for e in graph.edges:
+		var a:int=e.a
+		var b:int=e.b
+		for pair in [Vector2i(a,b),Vector2i(b,a)]:
+			if not neighbors.has(pair.x):neighbors[pair.x]={}
+			neighbors[pair.x][pair.y]=true
+			widths[pair.x]=maxf(float(widths.get(pair.x,0.0)),float(e.width_m))
+	for id in neighbors:
+		if neighbors[id].size()<3:continue
+		var center:Vector3=graph.positions[id]
+		var radius:=clampf(float(widths[id])*.5+1.1,3.4,6.5)
+		_junctions[id]={"center":center,"radius":radius}
+		var cell:=Vector2i(floori(center.x/JUNCTION_CELL),floori(center.z/JUNCTION_CELL))
+		if not _junction_cells.has(cell):_junction_cells[cell]=[]
+		_junction_cells[cell].append(id)
+
+func _junction_near(p:Vector3)->int:
+	var cell:=Vector2i(floori(p.x/JUNCTION_CELL),floori(p.z/JUNCTION_CELL))
+	var best:=-1
+	var distance:=INF
+	for x in range(-1,2):
+		for z in range(-1,2):
+			for id in _junction_cells.get(cell+Vector2i(x,z),[]):
+				var j:Dictionary=_junctions[id]
+				var d:float=p.distance_to(j.center)
+				if d<float(j.radius) and d<distance:
+					distance=d
+					best=id
+	return best
+
+# Follow the actual assigned route. Looking ahead on the body's straight
+# heading misses a blocked exit when a truck is about to turn.
+func _route_samples(v:Dictionary,length:float=28.0)->Array[Vector3]:
+	var out:Array[Vector3]=[]
+	var path:PackedVector3Array=v.path
+	var current:Vector3=v.body.position
+	var idx:int=v.target
+	var left:=length
+	var step_count:=0
+	while left>0.01 and step_count<80 and not path.is_empty():
+		step_count+=1
+		var target:Vector3=path[idx]
+		var d:=current.distance_to(target)
+		if d<.05:
+			idx=(idx+1)%path.size()
+			continue
+		var amount:=minf(minf(1.25,d),left)
+		current=current.move_toward(target,amount)
+		out.append(current)
+		left-=amount
+	return out
+
+func _entry_signal(v:Dictionary,id:int)->Dictionary:
+	var p:Vector3=v.body.position
+	var dir:Vector3=((v.path[int(v.target)] as Vector3)-p).normalized()
+	for a in approaches:
+		if int(a.node)!=id:continue
+		var before:float=(a.line-p).dot(a.direction)
+		if before>=-.12 and before<19.0 and dir.dot(a.direction)>.65 and absf((p-a.line).dot(a.right))<float(a.half)+.5:
+			return signal_state_for(a)
+	return {}
+
+func _exit_available(v:Dictionary,id:int,samples:Array[Vector3])->bool:
+	var j:Dictionary=_junctions[id]
+	var center:Vector3=j.center
+	var seen:=false
+	var checks:=0
+	for i in samples.size()-1:
+		var p:=samples[i]
+		var d:=p.distance_to(center)
+		if d<float(j.radius):seen=true
+		if not seen or d<float(j.radius)+float(v.half.y)+.5:continue
+		var tangent:Vector3=samples[i+1]-p
+		if tangent.length_squared()<.01:continue
+		var yaw:=atan2(-tangent.x,-tangent.z)
+		if not _clear(v,p,yaw):return false
+		checks+=1
+		if checks>=3:return true
+	return false
+
+# Only the head of a lane can claim a crossing. Equal arrival times from
+# a following scooter must never reserve the junction against its truck.
+func _head_of_lane(v:Dictionary)->bool:
+	var p:Vector3=v.body.position
+	var direction:Vector3=((v.path[int(v.target)] as Vector3)-p).normalized()
+	var side:=Vector3(-direction.z,0,direction.x)
+	for other in vehicles:
+		if other==v or not other.started:continue
+		var delta:Vector3=other.body.position-p
+		var along:=delta.dot(direction)
+		if along<=0.0 or along>12.0:continue
+		if absf(delta.dot(side))<float(v.half.x)+float(other.half.x)+.35 and (-other.body.basis.z).dot(direction)>.65:return false
+	return true
+
+func _refresh_junctions()->void:
+	var waiting:Dictionary={}
+	var valid:Dictionary={}
+	for v in vehicles:
+		if not v.started:
+			v.gate=-1
+			v.wait_since=-1.0
+			continue
+		var p:Vector3=v.body.position
+		var old:int=v.get("gate",-1)
+		var samples:=_route_samples(v)
+		var id:=-1
+		if old>=0 and _junction_owner.get(old,-1)==int(v.ordinal) and p.distance_to(_junctions[old].center)<float(_junctions[old].radius)+float(v.half.y)+1.0:
+			# Already committed; clear the crossing before releasing ownership.
+			id=old
+		else:
+			for q in samples:
+				id=_junction_near(q)
+				if id>=0:break
+		if id<0:
+			v.gate=-1
+			v.wait_since=-1.0
+			continue
+		if old!=id or float(v.get("wait_since",-1.0))<0.0:v.wait_since=time
+		v.gate=id
+		var j:Dictionary=_junctions[id]
+		var dist:=p.distance_to(j.center)
+		var state:=_entry_signal(v,id)
+		var committed:bool=state.is_empty() and dist<float(j.radius)+float(v.half.y)+.15 and (old==id or dist<float(j.radius))
+		if _junction_owner.get(id,-1)==int(v.ordinal):
+			if committed or ((state.is_empty() or state.color=="green") and _head_of_lane(v) and _exit_available(v,id,samples)):
+				valid[id]=int(v.ordinal)
+				continue
+		if dist>float(j.radius)+float(v.half.y)+7.0:continue
+		if not state.is_empty() and (state.color!="green" or float(state.remaining)<2.5):continue
+		if not committed and not _head_of_lane(v):continue
+		if not waiting.has(id):waiting[id]=[]
+		waiting[id].append({"v":v,"samples":samples,"inside":committed})
+	_junction_owner=valid
+	for id in waiting:
+		if _junction_owner.has(id):continue
+		var queue:Array=waiting[id]
+		queue.sort_custom(func(a:Dictionary,b:Dictionary):
+			if a.inside!=b.inside:return a.inside
+			if absf(float(a.v.wait_since)-float(b.v.wait_since))>.001:return float(a.v.wait_since)<float(b.v.wait_since)
+			return int(a.v.ordinal)<int(b.v.ordinal))
+		for item in queue:
+			if item.inside or _exit_available(item.v,id,item.samples):
+				_junction_owner[id]=int(item.v.ordinal)
+				break
+
+func _junction_speed(v:Dictionary)->float:
+	var id:int=v.get("gate",-1)
+	if id<0 or not _junctions.has(id) or _junction_owner.get(id,-1)==int(v.ordinal):return 4.8
+	var j:Dictionary=_junctions[id]
+	var p:Vector3=v.body.position
+	# Keep the front bumper outside the conflict zone; acceleration may
+	# approach only the remaining distance and cannot overrun this gate.
+	return clampf((p.distance_to(j.center)-float(j.radius)-float(v.half.y)-.35)*1.6,0.0,4.8)
+
+func _yield_back(v:Dictionary,dt:float)->bool:
+	var id:int=v.get("gate",-1)
+	if id<0 or not _junctions.has(id) or _junction_owner.get(id,-1)==int(v.ordinal) or time-float(v.get("wait_since",time))<6.0:return false
+	var body:Node3D=v.body
+	var center:Vector3=_junctions[id].center
+	var distance:=body.position.distance_to(center)
+	if distance>float(_junctions[id].radius)+float(v.half.y)+.25:return false
+	# Rare recovery for two already-committed vehicles. Only reverse if the
+	# motion retreats from the conflict, the road is still clear and the
+	# actual collision shape and signal law allow the small physical step.
+	var next:=body.position+body.basis.z*minf(dt*.65,.08)
+	if next.distance_to(center)<=distance:return false
+	var road:Dictionary=graph.nearest_edge(next)
+	if road.is_empty() or float(road.distance)>float(road.edge.width_m)*.5-.45:return false
+	var crossing:=signal_crossing(body.position,next)
+	if not crossing.is_empty() and crossing.color!="green":return false
+	if not _clear(v,next,body.rotation.y):return false
+	body.position=next
+	v.speed=0.0
+	return true
 
 func _legal_speed(p:Vector3,direction:Vector3,half_length:float=1.04)->float:
 	for a in approaches:
@@ -516,14 +703,81 @@ func _spawn_on_path(v:Dictionary,path:PackedVector3Array)->bool:
 		if dir.length()<6.0:continue
 		var p:=path[i].lerp(path[n],.5)
 		var yaw:=atan2(-dir.x,-dir.z)
-		if not _spawn_safe(v,p,yaw):continue
+		if _junction_near(p)>=0 or not _spawn_safe(v,p,yaw):continue
 		v.body.position=p
 		v.body.rotation.y=yaw
 		v.body.visible=true
 		v.path=path
 		v.target=n
 		v.speed=0.0
+		v.gate=-1
+		v.wait_since=-1.0
 		v.started=true
+		v.avenue=false
+		return true
+	return false
+
+# An authored route choice, not scripted moving scenery. Every node is
+# an actual directed graph connection on the approved 7 m avenue or
+# its legal continuation. The distant return route uses the wide graph.
+func _avenue_cycle(wide:bool)->PackedVector3Array:
+	if _avenue_paths.has(wide):return _avenue_paths[wide]
+	var ids:=PackedInt32Array([827,874,882,924,967,1004,1007,1074,1091,1149])
+	if graph.positions.size()<=1149:return PackedVector3Array()
+	if (graph.positions[924] as Vector3).distance_to(Vector3(-228.24033,0,286.773922))>.2:return PackedVector3Array()
+	for i in ids.size()-1:
+		if not graph.adjacency.get(ids[i],[]).has(ids[i+1]) or float(_edge_widths.get(Vector2i(ids[i],ids[i+1]),0.))<6.8:return PackedVector3Array()
+	var return_path:=_wide_route(ids[-1],ids[0])
+	if return_path.size()<3:return PackedVector3Array()
+	for i in range(1,return_path.size()-1):ids.append(return_path[i])
+	var path:=_lane_path(ids,wide)
+	_avenue_paths[wide]=path
+	return path
+
+func _spawn_avenue(v:Dictionary,actor:Node3D,want_front:bool)->bool:
+	var wide:bool=float(v.half.x)>.7
+	var path:=_avenue_cycle(wide)
+	if path.size()<8:return false
+	var p:Vector3=actor.position
+	var options:Array[Dictionary]=[]
+	for i in path.size():
+		var n:=(i+1)%path.size()
+		var segment:Vector3=path[n]-path[i]
+		if segment.length()<9.0:continue
+		var direction:=segment.normalized()
+		# Spread vehicles over legal lane segments; never a junction spawn.
+		for m in range(3,floori(segment.length())-2,4):
+			var q:=path[i]+direction*float(m)
+			var d:=q.distance_to(p)
+			if d<52.0 or d>124.0:continue
+			if direction.dot((p-q).normalized())<.45:continue
+			var rel:=q-PopulationProfile.AVENUE_ORIGIN
+			if absf(rel.dot(PopulationProfile.AVENUE_SIDE))>12.0:continue
+			if _junction_near(q)>=0:continue
+			var front:=((q-p).dot(PopulationProfile.AVENUE_FORWARD)>0.)
+			if front!=want_front:continue
+			var score:=d
+			options.append({"pos":q,"yaw":atan2(-direction.x,-direction.z),"target":n,"score":score})
+	options.sort_custom(func(a:Dictionary,b:Dictionary):return float(a.score)<float(b.score))
+	for option in options:
+		var q:Vector3=option.pos
+		var separated:=true
+		for other in vehicles:
+			if other.started and other!=v and other.body.position.distance_to(q)<8.0:
+				separated=false
+				break
+		if not separated or not _spawn_safe(v,q,float(option.yaw)):continue
+		v.body.position=q
+		v.body.rotation.y=float(option.yaw)
+		v.body.visible=true
+		v.path=path
+		v.target=int(option.target)
+		v.speed=0.0
+		v.gate=-1
+		v.wait_since=-1.0
+		v.started=true
+		v.avenue=true
+		v.avenue_front=want_front
 		return true
 	return false
 
@@ -537,6 +791,10 @@ func _populate_near_player() -> void:
 	population_district=profile.district
 	var nearby:=0
 	var nearby_cars:=0
+	var nearby_avenue:=0
+	var nearby_avenue_cars:=0
+	var nearby_avenue_front:=0
+	var avenue:=PopulationProfile.avenue_active(graph,p) and (p-PopulationProfile.AVENUE_ORIGIN).dot(PopulationProfile.AVENUE_FORWARD)<40.0
 	var distant:Array[Dictionary]=[]
 	for v in vehicles:
 		var pos:Vector3=v.body.position
@@ -549,6 +807,10 @@ func _populate_near_player() -> void:
 		if v.started and d<125.0:
 			nearby+=1
 			if float(v.half.x)>.7:nearby_cars+=1
+			if bool(v.get("avenue",false)):
+				nearby_avenue+=1
+				if bool(v.get("avenue_front",false)):nearby_avenue_front+=1
+				if float(v.half.x)>.7:nearby_avenue_cars+=1
 		elif not v.started or d>160.0:
 			v.started=false
 			v.body.visible=false
@@ -564,6 +826,25 @@ func _populate_near_player() -> void:
 		if recycled>=5 or nearby>=population_goal:break
 		var wide:bool=float(v.half.x)>.7
 		if wide and nearby_cars>=population_car_goal:continue
+		if avenue and nearby_avenue<9 and (not wide or nearby_avenue_cars<3):
+			# Keep an oncoming stream instead of exhausting the pool with
+			# followers queued behind a stopped rider. Spawn slots open
+			# naturally as preceding road users move onward from the ring.
+			var oncoming:=false
+			var placed:=false
+			if nearby_avenue_front<5:
+				placed=_spawn_avenue(v,actor,true)
+				oncoming=placed
+			if not placed and nearby_avenue-nearby_avenue_front<4:
+				placed=_spawn_avenue(v,actor,false)
+			if placed:
+				recycled+=1;nearby+=1;nearby_avenue+=1
+				if oncoming:nearby_avenue_front+=1
+				if wide:nearby_cars+=1;nearby_avenue_cars+=1
+				continue
+		# Preserve unused local slots for the next safe avenue spawn, rather
+		# than filling all 16 on unrelated parallel roads immediately.
+		if avenue and nearby-nearby_avenue>=population_goal-9 and nearby_avenue<9:continue
 		# Existing legal cycle first, then bounded, freshly chosen local cycle.
 		if _spawn_on_path(v,v.path):
 			recycled+=1;nearby+=1
@@ -611,6 +892,10 @@ func _physics_process(dt:float)->void:
 	if _population_timer>=.5:
 		_population_timer=0.0
 		_populate_near_player()
+	_junction_timer+=dt
+	if _junction_timer>=.20:
+		_junction_timer=0.0
+		_refresh_junctions()
 	_refresh_signals()
 	var actor:=_active_actor()
 	for o in officers:
@@ -635,10 +920,11 @@ func _physics_process(dt:float)->void:
 			diff=target-body.position
 		var direction:=diff.normalized()
 		if direction.length_squared()<.01:continue
-		var want:=_legal_speed(body.position,direction,float(veh.half.y))
+		if _yield_back(veh,dt):continue
+		var want:=minf(_legal_speed(body.position,direction,float(veh.half.y)),_junction_speed(veh))
 		veh.speed=move_toward(float(veh.speed),want,dt*(6.0 if want<float(veh.speed) else 2.5))
 		var yaw:=lerp_angle(body.rotation.y,atan2(-direction.x,-direction.z),minf(dt*8.0,1.0))
-		var next:=body.position+direction*minf(float(veh.speed)*dt,diff.length())
+		var next:=body.position+direction*minf(minf(float(veh.speed),want)*dt,diff.length())
 		# Enforce the same visual signal and physical footprints on AI.
 		var crossing:=signal_crossing(body.position,next)
 		if (not crossing.is_empty() and crossing.color!="green") or not _clear(veh,next,yaw):

@@ -45,7 +45,7 @@ var rain := false
 var rain_checked := false
 var order: Dictionary = {}
 var next_offer := float(Config.WORK_START)
-var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "completed": 0, "failed": 0}
+var ledger := {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "dog_bites": 0, "completed": 0, "failed": 0}
 var bike_pose := [0.0, 0.0, 0.0] # x, z, yaw
 var traffic_warnings := 0 # cảnh báo CSGT (0..warn_limit-1); đạt warn_limit -> phạt tiền
 var traffic_record_count := 0 # số biên bản vi phạm đã xác nhận (để mở review tái phạm, không tự tạm giữ)
@@ -267,6 +267,22 @@ func _charge_road_penalty(requested: int) -> int:
 	ledger.penalty += paid
 	ledger.road_penalty = int(ledger.get("road_penalty", 0)) + paid
 	return paid
+
+## Fictional game incident, separate from road fines. No real-world medical
+## pricing or treatment claim. Each event is contact-latched by the dog actor;
+## cap at two incidents each game day and never introduce vaccination debt.
+func handle_dog_bite()->Dictionary:
+	if not running or phase!="work" or int(ledger.get("dog_bites",0))>=2:return {}
+	var cost:=mini(15000,maxi(0,money))
+	money-=cost
+	ledger.penalty+=cost
+	ledger.dog_bites=int(ledger.get("dog_bites",0))+1
+	stamina=maxf(0.,stamina-4.)
+	var line:="Chó cắn! Chi phí chích ngừa (game) -%s, thể lực -4."%Config.money_text(cost)
+	notice.emit(line)
+	save_game()
+	changed.emit()
+	return {"cost":cost,"stamina_loss":4,"incidents":ledger.dog_bites}
 
 ## CSGT: `witnessed` = có chốt thấy. Không thấy -> +1 cảnh báo; đủ warn_limit hoặc bị thấy -> phạt + trừ điểm GPLX.
 func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> Dictionary:
@@ -887,7 +903,7 @@ func sleep_next_day() -> void:
 	next_offer = float(Config.WORK_START)
 	rain = false
 	rain_checked = false
-	ledger = {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "completed": 0, "failed": 0}
+	ledger = {"salary": 0, "delivery": 0, "tips": 0, "penalty": 0, "road_penalty": 0, "dog_bites": 0, "completed": 0, "failed": 0}
 	bike_pose = Config.default_bike_pose()
 	_set_phase("morning")
 	day_started.emit()
