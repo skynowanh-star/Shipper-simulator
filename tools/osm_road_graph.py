@@ -51,7 +51,7 @@ class SpatialGrid:
                 ids.update(self.index.get((i,j),()))
         return (self.items[i] for i in sorted(ids))
 
-def bake_graph(path,bbox,previous=None,frontage_stops=False):
+def bake_graph(path,bbox,previous=None,frontage_stops=False,preserve_existing=False):
     osm_nodes,ways,_,_,synthetic=osm.read_osm(path)
     proj=osm.Projection(bbox,1.)
     by_id={w.id:w for w in ways}
@@ -238,6 +238,59 @@ def bake_graph(path,bbox,previous=None,frontage_stops=False):
                 occupied.append(selected);used_buildings.add(selected['frontage_building']);extras[kind].append(selected)
         choices+=extras['pickup']+extras['dropoff']
         names+=extra_pickups+extra_drops;kinds+=['pickup']*len(extra_pickups)+['dropoff']*len(extra_drops)
+    if preserve_existing:
+        if previous is None or not frontage_stops: raise ValueError("preserve_existing requires previous graph and frontage mode")
+        # Never remap saved customer addresses by selecting new sample points.
+        # The original QA coordinate frame is unchanged. Match the same road and
+        # wall by geometry in the larger crop, then retain exact old bay/door.
+        previous_roads={r['id']:r for r in previous['roads']}
+        by_way=defaultdict(list)
+        for r in network: by_way[r['source_way']].append(r)
+        def ringkey(ring): return tuple(sorted(tuple(round(v,3) for v in p) for p in ring))
+        footprint_ids={ringkey(ring):i for i,ring in enumerate(buildings)}
+        preserved=[]
+        for stop in previous['stops']:
+            old=dict(stop)
+            way=previous_roads[old['road_id']]['source_way']
+            anchor=old['anchor_xz']
+            possible=[r for r in by_way[way] if dist(anchor,osm.closest(anchor,points[r['a']],points[r['b']])[0])<.01]
+            if not possible: raise ValueError(f"Old stop {old['id']} lost exact street anchor")
+            direction=old['approach_xz']
+            def same_direction(r):
+                u,v=points[r['a']],points[r['b']]
+                dot=(v[0]-u[0])*direction[0]+(v[1]-u[1])*direction[1]
+                return (dot>0 and r['allow_ab']) or (dot<0 and r['allow_ba'])
+            chosen=next((r for r in possible if same_direction(r)),None)
+            if chosen is None: raise ValueError(f"Old stop {old['id']} lost legal arrival direction")
+            u,v=points[chosen['a']],points[chosen['b']]
+            ab=(v[0]-u[0])*direction[0]+(v[1]-u[1])*direction[1]>0
+            old.update(road_id=chosen['id'],entry_node=chosen['a' if ab else 'b'],exit_node=chosen['b' if ab else 'a'])
+            if 'frontage_building' in old:
+                prev_ring=previous['building_footprints_xz'][old['frontage_building']]
+                new_id=footprint_ids.get(ringkey(prev_ring))
+                if new_id is None:raise ValueError(f"Old stop {old['id']} lost wall")
+                new_ring=buildings[new_id]
+                prev_edge=old['frontage_edge']
+                old_pair={tuple(round(v,3) for v in prev_ring[j]) for j in (prev_edge,(prev_edge+1)%len(prev_ring))}
+                new_edge=next((j for j in range(len(new_ring)) if {tuple(new_ring[j]),tuple(new_ring[(j+1)%len(new_ring)])}==old_pair),None)
+                if new_edge is None:raise ValueError(f"Old stop {old['id']} lost door-facing wall")
+                old.update(frontage_building=new_id,frontage_edge=new_edge)
+            preserved.append(old)
+        choices=preserved.copy()
+        used_buildings={s['frontage_building'] for s in choices if 'frontage_building' in s}
+        names=[s['name'] for s in choices];kinds=[s['kind'] for s in choices]
+        outer_min=min(abs(previous['bounds_xz'][0]),abs(previous['bounds_xz'][1]))
+        extra_pickups=['Hylan Coffee • Phố Mới','Lamino Coffee • Bờ Bắc','Cơm nhà Cô Thảo','Bánh mì Lúa Mới','Tạp hóa Hẻm Cây','Trà sữa Mây','Kho chuyển phát Hòa Bình','Quán bún Nhà Ngoại']
+        extra_drops=['Nhà phố Tường Vi','Nhà hẻm Dừa','Văn phòng Bờ Bắc','Chung cư Hòa Phát','Cửa hàng Vườn Mây','Nhà phố Chí Hòa','Nhà hẻm Bình Yên','Văn phòng Bến Gió','Nhà phố Sân Gạch','Căn hộ Lá Mơ','Tiệm may Bên Hẻm','Nhà phố Lối Nhỏ']
+        for kind,labels in [('pickup',extra_pickups),('dropoff',extra_drops)]:
+            for label in labels:
+                # Candidate must actually be in the new ring, away from the
+                # transition edge and all existing doorways; no mid-road stops.
+                eligible=[p for p in frontage if max(abs(v) for v in p['position_xz'])>outer_min+8 and p['frontage_building'] not in used_buildings and all(dist(p['position_xz'],q['position_xz'])>=18 for q in choices)]
+                if not eligible: break
+                selected=max(eligible,key=lambda p:min(dist(p['position_xz'],q['position_xz']) for q in choices))
+                choices.append(selected);names.append(label);kinds.append(kind);used_buildings.add(selected['frontage_building'])
+        if len(choices)<=len(preserved): raise ValueError("No safe expanded delivery sites found")
     for i,(n,p,kind) in enumerate(zip(names,choices,kinds)):
         p.update({'id':i,'name':n,'kind':kind})
     # All anchor nodes share a directed component. Verify every ordered pair.
@@ -252,15 +305,27 @@ def bake_graph(path,bbox,previous=None,frontage_stops=False):
     buckets=defaultdict(list)
     for p in candidates:
         if min(dist(p['position_xz'],q['position_xz']) for q in choices)<8: continue
+        if preserve_existing and max(abs(v) for v in p['position_xz'])<=outer_min+2:continue
         x,z=p['position_xz'];buckets[math.floor(x/96),math.floor(z/96)].append(p)
     furniture=[]
+    if preserve_existing:
+        # Furniture references are visual-only but preserve coordinates (existing
+        # infill was checked against those shoulder sites).
+        for p in previous['street_furniture']:
+            oldroad=previous_roads[p['road_id']]
+            matches=[r for r in by_way[oldroad['source_way']] if dist(p['anchor_xz'],osm.closest(p['anchor_xz'],points[r['a']],points[r['b']])[0])<.01]
+            if not matches: continue
+            r=matches[0]
+            furniture.append(dict(p,road_id=r['id'],entry_node=r['a'],exit_node=r['b']))
     for bucket in sorted(buckets):
+        if preserve_existing and len(furniture)>=210:break
         for p in sorted(buckets[bucket],key=lambda p:-p['junction_clearance_m']):
             if furniture and min(dist(p['position_xz'],q['position_xz']) for q in furniture)<18:continue
             furniture.append(p)
             break
     for p in sorted(candidates,key=lambda p:-p['junction_clearance_m']):
         pos=p['position_xz']
+        if preserve_existing and (len(furniture)>=210 or max(abs(v) for v in pos)<=outer_min+2):continue
         if min(dist(pos,q['position_xz']) for q in choices)<8:continue
         if furniture and min(dist(pos,q['position_xz']) for q in furniture)<25:continue
         furniture.append(p)
@@ -268,12 +333,12 @@ def bake_graph(path,bbox,previous=None,frontage_stops=False):
     return {'schema_version':1,'purpose':'offline open-world road network; fictional stops and traffic','source':{'type':'synthetic' if synthetic else 'osm_xml','attribution':'Fictional geometry' if synthetic else '© OpenStreetMap contributors','license':'ODbL','source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'copyright_url':'https://www.openstreetmap.org/copyright','bbox_wgs84':bbox},'scale':1.0,'bounds_xz':[proj.xmin,proj.zmin,proj.xmax,proj.zmax],'node_positions_xz':points,'roads':network,'building_footprints_xz':buildings,'building_heights_m':heights,'street_furniture':furniture,'stops':choices,'stats':{'road_nodes':len(points),'strong_component_nodes':len(best),'directed_road_segments':len(network),'mutually_reachable_segments':len(keep),'buildings':len(buildings),'blocked_road_segments':blocked,'narrow_segments':sum(r['width_m']<=4 for r in network),'dead_end_nodes':sum(len(adj[n]|rev[n])==1 for n in best),'curb_candidates':len(candidates),'pickup_stops':sum(p['kind']=='pickup' for p in choices),'dropoff_stops':sum(p['kind']=='dropoff' for p in choices),'unreachable_pairs':unreachable}}
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('osm',type=Path);parser.add_argument('--bbox',nargs=4,type=float,required=True);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--previous',type=Path);parser.add_argument('--frontage-stops',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('osm',type=Path);parser.add_argument('--bbox',nargs=4,type=float,required=True);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--previous',type=Path);parser.add_argument('--frontage-stops',action='store_true');parser.add_argument('--preserve-existing',action='store_true');args=parser.parse_args()
     previous=None
     if args.previous:
         raw=args.previous.read_text(encoding='utf-8')
         previous=json.loads(json.loads(raw.split('json_data = ',1)[1])) if args.previous.suffix=='.tres' else json.loads(raw)
-    data=bake_graph(args.osm,tuple(args.bbox),previous,args.frontage_stops)
+    data=bake_graph(args.osm,tuple(args.bbox),previous,args.frontage_stops,args.preserve_existing)
     payload=json.dumps(data,ensure_ascii=False,separators=(',',':'))
     if args.output.suffix==".tres":
         text='[gd_resource type="Resource" load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scripts/osm_graph_resource.gd" id="1"]\n\n[resource]\nscript = ExtResource("1")\njson_data = '+json.dumps(payload,ensure_ascii=False)+'\n'

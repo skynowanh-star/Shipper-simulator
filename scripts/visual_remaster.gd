@@ -27,13 +27,17 @@ func _part(kind: String, center: Vector3, x: Vector3, dims: Vector3, color: Colo
 	_tiles[key].items.append({"xf":Transform3D(orientation.scaled_local(dims),center),"color":color})
 	counts[kind] += 1
 
-func build(graph: RefCounted, lots: Array, supplemental: Array=[], full_house_assets:bool=false) -> void:
+func build(graph: RefCounted, lots: Array, supplemental: Array=[], full_house_assets:bool=false, cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	for stop in graph.stops:
 		if stop.has("frontage_building"):
 			var id := int(stop.frontage_building)
 			if not _reserved.has(id): _reserved[id]=[]
 			_reserved[id].append(int(stop.frontage_edge))
 	for i in graph.footprints.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var poly: Array = graph.footprints[i]
 		var h := float(graph.building_heights[i])
 		var area := 0.0
@@ -93,6 +97,9 @@ func build(graph: RefCounted, lots: Array, supplemental: Array=[], full_house_as
 	# Paint/building detail only; flat curbs outside lane boundaries, stop clear
 	# of junctions and preserve all pickup and delivery bays.
 	for edge in graph.edges:
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		if float(edge.width_m)<3.1: continue
 		var a:Vector3=graph.positions[int(edge.a)]
 		var b:Vector3=graph.positions[int(edge.b)]
@@ -120,15 +127,22 @@ func build(graph: RefCounted, lots: Array, supplemental: Array=[], full_house_as
 	# collision. Add genuine side/rear architecture so buildings look complete
 	# from a moving camera, not just shop-front stage scenery.
 	for i in lots.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		_lot(lots[i],i,full_house_assets)
 	for i in supplemental.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		if not full_house_assets:_infill_side_detail(supplemental[i],i)
 		else:
 			var lot:Dictionary=supplemental[i]
 			var pos:Vector3=lot.pos
 			var basis:=Basis(Vector3.UP,float(lot.yaw))
 			_part("paving",pos+Vector3.UP*.022,basis.x,Vector3(float(lot.width)+.18,.028,float(lot.depth)+.18),Color("#b9b3a6"))
-	_finish()
+	if cooperative:await _finish(true)
+	else:_finish()
 
 func _lot(lot: Dictionary, seed: int, paving_only:bool=false) -> void:
 	var p:Vector3=lot.pos
@@ -237,7 +251,8 @@ func _infill_side_detail(lot:Dictionary, seed:int)->void:
 			if f>0:
 				_part("detail",center+n*.035+Vector3.UP*(y-1.06),x,Vector3(across-.15,.10,.12),trim.lightened(.16))
 
-func _finish() -> void:
+func _finish(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var cube:=BoxMesh.new()
 	cube.size=Vector3.ONE
 	var materials: Dictionary={}
@@ -263,6 +278,9 @@ func _finish() -> void:
 			material.uv1_scale=Vector3.ONE*.52
 		materials[kind]=material
 	for batch in _tiles.values():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.use_colors=true

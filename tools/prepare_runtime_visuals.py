@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import struct
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,7 +61,41 @@ def convert(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(struct.pack("<4sII", b"glTF",2,28+len(j)+len(out)) + struct.pack("<I4s",len(j),b"JSON") + j + struct.pack("<I4s",len(out),b"BIN\0") + out)
 
+def sha256_file(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def prepare_district_geometry():
+    """Generate the large checked tile GLB from small, versioned map data.
+
+    The 60+ MB raw generated GLB stays out of git. Before use, compare its
+    complete SHA to the reviewed deterministic bake digest. Never substitute
+    a missing or stale geometry; it contains real collision surfaces.
+    """
+    zone = ROOT / "assets/zones/osm_city_v2"
+    metadata = zone / "district_expansion.tres"
+    if not metadata.exists():
+        return # old branches without QA1.4 expanded map
+    digest_path = zone / "district_geometry.sha256"
+    if not digest_path.exists():
+        raise RuntimeError("Missing reviewed district_geometry.sha256")
+    expected = digest_path.read_text().split()[0].lower()
+    if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+        raise RuntimeError("Invalid district geometry SHA manifest")
+    geometry = zone / "district_geometry.glb"
+    if not geometry.exists() or sha256_file(geometry) != expected:
+        subprocess.run([sys.executable, str(ROOT / "tools/bake_qa140_district_geometry.py")], cwd=ROOT, check=True)
+    if not geometry.is_file() or sha256_file(geometry) != expected:
+        raise RuntimeError("Generated district geometry SHA mismatch")
+    print(f"District geometry verified SHA-256 {expected}")
+
+
 def main():
+    prepare_district_geometry()
     (TARGET/"textures").mkdir(parents=True, exist_ok=True)
     count = 0
     for pack, categories in SELECT.items():

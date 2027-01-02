@@ -248,6 +248,14 @@ class Mesh:
         return len(self.indices) // 3
 
     def tri(self, a: XYZ, b: XYZ, c: XYZ, upward=False):
+        # Standalone procedural district geometry may opt into a quantized
+        # serialization for identical Linux/macOS binary regeneration. The old
+        # OSM bake remains byte-identical (no opt-in).
+        deterministic=getattr(self,"deterministic",False)
+        if deterministic:
+            # Convert signed zero as well; libm can otherwise yield -0.0.
+            def rounded(v):return round(v,5) or 0.0
+            a,b,c=(tuple(rounded(v) for v in p) for p in (a,b,c))
         ab, ac = tuple(q-p for p,q in zip(a,b)), tuple(q-p for p,q in zip(a,c))
         normal = (ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0])
         length = math.sqrt(sum(t*t for t in normal))
@@ -257,6 +265,7 @@ class Mesh:
             b, c = c, b
             normal = tuple(-q for q in normal)
         normal = tuple(t/length for t in normal)
+        if deterministic:normal=tuple(round(v,6) or 0.0 for v in normal)
         for p in (a,b,c):
             key = tuple(round(v, 6) for v in (*p,*normal))
             idx = self._lookup.get(key)
@@ -712,11 +721,12 @@ def glb_bytes(meshes, road_uv=False):
         doc["bufferViews"].append({"buffer":0,"byteOffset":len(data),"byteLength":len(blob),"target":target})
         data.extend(blob)
         return index
-    def accessor(blob,target,component,kind,count,minimum=None,maximum=None):
+    def accessor(blob,target,component,kind,count,minimum=None,maximum=None,normalized=False):
         idx=len(doc["accessors"])
         a={"bufferView":view(blob,target),"componentType":component,"count":count,"type":kind}
         if minimum is not None:
             a.update(min=minimum,max=maximum)
+        if normalized:a["normalized"]=True
         doc["accessors"].append(a)
         return idx
     for name,col in MATERIALS:
@@ -732,6 +742,8 @@ def glb_bytes(meshes, road_uv=False):
         indices=accessor(struct.pack(f"<{len(mesh.indices)}{fmt}",*mesh.indices),34963,typ,"SCALAR",len(mesh.indices))
         m=len(doc["meshes"])
         attributes={"POSITION":pos,"NORMAL":normal}
+        if hasattr(mesh,"colors"):
+            attributes["COLOR_0"]=accessor(bytes(v for c in mesh.colors for v in c),34962,5121,"VEC4",n,normalized=True)
         if road_uv and mesh.name.startswith("Roads"):
             ox,_,oz=getattr(mesh,"origin",(0.,0.,0.))
             attributes["TEXCOORD_0"]=accessor(b"".join(struct.pack("<2f",(x+ox)/4.0,(z+oz)/4.0) for x,_y,z in mesh.position),34962,5126,"VEC2",n)

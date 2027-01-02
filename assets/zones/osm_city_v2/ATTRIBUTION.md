@@ -16,3 +16,11 @@ Delivery revision 3 uses existing geographic building footprints and fictional n
 - 250 fictional physical lot boundary walls at safe road frontages; no mapped roads, walk routes, pickup bays or actual building footprints altered.
 
 - 310 fictional street-tree sites with real trunk collision, safety-screened against road, delivery bays, sidewalks and existing buildings.
+
+### QA 1.4 larger district
+The map now crops the official OSM extract at 106.695485, 10.75325, 106.708415,
+10.76605 (~2.00 km²). Source: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+Source and bake scripts are supplied in the repository. All shops, delivery
+customers, traffic controls, added private parcel houses, green hedges and
+construction sites are fictional context scenery, not real properties. Old
+Microsoft source-derived footprint subsets remain separately credited above.

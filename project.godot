@@ -3,10 +3,11 @@ config_version=5
 
 [application]
 config/name="1 Ngày Làm Shipper Sài Gòn"
-config/version="1.3.0"
+config/version="1.4.0"
 config/icon="res://app_icon.svg"
-boot_splash/bg_color=Color(0.0627451, 0.129412, 0.168627, 1)
-run/main_scene="res://scenes/main.tscn"
+boot_splash/bg_color=Color(0.0352941, 0.129412, 0.164706, 1)
+boot_splash/show_image=false
+run/main_scene="res://scenes/startup.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.8", "Mobile")
 config/use_custom_user_dir=true

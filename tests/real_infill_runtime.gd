@@ -18,7 +18,7 @@ func run()->void:
 	var city=world.city
 	var scenery=city.get_node("VisualCityV2")
 	var g=Config.active_road_graph
-	check(scenery.extra_lots.size()==1304 and scenery._walking_sites.size()==3040,"old synthetic lots and walks unchanged")
+	check(scenery.extra_lots.size()==1304 and scenery._walking_sites.size()>3040,"old synthetic lots and expanded walks")
 	check(scenery.real_infill_lots.size()==465 and city.graph.real_infill_rects.size()==465 and g.real_infill_rects.size()==465,"real derived supplemental buildings visible/collision data copied")
 	var shapes:=0
 	for child in scenery.get_children():
@@ -45,8 +45,8 @@ func run()->void:
 				if Geometry2D.is_point_in_polygon(Vector2(xy.x,xy.z),footprint):safe=false
 		if ids.has(entry.source_index):safe=false
 		ids[entry.source_index]=true
-	check(safe,"all infill avoids road corners and all 40 stop anchors")
-	check(g.stops.size()==40,"delivery/service stops unchanged")
+	check(safe,"all infill avoids road corners and all 60 stop anchors")
+	check(g.stops.size()==60,"delivery/service IDs retained with outer additions")
 	world.get_node("HUD")._open_settings()
 	var credit=world.get_node("HUD").pause_overlay.find_child("MapDataCredits",true,false)
 	check(is_instance_valid(credit) and "Microsoft" in credit.text and "OpenStreetMap" in credit.text,"settings map credit")

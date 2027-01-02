@@ -22,6 +22,12 @@ const ROUTE_CACHE_LIMIT := 192
 var _edge_cells: Dictionary = {}
 var _footprint_cells: Dictionary = {}
 var _path_cache: Dictionary = {}
+# Fictional district collision metadata stays separate from authoritative OSM
+# roads and buildings. Used for safe shoulder selection and saved-pose recovery.
+var district_polygons:Array[PackedVector2Array]=[]
+var district_coverage:Dictionary={}
+var _district_cells:Dictionary={}
+
 
 func _cell(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x/CELL_SIZE),floori(z/CELL_SIZE))
@@ -85,6 +91,9 @@ func load_data(path: String) -> bool:
 	_edge_cells.clear()
 	_footprint_cells.clear()
 	_path_cache.clear()
+	district_polygons.clear()
+	_district_cells.clear()
+	district_coverage.clear()
 	active = false
 	for p in raw.get("node_positions_xz", []):
 		if not p is Array or p.size() != 2: return false
@@ -137,8 +146,67 @@ func load_data(path: String) -> bool:
 		footprints.append(polygon)
 	building_heights = raw.get("building_heights_m", [])
 	street_furniture = raw.get("street_furniture", [])
+	if path.ends_with("osm_city_v2/road_graph.tres"):_load_district_metadata()
 	active = stops.size() >= 12 and edges.size() > 5
 	return active
+
+func _district_add(poly:PackedVector2Array)->void:
+	if poly.size()<3:return
+	var lo:=Vector2(INF,INF)
+	var hi:=Vector2(-INF,-INF)
+	for p in poly:
+		lo=Vector2(minf(lo.x,p.x),minf(lo.y,p.y))
+		hi=Vector2(maxf(hi.x,p.x),maxf(hi.y,p.y))
+	_insert_cells(_district_cells,district_polygons.size(),lo,hi)
+	district_polygons.append(poly)
+
+func _district_rect(v:Array,depth:float)->void:
+	var center:=Vector2(float(v[0]),float(v[1]))
+	var yaw:=float(v[2])
+	var w:=float(v[3])
+	var poly:=PackedVector2Array()
+	for corner in [Vector2(-w*.5,-depth*.5),Vector2(w*.5,-depth*.5),Vector2(w*.5,depth*.5),Vector2(-w*.5,depth*.5)]:
+		poly.append(center+(corner as Vector2).rotated(-yaw))
+	_district_add(poly)
+
+func _load_district_metadata()->void:
+	var res:=load("res://assets/zones/osm_city_v2/district_expansion.tres") as Resource
+	if res==null:return
+	var data:Variant=JSON.parse_string(str(res.get("json_data")))
+	if not data is Dictionary:return
+	district_coverage=data.get("meta",{})
+	for row in data.get("lots",[]):_district_rect(row,float(row[4]))
+	for row in data.get("polygons",[]):
+		var poly:=PackedVector2Array()
+		for p in row[0]:poly.append(Vector2(float(p[0]),float(p[1])))
+		_district_add(poly)
+	for row in data.get("fences",[]):_district_rect(row,.20)
+	# Waterway is rendered and screened by real bank walls. The indexed
+	# polygons also reject an old save accidentally parked in the canal.
+	var water:=load("res://assets/zones/osm_city_v2/district_water.tres") as Resource
+	if water!=null:
+		var wd:Variant=JSON.parse_string(str(water.get("json_data")))
+		if wd is Dictionary:
+			district_coverage["water_area_m2"]=wd.get("meta",{}).get("water_area_m2",0.)
+			district_coverage["water_bank_panels"]=wd.get("meta",{}).get("bank_panels",0)
+			for row in wd.get("triangles",[]):
+				var poly:=PackedVector2Array()
+				for p in row:poly.append(Vector2(float(p[0]),float(p[1])))
+				_district_add(poly)
+			for row in wd.get("rails",[]):_district_rect(row,.20)
+
+## Query exact baked fictional walls/footprints with a small optional margin;
+## catches an old save located inside a new closed building even when a
+## physics overlap on the hollow triangle shell alone would miss it.
+func district_blocked(pos:Vector3,margin:float=.0)->bool:
+	var p:=Vector2(pos.x,pos.z)
+	for id in _near_ids(_district_cells,pos,maxf(.1,margin)):
+		var poly:PackedVector2Array=district_polygons[int(id)]
+		if Geometry2D.is_point_in_polygon(p,poly):return true
+		if margin>0:
+			for j in poly.size():
+				if p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p,poly[j],poly[(j+1)%poly.size()]))<margin*margin:return true
+	return false
 
 func _directed(a: int,b: int) -> void:
 	if not adjacency.has(a): adjacency[a] = []

@@ -40,7 +40,7 @@ func run()->void:
 		var d:Vector3=cfg.active_road_graph.point_xz(cfg.active_road_graph.stops[id].approach_xz)
 		query.transform=Transform3D(Basis(Vector3.UP,atan2(-d.x,-d.z)),p+Vector3.UP*.65)
 		if space.intersect_shape(query,8).is_empty():clear+=1
-	check(clear==40,"all 40 existing delivery/service bays remain physically accessible")
+	check(clear==60,"all 60 delivery/service bays remain physically accessible")
 	var model=world.player.get_node("Visual/VisualBikeAdapter")
 	check(model._anti2 and model._hero!=null and model.rider==model._hero,"same rigged V2 hero on motorcycle")
 	if model._hero!=null:

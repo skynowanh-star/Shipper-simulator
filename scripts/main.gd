@@ -28,10 +28,9 @@ var _rain_layer_a: Node3D
 var _rain_layer_b: Node3D
 var _marker_base_color := Color("#ccfbf1")
 var _marker_beam_alpha := 0.56
-var _startup_cover: CanvasLayer
-var _startup_elapsed := 0.0
-var _stable_landscape_frames := 0
-var _last_window_size := Vector2i.ZERO
+var _startup_build_in_progress:=false
+var _startup_map_loading:=false
+var _last_startup_progress:=-1.0
 var _edge_cooldown := 0.0
 var _orientation_retry_timer := 0.0
 var _orientation_retries := 0
@@ -164,7 +163,10 @@ static func compute_impact_score(impact_speed: float, is_ai_vehicle: bool) -> fl
 func _enter_tree() -> void:
 	# Project setting is applied by the native app before splash; don't repeatedly recreate
 	# the surface after startup when orientation is already correct.
-	_enforce_landscape()
+	if _boot_gate()==null:_enforce_landscape()
+
+func _boot_gate()->Node:
+	return get_tree().root.get_node_or_null("StartupGate")
 
 func _enforce_landscape(retry_portrait: bool = false) -> void:
 	if OS.has_feature("mobile"):
@@ -172,27 +174,8 @@ func _enforce_landscape(retry_portrait: bool = false) -> void:
 		if DisplayServer.screen_get_orientation() != target or retry_portrait:
 			DisplayServer.screen_set_orientation(target)
 
-func _build_startup_cover() -> void:
-	if OS.get_name() != "iOS":
-		return
-	_startup_cover = CanvasLayer.new()
-	_startup_cover.name = "StartupCover"
-	_startup_cover.layer = 100
-	add_child(_startup_cover)
-	var cover := ColorRect.new()
-	cover.color = Color("#10212b")
-	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_startup_cover.add_child(cover)
-	var label := Label.new()
-	label.text = "Đang mở game…"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 22)
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cover.add_child(label)
-
 func _update_mobile_orientation(delta: float) -> void:
-	if not OS.has_feature("mobile"):
+	if _boot_gate()!=null or not OS.has_feature("mobile"):
 		return
 	var window_size := get_window().size
 	var landscape := window_size.x > window_size.y and window_size.y > 0
@@ -206,20 +189,13 @@ func _update_mobile_orientation(delta: float) -> void:
 			_orientation_retry_timer = 0.0
 			_orientation_retries += 1
 			_enforce_landscape(true)
-	if is_instance_valid(_startup_cover):
-		_startup_elapsed += delta
-		if landscape and window_size == _last_window_size:
-			_stable_landscape_frames += 1
-		else:
-			_stable_landscape_frames = 0
-		_last_window_size = window_size
-		# Keep an opaque, splash-matching frame until geometry settles. Bounded fallback
-		# avoids a permanent cover when the container refuses a rotation request.
-		if (_stable_landscape_frames >= 3 and _startup_elapsed >= 0.15) or _startup_elapsed >= 2.0:
-			_startup_cover.queue_free()
-			_startup_cover = null
 
 func _ready() -> void:
+	if _boot_gate()!=null:
+		# Never render a half-built city behind an opaque loading screen.
+		# Show the completed world for a few warm-up frames before dismissing it.
+		visible=false
+		hud.visible=false
 	_build_rain_layers()
 	orders.target_changed.connect(_update_target)
 	orders.message_received.connect(hud.show_message)
@@ -227,7 +203,6 @@ func _ready() -> void:
 	player.collision_impact.connect(_on_collision_impact)
 	GameState.day_started.connect(player.restore_pose)
 	GameState.phase_changed.connect(_on_phase_changed)
-	_build_startup_cover()
 	hud.configure(player, orders)
 	preload("res://scripts/career_phone.gd").new().configure(hud, player, orders)
 	GameSettings.changed.connect(_apply_visual_preferences)
@@ -247,7 +222,12 @@ func _ready() -> void:
 	_snap_camera()
 	_update_3d_labels()
 	if bool(ProjectSettings.get_setting("shipper/qa/osm_city_default", false)):
+		_startup_build_in_progress=_boot_gate()!=null
 		_maybe_start_osm_qa.call_deferred()
+	elif _boot_gate()!=null:
+		visible=true
+		hud.visible=true
+		_boot_gate().main_ready()
 
 func _maybe_start_osm_qa() -> void:
 	if get_tree().current_scene == self:
@@ -257,8 +237,15 @@ func _maybe_start_osm_qa() -> void:
 ## and active order instead of resetting progress each app start.
 func _start_osm_qa() -> void:
 	var saved_pose: Array = GameState.bike_pose.duplicate()
-	if not load_zone("osm_city", true):
-		hud.show_message("Không mở được map thử OSM.")
+	var gate:=_boot_gate()
+	var ok:=false
+	if gate!=null:
+		ok=await _load_osm_startup()
+	else:
+		ok=load_zone("osm_city", true)
+	if not ok:
+		hud.show_message("Không mở được bản đồ.")
+		if gate!=null:gate.map_failed()
 		return
 	if GameState.has_character():
 		GameState.bike_pose = saved_pose
@@ -274,12 +261,57 @@ func _start_osm_qa() -> void:
 	q.shape = box
 	q.transform = Transform3D(player.global_transform.basis,player.position + Vector3.UP*0.65)
 	q.exclude = [player.get_rid()]
-	if not get_world_3d().direct_space_state.intersect_shape(q,8).is_empty():
+	# Expanded districts can enclose a legacy saved pose inside a newly
+	# restricted lot even when it does not intersect a visible wall shell.
+	var blocked:=false
+	if Config.active_road_graph!=null and Config.active_road_graph.has_method("district_blocked"):
+		blocked=bool(Config.active_road_graph.district_blocked(player.position,.6))
+	if blocked or not get_world_3d().direct_space_state.intersect_shape(q,8).is_empty():
 		GameState.bike_pose = Config.default_bike_pose()
 		player.restore_pose()
 	_snap_camera()
 	_sync_environment(true)
 	_update_target(orders.target_index())
+	_startup_build_in_progress=false
+	if gate!=null:
+		gate.update_map_progress("Đang chuẩn bị hình ảnh cuối cùng…")
+		visible=true
+		hud.visible=true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		gate.main_ready()
+
+## Startup load is asynchronous only via the real boot gate. Legacy direct
+## scene/test callers preserve the synchronous load_zone contract.
+func _load_osm_startup()->bool:
+	var gate:=_boot_gate()
+	var scene_path:=str(Config.ZONES["osm_city"].scene)
+	gate.update_map_progress("Đang đọc bản đồ…",0.0)
+	if ResourceLoader.load_threaded_request(scene_path,"PackedScene",true)!=OK:
+		return false
+	while true:
+		var load_progress:Array=[]
+		var status:=ResourceLoader.load_threaded_get_status(scene_path,load_progress)
+		if status==ResourceLoader.THREAD_LOAD_LOADED:break
+		if status in [ResourceLoader.THREAD_LOAD_FAILED,ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:return false
+		if not load_progress.is_empty():gate.update_map_progress("Đang đọc bản đồ…",float(load_progress[0]))
+		await get_tree().process_frame
+	var packed:=ResourceLoader.load_threaded_get(scene_path) as PackedScene
+	if packed==null or not Config.activate_osm_city():return false
+	var next_zone:=packed.instantiate() as Node3D
+	if next_zone==null:return false
+	next_zone.set("defer_startup_build",true)
+	# Disable the bike until all collision shapes and door bays exist.
+	player.set_physics_process(false)
+	_attach_zone(next_zone)
+	gate.update_map_progress("Đang chuẩn bị khu phố…",0.0)
+	_startup_map_loading=true
+	await city.build_startup_async()
+	_startup_map_loading=false
+	if not bool(city.get("startup_ready")):return false
+	_finish_zone()
+	player.set_physics_process(true)
+	return true
 
 func _apply_zone_contract() -> void:
 	var ext := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
@@ -302,6 +334,11 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	var next_zone := packed.instantiate() as Node3D
 	if next_zone == null:
 		return false
+	_attach_zone(next_zone)
+	_finish_zone()
+	return true
+
+func _attach_zone(next_zone:Node3D)->void:
 	var idx := city.get_index() if is_instance_valid(city) else 2
 	if is_instance_valid(city):
 		remove_child(city)
@@ -310,6 +347,8 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	add_child(next_zone)
 	move_child(next_zone, idx)
 	city = next_zone
+
+func _finish_zone()->void:
 	if is_instance_valid(graph_traffic):
 		remove_child(graph_traffic)
 		graph_traffic.queue_free()
@@ -333,7 +372,6 @@ func load_zone(zone_id: String, restoring_qa: bool = false) -> bool:
 	_sync_environment(true)
 	_snap_camera()
 	_update_3d_labels()
-	return true
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
@@ -341,7 +379,7 @@ func _notification(what: int) -> void:
 		_camera_mouse = false
 		_camera_hold = 0.0
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
-		_enforce_landscape()
+		if is_inside_tree() and _boot_gate()==null:_enforce_landscape()
 		_orientation_retry_timer = 0.0
 		_orientation_retries = 0
 
@@ -657,6 +695,14 @@ func _set_travel_camera(alpha:float)->void:
 		camera.look_at(actor.position+Vector3.UP*1.35-back*(.6 if _foot_active else 1.15+pull*.8))
 
 func _process(delta: float) -> void:
+	if _startup_build_in_progress:
+		if _startup_map_loading and is_instance_valid(city):
+			var progress:=float(city.get("startup_progress"))
+			if progress!=_last_startup_progress:
+				_last_startup_progress=progress
+				var gate:=_boot_gate()
+				if gate!=null:gate.update_map_progress("Đang chuẩn bị khu phố…",progress)
+		return
 	_pulse_time += delta
 	_update_mobile_orientation(delta)
 

@@ -20,7 +20,7 @@ func _run() -> void:
 	var city = world.get_node("City")
 	var player = world.get_node("Player")
 	check(Config.active_road_graph != null and city.get_extent()>180.0,"actual map extent and graph active")
-	check(city.get_stop_positions().size()==36,"36 delivery bays")
+	check(city.get_stop_positions().size()==56,"56 delivery bays")
 	check(player.position.distance_to(city.get_spawn().origin)<0.2,"graph spawn matches player")
 	var query := PhysicsShapeQueryParameters3D.new()
 	var shape := BoxShape3D.new()

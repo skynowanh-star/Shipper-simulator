@@ -19,7 +19,7 @@ func _run()->void:
 	var graph=Config.active_road_graph
 	var pickups:=Config.delivery_stop_ids("pickup")
 	var drops:=Config.delivery_stop_ids("dropoff")
-	check(pickups.size()==16 and drops.size()==20 and graph.stops.size()==40,"16 pickup + 20 customer sites; four reserved services/spawn")
+	check(pickups.size()==24 and drops.size()==32 and graph.stops.size()==60,"24 pickup + 32 customer sites; four reserved services/spawn")
 	var buildings:Dictionary={}
 	for id in Config.delivery_stop_ids():
 		var stop:Dictionary=graph.stops[id]
@@ -61,7 +61,7 @@ func _run()->void:
 		seen_p[int(order.from)]=true
 		seen_d[int(order.to)]=true
 		seen_names[str(order.customer_name)]=true
-	check(all_valid and seen_p.size()>=14 and seen_d.size()>=18 and seen_names.size()>=90,"160 seeded randomized offers use varied named customers and legal stop kinds")
+	check(all_valid and seen_p.size()>=20 and seen_d.size()>=27 and seen_names.size()>=90,"160 seeded randomized offers use varied named customers and legal stop kinds")
 	# Force new appended IDs for explicit save/pickup/COD delivery verification.
 	GameState.order.from=12
 	GameState.order.to=24

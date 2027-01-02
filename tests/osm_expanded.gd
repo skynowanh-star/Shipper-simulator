@@ -18,7 +18,7 @@ func _run() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var graph = Config.active_road_graph
-	check(graph.bounds.size.x>1190 and graph.bounds.size.y>1190,"1.44 km² projected area")
+	check(graph.bounds.size.x>1410 and graph.bounds.size.y>1410 and graph.bounds.get_area()>1990000. and graph.bounds.get_area()<2010000.,"2.00 km² projected area")
 	check(graph.edges.size()>1000 and graph.footprints.size()>900,"actual OSM road and building density")
 	var nearby: Array=graph.edges_near(Vector3.ZERO,50.0)
 	check(nearby.size()<graph.edges.size()/4 and not nearby.is_empty(),"spatial road query culls most city")

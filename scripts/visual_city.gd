@@ -82,18 +82,28 @@ var _lamp_positions: Array[Vector3] = []
 var _night := false
 var _lights: Array[OmniLight3D] = []
 
-func setup(g: RefCounted) -> void:
+func setup(g: RefCounted, cooperative:bool=false) -> void:
+	set_process(false)
 	graph = g
 	var cfg:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/city_asset_catalog.json"))
 	if cfg is Dictionary:_style_catalog=cfg
-	_make_frontage()
-	_make_street_props()
-	_make_lane_markings()
-	_load_population()
-	_load_real_infill()
-	_load_frontage_fences()
+	if cooperative:await _make_frontage(true)
+	else:_make_frontage()
+	if cooperative:await _make_street_props(true)
+	else:_make_street_props()
+	if cooperative:await _make_lane_markings(true)
+	else:_make_lane_markings()
+	if cooperative:await _load_population(true)
+	else:_load_population()
+	if cooperative:await _load_real_infill(true)
+	else:_load_real_infill()
+	if cooperative:await _load_frontage_fences(true)
+	else:_load_frontage_fences()
+	if cooperative:await _load_district_greenery(true)
+	else:_load_district_greenery()
 	# Antigravity full houses already contain their own balconies and shops.
-	_finish_batches()
+	if cooperative:await _finish_batches(true)
+	else:_finish_batches()
 	_make_pedestrians()
 	for i in 3:
 		var light := OmniLight3D.new()
@@ -150,8 +160,12 @@ func _queue(path: String, xf: Transform3D, lod_group: String = "shared") -> void
 			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"shade":"/buildings/" in path or "/buildings_shophouse/" in path or "/buildings_service/" in path or "/props/tree_" in path or "/vegetation/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
 		_batches[key].transforms.append(xf*entry.xform)
 
-func _finish_batches() -> void:
+func _finish_batches(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	for batch in _batches.values():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var tile_id: Vector2i = batch.tile
 		if not _tiles.has(tile_id):
 			var holder := Node3D.new()
@@ -183,7 +197,8 @@ func _finish_batches() -> void:
 		group.add_child(inst)
 	_batches.clear()
 
-func _make_frontage() -> void:
+func _make_frontage(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var modules_to_place: Array[Dictionary]=[]
 	var reserved_buildings:Dictionary={}
 	for stop in graph.stops:
@@ -192,6 +207,9 @@ func _make_frontage() -> void:
 	# Existing OSM walls and roofs remain the backing mass, so only the front
 	# 0.5–0.8 m of each model extends from the wall into verified clearance.
 	for i in graph.footprints.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var poly: Array = graph.footprints[i]
 		if poly.size()<3:continue
 		var height := float(graph.building_heights[i]) if i<graph.building_heights.size() else 7.0
@@ -258,6 +276,9 @@ func _make_frontage() -> void:
 			reserved[index]=facility
 			facility_facades[facility]=distance
 	for i in modules_to_place.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var entry:Dictionary=modules_to_place[i]
 		var path:String
 		if reserved.has(i):
@@ -303,8 +324,12 @@ func _make_frontage() -> void:
 		facade_types_used[path]=int(facade_types_used.get(path,0))+1
 		placed_facades+=1
 
-func _make_street_props() -> void:
+func _make_street_props(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	for i in graph.street_furniture.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var site: Dictionary = graph.street_furniture[i]
 		var p: Vector3 = graph.point_xz(site.position_xz)
 		var d: Vector3 = graph.point_xz(site.approach_xz)
@@ -336,11 +361,15 @@ func _make_street_props() -> void:
 		placed_props+=1
 
 
-func _make_lane_markings()->void:
+func _make_lane_markings(cooperative:bool=false)->void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var path:=ROOT+"road_details/traffic/road_marking_lane_strip.glb"
 	if not ResourceLoader.exists(path):return
 	# Broken center stripes on wide two-way road segments only; keep junctions clear.
 	for e in graph.edges:
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		if float(e.width_m)<6.5 or not bool(e.allow_ab) or not bool(e.allow_ba):continue
 		var a:Vector3=graph.positions[int(e.a)]
 		var b:Vector3=graph.positions[int(e.b)]
@@ -360,7 +389,8 @@ func _outside_buildings(p: Vector3) -> bool:
 		if Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),poly):return false
 	return true
 
-func _load_population() -> void:
+func _load_population(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var resource:=load("res://assets/zones/osm_city_v2/city_population.tres") as Resource
 	if resource==null:return
 	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
@@ -368,6 +398,9 @@ func _load_population() -> void:
 	_walking_sites=data.get("walks",[])
 	var tile_bodies:Dictionary={}
 	for v in data.get("lots",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var p:=Vector3(float(v[0]),0,float(v[1]))
 		var yaw:=float(v[2])
 		var old_path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[int(v[3])])+".glb"
@@ -410,13 +443,17 @@ func _load_population() -> void:
 
 ## Separately licensed footprint-derived infill. Model heights are approximate.
 ## Shape is a checked rectangle entirely inside the detected footprint, not new roads.
-func _load_real_infill() -> void:
+func _load_real_infill(cooperative:bool=false) -> void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var resource:=load("res://assets/zones/osm_city_v2/real_infill.tres") as Resource
 	if resource==null:return
 	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
 	if not data is Dictionary:return
 	var tile_bodies:Dictionary={}
 	for v in data.get("lots",[])+data.get("context_lots",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		if not v is Array or v.size()!=8:continue
 		var p:=Vector3(float(v[0]),0,float(v[1]))
 		var yaw:=float(v[2])
@@ -467,7 +504,8 @@ func _load_real_infill() -> void:
 
 ## Low walls along otherwise empty land, visible and physically solid.
 ## Source positions screened against every road, bay, walkway and structure.
-func _load_frontage_fences()->void:
+func _load_frontage_fences(cooperative:bool=false)->void:
+	var deadline:=Time.get_ticks_usec()+8000
 	var resource:=load("res://assets/zones/osm_city_v2/real_infill.tres") as Resource
 	if resource==null:return
 	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
@@ -481,6 +519,9 @@ func _load_frontage_fences()->void:
 	material.uv1_scale=Vector3.ONE*.65
 	material.roughness=.92
 	for entry in data.get("frontage_fences",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var p:=Vector3(float(entry[0]),0,float(entry[1]))
 		var basis:=Basis(Vector3.UP,float(entry[2]))
 		var w:=float(entry[3]);var h:=float(entry[4])
@@ -502,6 +543,9 @@ func _load_frontage_fences()->void:
 			batches[tile].append(Transform3D(basis.scaled_local(Vector3(.28,h+.12,.28)),p+basis.x*float(edge)*(w*.5-.14)+Vector3.UP*(h+.12)*.5))
 		batches[tile].append(Transform3D(basis.scaled_local(Vector3(w,.09,.25)),p+Vector3.UP*(h+.04)))
 	for tile in batches:
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var mesh:=BoxMesh.new()
 		mesh.size=Vector3.ONE
 		mesh.material=material
@@ -519,6 +563,9 @@ func _load_frontage_fences()->void:
 	var tree_names:=["tree_saigon_tamarind","tree_saigon_broadleaf","tree_street_small"]
 	var tree_bodies:Dictionary={}
 	for entry in data.get("street_trees",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var p:=Vector3(float(entry[0]),0,float(entry[1]))
 		var variant:=int(entry[2])
 		var path:=V2_ROOT+"props/"+str(tree_names[variant%3])+".glb"
@@ -551,6 +598,40 @@ func _load_frontage_fences()->void:
 		cs.position=p+Vector3.UP
 		tree_bodies[tile].add_child(cs)
 
+func _load_district_greenery(cooperative:bool=false)->void:
+	var res:=load("res://assets/zones/osm_city_v2/district_expansion.tres") as Resource
+	if res==null:return
+	var data:Variant=JSON.parse_string(str(res.get("json_data")))
+	if not data is Dictionary:return
+	# Keep old walking sites byte-for-byte as the prefix. Outer districts now
+	# have their own valid pedestrian paths and the same bounded NPC pool.
+	_walking_sites.append_array(data.get("walks",[]))
+	var deadline:=Time.get_ticks_usec()+8000
+	var names:=["tree_saigon_tamarind","tree_saigon_broadleaf","tree_street_small"]
+	for entry in data.get("trees",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
+		var pos:=Vector3(float(entry[0]),0,float(entry[1]))
+		var variant:=int(entry[3])
+		var path:=V2_ROOT+"props/"+str(names[variant%3])+".glb"
+		var low_path:=V2_ROOT+"lod/props/"+str(names[variant%3])+"_lod2.glb"
+		if variant==2:
+			path=ANTI_ROOT+"vegetation/veg_sidewalk_planter_shrub_06.glb"
+			low_path=_lod_path(path)
+		var data0:=_mesh_data(path)
+		if data0.is_empty():continue
+		var bounds:AABB=data0.aabb
+		var scale_y:=float(entry[2])/maxf(.1,bounds.size.y)
+		if variant==2:scale_y=minf(scale_y,1.35)
+		var basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*scale_y)
+		_queue(path,Transform3D(basis,pos-basis*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)),"near")
+		var low:=_mesh_data(low_path) if ResourceLoader.exists(low_path) else {}
+		if not low.is_empty():
+			var lb:AABB=low.aabb
+			var lsc:=bounds.size.y*scale_y/maxf(.1,lb.size.y)
+			var lbas:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*lsc)
+			_queue(low_path,Transform3D(lbas,pos-lbas*Vector3(lb.get_center().x,lb.position.y,lb.get_center().z)),"far")
 func _make_pedestrians() -> void:
 	# Pool of 24 diverse animated walking NPCs; all positions come from the
 	# validated sidewalk routes. No world-wide character nodes or lane blocking.

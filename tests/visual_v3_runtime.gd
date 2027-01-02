@@ -33,7 +33,7 @@ func _run()->void:
 		instances+=node.multimesh.instance_count
 		all_batched=all_batched and node.visibility_range_end>0 and node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	check(all_batched and instances>10000 and batches<1600,"bounded tiled instancing / no extra shadow draw")
-	check(city.graph.stops.size()==40,"all delivery and service bays retained")
+	check(city.graph.stops.size()==60,"all delivery and service bays retained")
 	check(world.get_node("WorldEnvironment").environment.sky!=null,"procedural sky resource")
 	print("Visual V3 %d/%d PASS • %d mesh instances in %d batches" % [count-failures,count,instances,batches])
 	get_tree().quit(0 if failures==0 else 1)

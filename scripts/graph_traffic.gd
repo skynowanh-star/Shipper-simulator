@@ -35,6 +35,7 @@ func _visual_model(name: String) -> Node3D:
 	return scene.instantiate() as Node3D if scene!=null else null
 
 func _outside_footprint(p:Vector3)->bool:
+	if graph.district_blocked(p,.45):return false
 	# Only officer shoulders are checked; road graph coordinates stay unchanged.
 	for entry in graph.real_infill_rects+graph.context_infill_rects:
 		var offset:Vector3=p-entry.pos

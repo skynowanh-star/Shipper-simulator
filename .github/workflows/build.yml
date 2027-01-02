@@ -218,12 +218,38 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/osm_traffic.tscn
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . --script res://tests/osm_launch.gd
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/osm_city_runtime.tscn
-          for test in test_delivery_feedback.gd test_walk_camera.gd test_combined_candidate.gd; do
+          for test in test_delivery_feedback.gd test_walk_camera.gd test_combined_candidate.gd test_qa140_district.gd; do
             HOME="$(mktemp -d)" XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . --script "res://tools/$test"
           done
           mkdir -p "$RUNNER_TEMP/ios"
           "$GODOT" --headless --path . --export-release "iOS Xcode" "$RUNNER_TEMP/ios/ShipperSimulator.ipa"
           test -d "$RUNNER_TEMP/ios/ShipperSimulator.xcodeproj"
+      - name: Split verified art pack from the iOS core
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile_path="$RUNNER_TEMP/ios/shipper-pck-paths.txt"
+          find "$RUNNER_TEMP/ios" -type f -name 'ShipperSimulator.pck' > "$mapfile_path"
+          [[ "$(wc -l < "$mapfile_path" | tr -d ' ')" == 1 ]]
+          pck_path="$(head -n 1 "$mapfile_path")"
+          mkdir -p build
+          # The remote distribution asset must be published separately on the
+          # approved public release before sharing the IPA. SHA and size are
+          # pinned in this exact iOS core, not trusted from a network manifest.
+          python3 -m unittest discover -s tools/tests -p test_asset_pack_split.py -v
+          python3 tools/split_asset_pack.py "$pck_path" "$RUNNER_TEMP/shipper-core.pck" build/ShipperSimulator-QA1.4.0-9-art.pck \
+            --version qa1.4.0-9 --url https://github.com/skynowanh-star/Shipper-simulator/releases/download/shipper-assets-qa1.4.0-9/ShipperSimulator-QA1.4.0-9-art.pck \
+            --manifest-out build/ShipperSimulator-QA1.4.0-9-art-manifest.json
+          # Test the actual production core and exact downloadable art offline.
+          # The harness seeds only an isolated runner cache; the public endpoint
+          # need not exist until the user approves release asset publication.
+          (
+            cd "$RUNNER_TEMP"
+            HOME="$(mktemp -d)" XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless \
+              --main-pack "$RUNNER_TEMP/shipper-core.pck" --script "$GITHUB_WORKSPACE/tools/test_startup_core.gd" -- \
+              --asset-local-test --seed-pack="$GITHUB_WORKSPACE/build/ShipperSimulator-QA1.4.0-9-art.pck"
+          )
+          mv "$RUNNER_TEMP/shipper-core.pck" "$pck_path"
       - name: Compile iPhone device app (no signing)
         shell: bash
         run: |
@@ -241,12 +267,20 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ipa/Payload" build
           ditto "$RUNNER_TEMP/ios-products/ShipperSimulator.app" "$RUNNER_TEMP/ipa/Payload/ShipperSimulator.app"
-          output="$GITHUB_WORKSPACE/build/ShipperSimulator-QA1.3.0-8-unsigned.ipa"
+          output="$GITHUB_WORKSPACE/build/ShipperSimulator-QA1.4.0-9-unsigned.ipa"
           (cd "$RUNNER_TEMP/ipa" && zip -q -r -y "$output" Payload)
           unzip -t "$output"
       - uses: actions/upload-artifact@v4
         with:
           name: ShipperSimulator-iOS-unsigned
-          path: build/ShipperSimulator-QA1.3.0-8-unsigned.ipa
+          path: build/ShipperSimulator-QA1.4.0-9-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShipperSimulator-iOS-art
+          path: |
+            build/ShipperSimulator-QA1.4.0-9-art.pck
+            build/ShipperSimulator-QA1.4.0-9-art-manifest.json
           if-no-files-found: error
           retention-days: 7

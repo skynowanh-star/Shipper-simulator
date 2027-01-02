@@ -3,6 +3,7 @@ extends "res://scripts/zone.gd"
 ## Separate from the shipping grid: no legacy signal logic operates here.
 const GraphScript := preload("res://scripts/road_graph.gd")
 const VisualCity := preload("res://scripts/visual_city.gd")
+const DistrictScenery := preload("res://scripts/district_scenery.gd")
 const MAP_PATH := "res://assets/zones/osm_city_v2/road_graph.tres"
 var graph = GraphScript.new()
 var _road: ShaderMaterial
@@ -41,7 +42,21 @@ const ASPHALT_ROUGHNESS := preload("res://assets/vendor/polyhaven/asphalt_02/rou
 const BENCH_SCENE := preload("res://assets/vendor/kaykit_citybits/bench.gltf")
 const DUMPSTER_SCENE := preload("res://assets/vendor/kaykit_citybits/dumpster.gltf")
 
-func _build_zone() -> void:
+# Cold boot can opt into cooperative scene setup so the loading UI remains
+# responsive. The ordinary zone/test entry point remains synchronous.
+var defer_startup_build:=false
+var startup_progress:=0.0
+var startup_ready:=false
+func _ready()->void:
+	if not defer_startup_build:_build_zone()
+
+func _build_zone()->void:
+	_build_impl(false)
+
+func build_startup_async()->void:
+	if not startup_ready:await _build_impl(true)
+
+func _build_impl(cooperative:bool)->void:
 	if not graph.load_data(MAP_PATH):
 		push_error("OSM city graph missing or invalid")
 		return
@@ -52,8 +67,13 @@ func _build_zone() -> void:
 	for sign_value in [-1.0,1.0]:
 		_solid("MapBoundary",Vector3(sign_value*extent,0.7,0),Vector3(0.5,1.4,span),Color("#d6bca0"))
 		_solid("MapBoundary",Vector3(0,0.7,sign_value*extent),Vector3(span,1.4,0.5),Color("#d6bca0"))
+	startup_progress=.08
+	var deadline:=Time.get_ticks_usec()+8000
 	var root := get_node("OSMGeometry")
 	for mesh in root.find_children("*","MeshInstance3D",true,false):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		var mi := mesh as MeshInstance3D
 		if "Terrain" in mi.name:
 			if _ground==null:_ground=_street_material(false)
@@ -89,15 +109,29 @@ func _build_zone() -> void:
 			if "Tile" in mi.name:
 				mi.visibility_range_end = 300.0
 				mi.visibility_range_end_margin = 25.0
+	startup_progress=.25
+	var district:=DistrictScenery.new()
+	district.name="DistrictScenery"
+	add_child(district)
+	if cooperative:await district.build(true)
+	else:district.build()
+	startup_progress=.52
 	var remaster := Remaster.new()
 	remaster.name = "VisualRemasterV3"
 	add_child(remaster)
 	var detail := VisualCity.new()
 	detail.name = "VisualCityV2"
 	add_child(detail)
-	detail.setup(graph)
-	remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true)
+	if cooperative:await detail.setup(graph,true)
+	else:detail.setup(graph)
+	startup_progress=.76
+	if cooperative:await remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true,true)
+	else:remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true)
+	startup_progress=.90
 	for i in graph.stops.size():
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
 		_build_bay(i)
 	# Attribution visible in scene; must also be accessible from any shipped map UI.
 	var l := Label3D.new()
@@ -109,6 +143,8 @@ func _build_zone() -> void:
 	l.position = graph.stop_at(11) + Vector3.UP*3.3
 	add_child(l)
 	_attribution_label = l
+	startup_ready=true
+	startup_progress=1.0
 
 func _build_furniture() -> void:
 	for i in mini(graph.street_furniture.size(),18):

@@ -118,8 +118,8 @@ class TestRpgData(unittest.TestCase):
         self.assertEqual({p.name for p in DATA.glob("*.json")},
                          {f"{name}.json" for name in FILES} | {"zones_manifest.json", "shop_catalog.json", "city_asset_catalog.json"})
         shops=json.loads((DATA/"shop_catalog.json").read_text(encoding="utf-8"))["shops"]
-        self.assertEqual(set(map(int,shops)),{0,1,2,3,*range(12,24)})
-        self.assertEqual(len({v["name"] for v in shops.values()}),16)
+        self.assertEqual(set(map(int,shops)),{0,1,2,3,*range(12,24),*range(40,48)})
+        self.assertEqual(len({v["name"] for v in shops.values()}),24)
         self.assertTrue(all(v["products"] and v["shop_facade"] if "shop_facade" in v else v["products"] and v["facade"] for v in shops.values()))
         style=json.loads((DATA/"city_asset_catalog.json").read_text(encoding="utf-8"))
         self.assertEqual(set(style["districts"]),{"commercial","residential","alley"})

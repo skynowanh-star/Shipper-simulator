@@ -85,15 +85,15 @@ func run()->void:
 	bike._physics_process(.02)
 	check(bike._surface_factor<.35,"off-road field no longer gives full-speed shortcut")
 	var people:Dictionary=world.city.delivery_people
-	check(people.size()==36,"all 36 staffed storefronts/doorstep NPCs")
+	check(people.size()==56,"all 56 staffed storefronts/doorstep NPCs")
 	var shop_count:=0
 	var npc_count:=0
 	for id in config.delivery_stop_ids():
 		var f=world.city.get_node("DeliveryFrontage_%d"%id)
 		if config.stop_kind(id)=="pickup" and f.has_node("WindowDisplay") and f.has_node("Product2_6"):shop_count+=1
 		if f.has_node("DeliveryPerson/DeliveryPersonCollision") and f.get_node("DeliveryPerson").global_position.distance_to(config.stop_frontage(id))<1.2:npc_count+=1
-	check(shop_count==16,"all 16 pickups have displayed products storefront")
-	check(npc_count==36,"all NPCs physical, close to actual doorway")
+	check(shop_count==24,"all 24 pickups have displayed products storefront")
+	check(npc_count==56,"all NPCs physical, close to actual doorway")
 	if not state.has_character():state.create_character("QA delivery","Xanh ngọc","59-QA","Sài Gòn")
 	state.resume_game()
 	state.start_shift_now()
