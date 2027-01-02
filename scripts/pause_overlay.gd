@@ -69,7 +69,7 @@ func close() -> void:
 	_owned_pause = false
 	hide()
 	get_tree().paused = _saved_pause
-	_hud.touch_controls.set_enabled(GameState.running and GameState.phase == "work")
+	_hud.touch_controls.set_enabled(GameState.running and (GameState.phase == "work" or (_hud.player.get_parent().has_method("is_on_foot") and _hud.player.get_parent().is_on_foot())))
 	closed.emit()
 
 func open_map() -> void:
@@ -135,6 +135,7 @@ func open_settings() -> void:
 	_add_slider(left, "steering", "Độ nhạy tay lái", 0.5, 1.5, 0.05)
 	_add_slider(left, "button_size", "Kích thước nút", 0.8, 1.15, 0.05)
 	_add_slider(left, "camera", "Độ nhạy camera", 0.5, 1.5, 0.05)
+	_add_choice(left, "camera_view", "Góc nhìn", ["Thứ nhất • Qua mắt nhân vật", "Thứ ba • Sau nhân vật"], [1, 3])
 	_add_choice(left, "quality", "Đồ họa", ["Thấp • 65%", "Vừa • 85%", "Cao • 100%"], [0, 1, 2])
 	_add_choice(left, "fps", "Giới hạn FPS", ["30 • tiết kiệm pin", "60 • mượt"], [30, 60])
 	var right := VBoxContainer.new()
@@ -148,7 +149,7 @@ func open_settings() -> void:
 	_add_slider(right, "effects", "Hiệu ứng đơn hàng", 0.0, 1.0, 0.05)
 	_hud._make_label(right, "Mẹo: vuốt vùng trống để nhìn xung quanh.\nCamera tự quay về sau xe khi thả tay.", 14, _hud.COL_MUTED)
 	_hud._make_label(right, "NGUỒN DỮ LIỆU BẢN ĐỒ & GIẤY PHÉP", 16, Color("#5eead4"), true)
-	var sources:Label=_hud._make_label(right, "© OpenStreetMap contributors — ODbL\nopenstreetmap.org/copyright\nMicrosoft Global ML Building Footprints — CDLA Permissive 2.0\ngithub.com/microsoft/GlobalMLBuildingFootprints\nDấu chân công trình từ ảnh vệ tinh; một phần nhà phố được mô phỏng. Không phải bản đồ dẫn đường.", 13, _hud.COL_MUTED)
+	var sources:Label=_hud._make_label(right, "© OpenStreetMap contributors — ODbL\nopenstreetmap.org/copyright\nMicrosoft Global ML Building Footprints — CDLA Permissive 2.0\ngithub.com/microsoft/GlobalMLBuildingFootprints\nDấu chân công trình từ ảnh vệ tinh; một phần nhà phố được mô phỏng. Không phải bản đồ dẫn đường.\nAsset: Antigravity V1 (original commercial use), Antigravity V2 (CC0-1.0), Muse V1 (original commercial use). Biển hiệu và khách hàng hư cấu.", 13, _hud.COL_MUTED)
 	sources.name="MapDataCredits"
 	sources.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	# Offline license bundled with the distributed footprint-derived data.
@@ -157,6 +158,14 @@ func open_settings() -> void:
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	notice.hide()
 	_hud._button_in(right,"XEM GIẤY PHÉP CDLA",func():notice.visible=not notice.visible,false)
+	var asset_license:Label=_hud._make_label(right,
+		"Antigravity V1 • 1d79dd6\n"+FileAccess.get_file_as_string("res://assets/antigravity_v1/licenses/LICENSES.md")
+		+"\nAntigravity V2 • 681ebc2\n"+FileAccess.get_file_as_string("res://assets/visual_antigravity/licenses/LICENSES.md")
+		+"\nMuse • V1\n"+FileAccess.get_file_as_string("res://assets/muse_selected/LICENSES.md"),12,_hud.COL_MUTED)
+	asset_license.name="AssetLicenseText"
+	asset_license.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	asset_license.hide()
+	_hud._button_in(right,"XEM NGUỒN ASSET",func():asset_license.visible=not asset_license.visible,false)
 
 	_hud._button_in(_body, "KHÔI PHỤC MẶC ĐỊNH", func():
 		GameSettings.reset_preferences()

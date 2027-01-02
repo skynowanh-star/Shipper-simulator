@@ -116,7 +116,16 @@ class TestRpgData(unittest.TestCase):
             self.assertIn('assets/zones/osm_city_v2/ATTRIBUTION.md', includes)
         self.assertIn('data/README.md', presets)
         self.assertEqual({p.name for p in DATA.glob("*.json")},
-                         {f"{name}.json" for name in FILES} | {"zones_manifest.json"})
+                         {f"{name}.json" for name in FILES} | {"zones_manifest.json", "shop_catalog.json", "city_asset_catalog.json"})
+        shops=json.loads((DATA/"shop_catalog.json").read_text(encoding="utf-8"))["shops"]
+        self.assertEqual(set(map(int,shops)),{0,1,2,3,*range(12,24)})
+        self.assertEqual(len({v["name"] for v in shops.values()}),16)
+        self.assertTrue(all(v["products"] and v["shop_facade"] if "shop_facade" in v else v["products"] and v["facade"] for v in shops.values()))
+        style=json.loads((DATA/"city_asset_catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(style["districts"]),{"commercial","residential","alley"})
+        for pools in style["districts"].values():
+            for key,ids in pools.items():
+                self.assertTrue(ids and all(0<=i<len(style[key]) for i in ids))
         for name, doc in self.data.items():
             with self.subTest(file=name):
                 self.keys(doc, "schema_version", "currency", "balance_note")

@@ -39,6 +39,115 @@ var _camera_yaw := 0.0
 var _camera_touch := -1
 var _camera_mouse := false
 var _camera_hold := 0.0
+const FootScript:=preload("res://scripts/on_foot.gd")
+var foot_actor:CharacterBody3D
+var _foot_active:=false
+
+func is_on_foot()->bool:return _foot_active
+func camera_is_first()->bool:return int(GameSettings.values.get("camera_view",3))==1
+func active_actor()->CharacterBody3D:return foot_actor if _foot_active and is_instance_valid(foot_actor) else player
+func toggle_camera()->void:
+	GameSettings.set_preference("camera_view",3 if camera_is_first() else 1)
+	GameSettings.save_preferences()
+	_snap_camera()
+	_sync_avatar_view()
+func _sync_avatar_view()->void:
+	if is_instance_valid(foot_actor):foot_actor.set_first_person(camera_is_first())
+	if is_instance_valid(player):
+		var adapter=player.get_node_or_null("Visual/VisualBikeAdapter")
+		if adapter!=null:adapter.set_rider_view(not _foot_active,camera_is_first() and not _foot_active)
+
+func _foot_clear_position()->Variant:
+	var q:=PhysicsShapeQueryParameters3D.new()
+	var shape:=CapsuleShape3D.new()
+	shape.radius=.28
+	shape.height=1.75
+	q.shape=shape
+	if is_instance_valid(foot_actor):q.exclude=[foot_actor.get_rid()]
+	for distance in [2.8,3.4,4.2,2.0]:
+		for offset in [Vector3.BACK,Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3(1,0,1).normalized(),Vector3(-1,0,1).normalized()]:
+			var p:Vector3=player.position+player.transform.basis*offset*float(distance)
+			p.y=.03
+			var extent:=_camera_extent()
+			if absf(p.x)>extent-2.0 or absf(p.z)>extent-2.0:continue
+			q.transform=Transform3D(Basis.IDENTITY,p+Vector3.UP*.875)
+			if not get_world_3d().direct_space_state.intersect_shape(q,5).is_empty():continue
+			var ray:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*.9,player.position+Vector3.UP*.9)
+			var excluded:Array[RID]=[player.get_rid()]
+			if is_instance_valid(foot_actor):excluded.append(foot_actor.get_rid())
+			ray.exclude=excluded
+			if get_world_3d().direct_space_state.intersect_ray(ray).is_empty():return p
+	return null
+
+func begin_walk_to_bike()->bool:
+	if not GameState.running or GameState.phase not in ["morning","work"] or _foot_active or absf(player.speed)>.8:return false
+	if not is_instance_valid(foot_actor):
+		foot_actor=FootScript.new()
+		foot_actor.name="MainShipper"
+		add_child(foot_actor)
+		foot_actor.touch_controls=hud.touch_controls
+	var start:Variant=_foot_clear_position()
+	if start==null:
+		hud.show_message("Hãy đỗ xe chỗ trống trước khi xuống.")
+		return false
+	foot_actor.position=start
+	var d:Vector3=player.position-foot_actor.position
+	foot_actor.rotation.y=atan2(-d.x,-d.z)
+	_foot_active=true
+	player.speed=0.0
+	player.velocity=Vector3.ZERO
+	player.set_physics_process(false)
+	foot_actor.set_enabled(true)
+	hud.minimap_ctrl.set("player",foot_actor)
+	hud.touch_controls.release_all()
+	hud.touch_controls.set_enabled(true)
+	_sync_avatar_view()
+	_snap_camera()
+	hud._refresh()
+	return true
+
+func can_mount()->bool:
+	return _foot_active and is_instance_valid(foot_actor) and foot_actor.global_position.distance_to(player.global_position)<=2.0
+
+func _end_walk()->void:
+	_foot_active=false
+	if is_instance_valid(foot_actor):foot_actor.set_enabled(false)
+	player.set_physics_process(true)
+	hud.minimap_ctrl.set("player",player)
+	hud.touch_controls.release_all()
+	_sync_avatar_view()
+
+func toggle_mount()->void:
+	if not GameState.running or GameState.phase not in ["morning","work"]:return
+	if not _foot_active:
+		begin_walk_to_bike()
+		return
+	if not can_mount():
+		hud.show_message("Đi lại gần xe để lên xe.")
+		return
+	_end_walk()
+	if GameState.phase=="morning":
+		if GameState.start_shift_now() and GameState.order.is_empty():orders.generate_offer()
+	_snap_camera()
+	hud._refresh()
+
+func at_order_door(index:int)->bool:
+	if index<0:return false
+	if not _foot_active:return Config.is_at_delivery_stop(index,player.position)
+	if not city.has_method("delivery_spoken") or not city.delivery_people.has(index):return false
+	var npc:Node3D=city.delivery_people[index]
+	if foot_actor.global_position.distance_to(npc.global_position)>=1.65 or player.global_position.distance_to(Config.stop_position(index))>=15.0:return false
+	# A courier on foot must have parked at the door or on a legal shoulder.
+	if not Config.is_at_delivery_stop(index,player.position):
+		var road:Dictionary=Config.active_road_graph.nearest_edge(player.position)
+		if road.is_empty() or float(road.distance)<float(road.edge.width_m)*.5+.35:return false
+	var query:=PhysicsRayQueryParameters3D.create(foot_actor.global_position+Vector3.UP*.85,npc.global_position+Vector3.UP*.85)
+	var excluded:Array[RID]=[foot_actor.get_rid(),player.get_rid()]
+	var body:=npc.get_node_or_null("DeliveryPersonCollision") as StaticBody3D
+	if body!=null:excluded.append(body.get_rid())
+	query.exclude=excluded
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
 
 static func preferred_landscape_orientation(os_name: String = OS.get_name()) -> DisplayServer.ScreenOrientation:
 	# On iPhone, Godot maps SCREEN_REVERSE_LANDSCAPE to UIInterfaceOrientationLandscapeRight
@@ -290,6 +399,7 @@ func _make_rain_multimesh(drop_mesh: BoxMesh, rng: RandomNumberGenerator, count:
 	return holder
 
 func _on_phase_changed(_phase: String) -> void:
+	if _foot_active and _phase not in ["morning","work"]:_end_walk()
 	_apply_profile()
 	_sync_environment(false)
 	var want_room := GameState.running and GameState.phase == "room"
@@ -343,7 +453,7 @@ func _update_3d_labels() -> void:
 		return
 	var active_idx: int = orders.target_index() if marker.visible else -1
 	if city != null and city.has_method("update_stop_labels"):
-		city.update_stop_labels(player.global_position, camera.global_position, active_idx)
+		city.update_stop_labels(active_actor().global_position, camera.global_position, active_idx)
 	if marker.visible:
 		var lod := CityScript.compute_label_lod(marker.global_position, marker_label.global_position, player.global_position, camera.global_position, true)
 		marker_label.visible = bool(lod["visible"])
@@ -352,7 +462,12 @@ func _update_3d_labels() -> void:
 			var a := float(lod["alpha"])
 			marker_label.modulate = Color(_marker_base_color.r, _marker_base_color.g, _marker_base_color.b, a)
 			marker_label.outline_modulate = Color(0.06, 0.13, 0.16, a)
-		var bike_dist := Vector2(marker.global_position.x - player.global_position.x, marker.global_position.z - player.global_position.z).length()
+		var viewer:=active_actor()
+		var bike_dist := Vector2(marker.global_position.x - viewer.global_position.x, marker.global_position.z - viewer.global_position.z).length()
+		# A navigation beam is helpful at a distance, but should not cover
+		# the rider, customer or shop when actually parked at the destination.
+		marker_beam.visible=bike_dist>12.0
+		if bike_dist<5.0:marker_label.visible=false
 		var beam_mat := marker_beam.get_active_material(0) as StandardMaterial3D
 		if beam_mat != null:
 			var near_beam := clampf((bike_dist - 2.5) / 8.0, 0.32, 1.0)
@@ -450,9 +565,10 @@ func _sync_environment(force: bool) -> void:
 
 func _apply_visual_preferences() -> void:
 	GameSettings.apply_city_quality($Sun, $WorldEnvironment.environment, Config.active_road_graph != null and not (GameState.running and GameState.phase == "room"))
+	_sync_avatar_view()
 
 func _camera_can_drag() -> bool:
-	return is_instance_valid(hud) and is_instance_valid(hud.job_popup) and GameState.running and GameState.phase == "work" and not get_tree().paused and not hud.job_popup.visible
+	return is_instance_valid(hud) and is_instance_valid(hud.job_popup) and GameState.running and (GameState.phase == "work" or _foot_active) and not get_tree().paused and not hud.job_popup.visible
 
 # New camera gestures begin only on free scene space after HUD has handled controls.
 # Once a finger starts an orbit, it owns that gesture until release/cancel.
@@ -496,11 +612,12 @@ func _camera_extent() -> float:
 
 func _safe_follow_camera(desired: Vector3) -> Vector3:
 	var candidate := constrain_camera(desired, _camera_extent())
-	var origin: Vector3 = player.position + Vector3.UP * 1.55
+	var actor:=active_actor()
+	var origin: Vector3 = actor.position + Vector3.UP * 1.55
 	if origin.distance_to(candidate) < 0.2:
 		return candidate
 	var query := PhysicsRayQueryParameters3D.create(origin, candidate)
-	query.exclude = [player.get_rid()]
+	query.exclude = [player.get_rid(),actor.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		var direction := (candidate - origin).normalized()
@@ -518,9 +635,26 @@ func _snap_camera() -> void:
 		camera.position = room.get_camera_position()
 		camera.look_at(room.get_camera_target())
 	else:
-		camera.fov = 65.0
-		camera.position = _safe_follow_camera(player.position + player.transform.basis.z * 6.0 + Vector3.UP * 3.5)
-		camera.look_at(player.position + Vector3.UP * 1.35 - player.transform.basis.z * 1.15)
+		_set_travel_camera(1.0)
+	_sync_avatar_view()
+
+func _set_travel_camera(alpha:float)->void:
+	var actor:=active_actor()
+	var back:Vector3=actor.transform.basis.z.rotated(Vector3.UP,_camera_yaw)
+	if camera_is_first():
+		_camera_yaw=clampf(_camera_yaw,-PI*.40,PI*.40)
+		back=actor.transform.basis.z.rotated(Vector3.UP,_camera_yaw)
+		camera.fov=80.0 if _foot_active else 85.0
+		var eye:Vector3=actor.position+Vector3.UP*(1.65 if _foot_active else 1.58)+actor.transform.basis.z*(-.11 if _foot_active else .24)
+		camera.position=_safe_follow_camera(eye)
+		# Look slightly down on a bike, enough to see the actual handlebars.
+		camera.look_at(camera.position-back*5.0-Vector3.UP*(.60 if _foot_active else 1.65))
+	else:
+		camera.fov=65.0
+		var pull:=clampf(absf(float(actor.speed))/17.0,0.0,1.0)
+		var desired:Vector3=actor.position+back*(3.7 if _foot_active else 6.0+pull*1.1)+Vector3.UP*(2.6 if _foot_active else 3.5+pull*.4)
+		camera.position=_safe_follow_camera(camera.position.lerp(_safe_follow_camera(desired),alpha))
+		camera.look_at(actor.position+Vector3.UP*1.35-back*(.6 if _foot_active else 1.15+pull*.8))
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
@@ -540,16 +674,11 @@ func _process(delta: float) -> void:
 		camera.position = room.get_camera_position() + Vector3(sin(_pulse_time * 0.45) * 0.08, 0.0, cos(_pulse_time * 0.45) * 0.06)
 		camera.look_at(room.get_camera_target())
 	else:
-		var speed_pull := clampf(absf(float(player.speed)) / 17.0, 0.0, 1.0)
 		if _camera_touch < 0 and not _camera_mouse:
 			_camera_hold = maxf(0.0, _camera_hold - delta)
 			if _camera_hold <= 0.0:
 				_camera_yaw = lerp_angle(_camera_yaw, 0.0, 1.0 - exp(-delta * 4.0))
-		var camera_back: Vector3 = player.transform.basis.z.rotated(Vector3.UP, _camera_yaw)
-		var desired: Vector3 = player.position + camera_back * (6.0 + speed_pull * 1.1) + Vector3.UP * (3.5 + speed_pull * 0.4)
-		camera.position = _safe_follow_camera(camera.position.lerp(_safe_follow_camera(desired), 1.0 - exp(-delta * 8.0)))
-		camera.look_at(player.position + Vector3.UP * 1.35 - camera_back * (1.15 + speed_pull * 0.8))
-
+		_set_travel_camera(1.0-exp(-delta*8.0))
 	if rain_fx.visible and _rain_layer_a != null and _rain_layer_b != null:
 		for layer: Node3D in [_rain_layer_a, _rain_layer_b]:
 			layer.position.y -= delta * 15.5
@@ -562,13 +691,41 @@ func _process(delta: float) -> void:
 		marker_label.position.y = 4.85 + sin(_pulse_time * 3.2) * 0.16
 
 	_update_3d_labels()
+	if city.has_method("refresh_delivery_people"):
+		city.refresh_delivery_people(active_actor().global_position,orders.target_index(),str(GameState.order.get("stage","")),str(GameState.order.get("customer_name","")),delta)
 	_check_boundary(delta)
 
-	if GameState.running and GameState.phase == "work" and Input.is_action_just_pressed("interact"):
+	if GameState.running and (GameState.phase == "work" or _foot_active) and Input.is_action_just_pressed("interact"):
 		_interact()
 
 func _interact() -> void:
-	if not GameState.running or GameState.phase != "work":
+	if not GameState.running:return
+	if _foot_active and GameState.phase=="morning":
+		toggle_mount()
+		return
+	if GameState.phase!="work":return
+	# In the real city, arrival is not a handoff by proximity alone. Talk to
+	# the physical person at the door, then confirm the parcel exchange.
+	var index:int=orders.target_index()
+	var stage:=str(GameState.order.get("stage",""))
+	if city.has_method("begin_delivery_chat") and index>=0 and at_order_door(index):
+		if absf(active_actor().speed)>.8:
+			hud.show_message("Dừng lại trước khi nhận hoặc giao hàng.")
+			return
+		if not city.delivery_spoken(index,stage):
+			if not city.begin_delivery_chat(index,stage):return
+			var pickup:=stage=="pickup"
+			var speaker:=Config.stop_name(index) if pickup else str(GameState.order.get("customer_name","Khách nhận"))
+			hud.show_npc_dialogue({"context":"restaurant" if pickup else "customer","speaker":speaker,"line":"Chào em, đơn hàng chuẩn bị xong rồi. Nhận hàng nhé!" if pickup else "Chào bạn! Đúng đơn của tôi rồi, giao hàng giúp nhé.","duration":5.0})
+			return
+		city.end_delivery_chat(index)
+		orders.interact_at(Config.stop_position(index) if _foot_active else player.position)
+		if not _foot_active:player.trigger_interact_anim()
+		return
+	if _foot_active:
+		if can_mount():toggle_mount()
+		elif stage=="offer":orders.interact_at(foot_actor.position)
+		else:hud.show_message("Đến người nhận hoặc quay lại xe.")
 		return
 	# Đơn đề nghị luôn ưu tiên (NHẬN ĐƠN không phụ thuộc vị trí); còn lại ưu tiên dịch vụ nếu đang đứng trong tầm.
 	if str(GameState.order.get("stage", "")) != "offer" and services.try_interact(player.position):

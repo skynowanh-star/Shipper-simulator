@@ -389,10 +389,34 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	collider.shape=shape
 	collider.position=Vector3.UP*(dims.y*.5+.025)
 	body.add_child(collider)
-	var packed:=load("res://assets/pho/%s.glb"%FLEET[kind]) as PackedScene
+	var anti2:={"ai_sedan_vietnam":"car_sedan_vios","ai_hatchback_kaykit_cc0":"car_hatch_i10","ai_delivery_truck_small":"truck_delivery_vn"}
+	var path_visual:="res://assets/pho/%s.glb"%FLEET[kind]
+	if anti2.has(kind):
+		var selected:String=str(anti2[kind])
+		if kind=="ai_sedan_vietnam" and i%2==0:selected="car_taxi_saigon"
+		path_visual="res://assets/visual_antigravity/lod/vehicles/"+selected+"_lod1.glb"
+	var packed:=load(path_visual) as PackedScene
 	if packed!=null:
 		var visual:=packed.instantiate() as Node3D
 		body.add_child(visual)
+		if anti2.has(kind):
+			var bounds:=AABB()
+			var first:=true
+			for part in visual.find_children("*","MeshInstance3D",true,false):
+				var mi:=part as MeshInstance3D
+				var xform:Transform3D=visual.transform.affine_inverse()*mi.transform
+				# Descendant transform chain, no global transform until parent enters tree.
+				xform=mi.transform
+				var ancestor:=mi.get_parent()
+				while ancestor is Node3D and ancestor!=visual:
+					xform=ancestor.transform*xform
+					ancestor=ancestor.get_parent()
+				var box:=xform*mi.mesh.get_aabb()
+				bounds=box if first else bounds.merge(box)
+				first=false
+			if not first:
+				visual.scale=Vector3(dims.x/bounds.size.x,dims.y/bounds.size.y,dims.z/bounds.size.z)
+				visual.position=-Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*visual.scale
 		for node in visual.find_children("*","MeshInstance3D",true,false):
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			node.visibility_range_end=94.0
@@ -409,7 +433,13 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	var dir:Vector3=(path[(start_idx+1)%path.size()]-body.position).normalized()
 	body.rotation.y=atan2(-dir.x,-dir.z)
 	add_child(body)
-	vehicles.append({"wheels":body.find_children("Wheel*","Node3D",true,false),"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
+	var wheels:=body.find_children("Wheel*","Node3D",true,false)
+	if anti2.has(kind):
+		wheels=[]
+		for name in ["wheel_fl","wheel_fr","wheel_rl","wheel_rr"]:
+			var wheel:=body.find_child(name,true,false)
+			if wheel!=null:wheels.append(wheel)
+	vehicles.append({"wheels":wheels,"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
 
 func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	var body:Node3D=veh.body

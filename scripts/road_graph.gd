@@ -113,6 +113,19 @@ func load_data(path: String) -> bool:
 		var kind:=str(stop.get("kind",""))
 		if id<4 and kind!="pickup" or id>=4 and id<8 and kind!="dropoff" or id>=8 and id<11 and kind!="service" or id==11 and kind!="spawn" or id>11 and kind not in ["pickup","dropoff"]: return false
 		stops.append(stop)
+	# Optional editable fictional shop catalog keyed by stable stop IDs.
+	if path.ends_with("osm_city_v2/road_graph.tres"):
+		var catalog:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/shop_catalog.json"))
+		if catalog is Dictionary:
+			for stop in stops:
+				if str(stop.kind)!="pickup":continue
+				var entry:Variant=catalog.get("shops",{}).get(str(int(stop.id)),{})
+				if entry is Dictionary and not entry.is_empty():
+					stop["name"]=str(entry.get("name",stop.name))
+					stop["shop_category"]=str(entry.get("category","food"))
+					stop["products"]=entry.get("products",[])
+					stop["shop_color"]=str(entry.get("color","#a36c35"))
+					stop["shop_facade"]=str(entry.get("facade",""))
 	for polygon in raw.get("building_footprints_xz", []):
 		if not polygon is Array or polygon.size()<3: return false
 		var lo := Vector2(INF,INF)

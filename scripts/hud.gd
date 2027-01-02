@@ -57,6 +57,8 @@ var integrity_val: Label
 
 # Top-right minimap card
 var minimap_card: PanelContainer
+var camera_view_btn:Button
+var vehicle_mount_btn:Button
 var minimap_ctrl: Control
 var nav_direction_label: Label
 
@@ -300,7 +302,7 @@ func _build_order_card() -> void:
 	order_detail_label = _make_label(vbox, "Kiểm tra xăng và sẵn sàng nhận đơn.", 14, COL_MUTED)
 	order_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	start_shift_button = _button_in(vbox, "VÀO CA NGAY • 07:00", _start_shift_now, true)
+	start_shift_button = _button_in(vbox, "ĐI LẤY XE • 07:00", _start_shift_now, true)
 	start_shift_button.hide()
 	quality_row = HBoxContainer.new()
 	quality_row.add_theme_constant_override("separation", 10)
@@ -315,6 +317,10 @@ func _build_order_card() -> void:
 	integrity_val = m_int[1]
 
 func _start_shift_now() -> void:
+	var world:=player.get_parent()
+	if Config.active_road_graph!=null and world.has_method("begin_walk_to_bike"):
+		world.begin_walk_to_bike()
+		return
 	if GameState.start_shift_now() and GameState.order.is_empty():
 		orders.generate_offer()
 
@@ -367,6 +373,24 @@ func _build_minimap_card() -> void:
 	_apply_button_theme(_settings_btn, COL_BG_ELEV, Color("#1f5a68"), 14)
 	_settings_btn.pressed.connect(_open_settings)
 	vbox.add_child(_settings_btn)
+	var view_actions:=HBoxContainer.new()
+	vbox.add_child(view_actions)
+	camera_view_btn=Button.new()
+	camera_view_btn.name="CameraViewButton"
+	camera_view_btn.text="GÓC 3"
+	camera_view_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_apply_button_theme(camera_view_btn,COL_BG_ELEV,Color("#1f5a68"),12)
+	camera_view_btn.pressed.connect(func():
+		if player.get_parent().has_method("toggle_camera"):player.get_parent().toggle_camera())
+	view_actions.add_child(camera_view_btn)
+	vehicle_mount_btn=Button.new()
+	vehicle_mount_btn.name="MountBikeButton"
+	vehicle_mount_btn.text="XUỐNG"
+	vehicle_mount_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_apply_button_theme(vehicle_mount_btn,COL_BG_ELEV,Color("#1f5a68"),12)
+	vehicle_mount_btn.pressed.connect(func():
+		if player.get_parent().has_method("toggle_mount"):player.get_parent().toggle_mount())
+	view_actions.add_child(vehicle_mount_btn)
 
 func _open_map() -> void:
 	if is_instance_valid(pause_overlay) and work_ui.visible and not job_popup.visible:
@@ -524,7 +548,7 @@ func close_job_popup() -> void:
 	if is_instance_valid(job_popup) and job_popup.visible:
 		job_popup.hide()
 	if is_instance_valid(touch_controls):
-		touch_controls.set_enabled(GameState.running and GameState.phase == "work")
+		touch_controls.set_enabled(GameState.running and (GameState.phase == "work" or (player.get_parent().has_method("is_on_foot") and player.get_parent().is_on_foot())))
 
 func _job_summary_text(job_id: String) -> String:
 	var cfg: Dictionary = Config.JOBS.get(job_id, {})
@@ -1213,7 +1237,7 @@ func _update_work() -> void:
 		order_deadline_label.text = "07:00 mở app"
 		order_title_label.text = str(story.get("title", "Chuẩn bị vào ca giao hàng"))
 		order_detail_label.text = str(story.get("summary", "Làm quen tay lái hoặc đổ thêm xăng trước giờ cao điểm."))
-		nav_direction_label.text = "Bấm VÀO CA NGAY để bắt đầu"
+		nav_direction_label.text = "Bấm ĐI LẤY XE để bắt đầu"
 		order_card_style.border_color = COL_BORDER
 	elif order.is_empty():
 		quality_row.hide()
@@ -1241,6 +1265,7 @@ func _update_work() -> void:
 		order_detail_label.text = "%.1f km  •  Công %s  •  Tip tối đa %s" % [
 			float(order.km), _vnd(int(order.pay)), _vnd(int(order.tip))
 		]
+		if order.has("item_name"):order_detail_label.text=str(order.item_name)+" • "+order_detail_label.text
 		action_label.text = "NHẬN ĐƠN"
 		nav_direction_label.text = "Xem lộ trình • Nhấn NHẬN"
 		order_card_style.border_color = Color("#f59e0b")
@@ -1266,6 +1291,7 @@ func _update_work() -> void:
 		order_deadline_label.text = "Hẹn %s" % Config.clock_text(float(order.deadline))
 		order_title_label.text = Config.stop_name(index) if is_pickup else Config.order_destination_label(order)
 		order_detail_label.text = ("Cách %.0fm  •  %s" % [dist, "Đã vào điểm dừng!" if in_range else dir_arrow])
+		if order.has("item_name"):order_detail_label.text=str(order.item_name)+" • "+order_detail_label.text
 
 		quality_row.visible = not is_pickup
 		if not is_pickup:
@@ -1277,6 +1303,11 @@ func _update_work() -> void:
 		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else ("%s • %.0fm" % [dir_arrow, dist])
 		var verb:="LẤY " if is_pickup else "GIAO "
 		action_label.text=("✓ " if in_range else "")+verb+("MÓN" if GameState.job=="food_shipper" else "HÀNG")
+		var city:Node=get_tree().current_scene.get_node_or_null("City") if get_tree().current_scene!=null else null
+		if in_range and city!=null and city.has_method("delivery_spoken") and not city.delivery_spoken(index,str(order.stage)):
+			action_label.text="NÓI CHUYỆN"
+		if in_range and absf(player.speed)>.8:
+			action_label.text="DỪNG XE"
 		var accent := Color("#f59e0b") if is_pickup else COL_PRIMARY_HI
 		order_card_style.border_color = accent
 		if _action_rect_style != null:
@@ -1298,6 +1329,31 @@ func _update_work() -> void:
 				var scol := Color(str(Config.SERVICES[svc].color))
 				_action_rect_style.bg_color = scol.darkened(0.25)
 				_action_rect_style.border_color = Color.WHITE
+
+	# View controls and actual foot interaction, independent of the parked bike HUD.
+	var world:=player.get_parent()
+	var walking:bool=world.is_on_foot() if world.has_method("is_on_foot") else false
+	camera_view_btn.text="GÓC 1" if world.has_method("camera_is_first") and world.camera_is_first() else "GÓC 3"
+	vehicle_mount_btn.text="LÊN XE" if walking else ("LẤY XE" if GameState.phase=="morning" else "XUỐNG")
+	for pad_name in ["gas","brake"]:
+		var pad:=touch_controls.get_node_or_null(pad_name)
+		if pad!=null and pad.get_child_count()>0:
+			pad.get_child(0).text=("ĐI TỚI ▲" if walking else "GA ▲") if pad_name=="gas" else ("DỪNG" if walking else "PHANH")
+	if walking:
+		start_shift_button.visible=false
+		var target:int=orders.target_index()
+		var at_door:bool=world.at_order_door(target) if target>=0 else false
+		if GameState.phase=="morning":
+			order_title_label.text="Đi bộ đến xe máy"
+			order_detail_label.text="Cách xe %.1fm. Lên xe để vào ca." % world.foot_actor.global_position.distance_to(player.global_position)
+			nav_direction_label.text="ĐẾN XE CỦA MÌNH"
+		var mount_near:bool=world.can_mount()
+		action_label.get_parent().visible=at_door or mount_near or str(order.get("stage",""))=="offer"
+		if at_door:
+			action_label.text=("GIAO HÀNG" if str(order.stage)=="delivery" else "NHẬN HÀNG") if world.city.delivery_spoken(target,str(order.stage)) else "NÓI CHUYỆN"
+		elif mount_near:action_label.text="LÊN XE"
+		elif str(order.get("stage",""))=="offer":action_label.text="NHẬN ĐƠN"
+		speed_label.text="ĐI BỘ • %d km/h"%roundi(absf(world.foot_actor.speed)*3.6)
 
 func _nearby_service(pos: Vector3) -> String:
 	var best := ""

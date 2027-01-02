@@ -1,6 +1,6 @@
 extends Node3D
-## Tile-batched street detail, strictly decorative. The OSM collision and road graph
-## remain authoritative. No model gets a collider that can block a delivery bay.
+## Tile-batched visual city; solid building bodies and graph remain authoritative.
+## Decorative street objects may not block delivery bays.
 const ROOT := "res://assets/runtime_visuals/"
 const BUILDINGS := [
 	"kho_nho_giao_hang_1f","nha_ong_dan_cu_3f","shophouse_banh_mi_2f",
@@ -19,6 +19,43 @@ const VARIETY_PEOPLE := [
 const PROPS := ["prop_power_pole_saigon","prop_street_tree_saigon","prop_banh_mi_cart","prop_signboard_vertical","prop_kaykit_delivery_crates_cc0","prop_kaykit_bench_cc0","prop_kaykit_dumpster_cc0"]
 const ROAD_PROPS := ["utility_pole_wires_vn","street_lamp_modern_vn","prop_trash_bin_vn","prop_street_vendor_cart","prop_eatery_table_stools","prop_parked_motorbike_curved","prop_urban_tree_bush","prop_terracotta_planter","prop_street_fence_railing","drain_manhole_grate"]
 const PEOPLE := ["npc_pedestrian_office","npc_pedestrian_student","npc_pedestrian_non_la"]
+# Reviewed Antigravity pack is a local visual candidate. Existing geometry,
+# collision footprints, delivery addresses and graph stay authoritative.
+const ANTI_ROOT:="res://assets/antigravity_v1/models/"
+const V2_ROOT:="res://assets/visual_antigravity/"
+const V2_HOUSES:=[
+	"bldg_tubehouse_old_4f","bldg_tubehouse_modern_4f","bldg_tubehouse_colonial_3f",
+	"bldg_tubehouse_mint_3f","bldg_tubehouse_narrow_5f","bldg_shop_comtam",
+	"bldg_shop_cafe","bldg_shop_milktea","bldg_shop_convenience_24h",
+	"bldg_shop_motorbike_repair","bldg_shop_pho","bldg_boarding_alley",
+]
+const ANTI_HOUSES:=[
+	"bld_grocery_taphoa_11","bld_pho_restaurant_06","bld_shophouse_modern_03",
+	"bld_shophouse_old_colonial_01","bld_shophouse_modern_04","bld_shophouse_old_tube_02",
+	"bld_alley_house_15","bld_banh_mi_shop_08","bld_minimart_12",
+	"bld_com_tam_eatery_07","bld_cafe_vintage_09","bld_cafe_modern_10",
+	"bld_tube_narrow_05","bld_guesthouse_nhanghi_13","bld_pharmacy_clinic_14",
+]
+var _style_catalog:Dictionary={}
+func _anti_house(style:int,pos:Vector3)->String:
+	# District-specific deterministic seed: houses don't repeat as cloned streets.
+	var seed:=posmod(int(hash(Vector2i(floori(pos.x*2),floori(pos.z*2))))+style*73,2147483647)
+	var edge:Dictionary=graph.nearest_edge(pos)
+	var width:float=float(edge.edge.width_m) if not edge.is_empty() else 4.0
+	var district:="commercial" if width>5.6 else ("alley" if width<3.4 else "residential")
+	var v2:=seed%2==0
+	var key:="v2" if v2 else "v1"
+	var names:Array=_style_catalog.get(key,V2_HOUSES if v2 else ANTI_HOUSES)
+	var pools:Dictionary=_style_catalog.get("districts",{})
+	var pool:Array=pools.get(district,{}).get(key,[])
+	var index:=posmod(floori(float(seed)/2.0),names.size())
+	if not pool.is_empty():index=clampi(int(pool[posmod(seed,pool.size())]),0,names.size()-1)
+	var path:=V2_ROOT+"lod/buildings/"+str(names[index])+"_lod1.glb" if v2 else ANTI_ROOT+"buildings_shophouse/"+str(names[index])+".glb"
+	return path if ResourceLoader.exists(path) else ANTI_ROOT+"buildings_shophouse/"+ANTI_HOUSES[style%ANTI_HOUSES.size()]+".glb"
+func _lod_path(path:String)->String:
+	if path.begins_with(ANTI_ROOT):return path.replace("/models/","/lod/").replace(".glb","_lod2.glb")
+	if path.begins_with(V2_ROOT):return path.replace("_lod1.glb","_lod2.glb")
+	return path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
 const TILE_SIZE := 110.0
 const DETAIL_DISTANCE := 140.0
 var graph: RefCounted
@@ -47,12 +84,15 @@ var _lights: Array[OmniLight3D] = []
 
 func setup(g: RefCounted) -> void:
 	graph = g
+	var cfg:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/city_asset_catalog.json"))
+	if cfg is Dictionary:_style_catalog=cfg
 	_make_frontage()
 	_make_street_props()
 	_make_lane_markings()
 	_load_population()
 	_load_real_infill()
-	_street_layers()
+	_load_frontage_fences()
+	# Antigravity full houses already contain their own balconies and shops.
 	_finish_batches()
 	_make_pedestrians()
 	for i in 3:
@@ -107,7 +147,7 @@ func _queue(path: String, xf: Transform3D, lod_group: String = "shared") -> void
 		var entry: Dictionary = data.meshes[idx]
 		var key := "%d:%d:%s:%s:%d" % [tile.x,tile.y,lod_group,path,idx]
 		if not _batches.has(key):
-			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"shade":"/buildings/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
+			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"shade":"/buildings/" in path or "/buildings_shophouse/" in path or "/buildings_service/" in path or "/props/tree_" in path or "/vegetation/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
 		_batches[key].transforms.append(xf*entry.xform)
 
 func _finish_batches() -> void:
@@ -232,6 +272,8 @@ func _make_frontage() -> void:
 			var name:String=BUILDINGS[posmod(floori(float(entry.seed)/4.0),BUILDINGS.size())]
 			if float(entry.width)<6.5 and name==BUILDINGS[0]:name=BUILDINGS[1]
 			path=ROOT+"street/buildings/"+name+".glb"
+		if not reserved.has(i):
+			path=_anti_house(int(entry.seed),entry.front)
 		var data:=_mesh_data(path)
 		if data.is_empty():continue
 		var box:AABB=data.aabb
@@ -239,10 +281,16 @@ func _make_frontage() -> void:
 		var sx:=minf(float(entry.width)*.94/box.size.x,1.4)
 		var sy:=clampf(float(entry.height)*.98/box.size.y,.5,1.25)
 		var sz:=clampf((float(entry.offset)+.30)/box.size.z,.1,.20)
-		var basis:=Basis(Vector3.UP,float(entry.yaw)).scaled_local(Vector3(sx,sy,sz))
 		var front:Vector3=entry.front
+		if path.begins_with(ANTI_ROOT) or path.begins_with(V2_ROOT):
+			# Existing OSM wall is solid: fit the modeled facade directly on
+			# that wall, not metres into sidewalk where it would be ghost geometry.
+			var out:Vector3=Basis(Vector3.UP,float(entry.yaw))*Vector3.FORWARD
+			front=front-out*maxf(0.0,float(entry.offset)-.26)
+			sz=.65/box.size.z
+		var basis:=Basis(Vector3.UP,float(entry.yaw)).scaled_local(Vector3(sx,sy,sz))
 		var pivot:=front-basis*Vector3(box.get_center().x,box.position.y,box.position.z)
-		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		var lod_path:=_lod_path(path)
 		if ResourceLoader.exists(lod_path):
 			_queue(path,Transform3D(basis,pivot),"near")
 			var lod_data:=_mesh_data(lod_path)
@@ -266,7 +314,12 @@ func _make_street_props() -> void:
 		elif i%4!=0:
 			var road_path:=ROOT+"road_details/street_details/"+str(ROAD_PROPS[posmod(i*7,ROAD_PROPS.size())])+".glb"
 			if ResourceLoader.exists(road_path):path=road_path
-		if "tree" in path:path="res://assets/pho/tree.glb"
+		if "tree" in path:
+			path=V2_ROOT+"props/tree_saigon_tamarind.glb" if i%2==0 else ANTI_ROOT+"vegetation/veg_street_tree_phuong_vy_02.glb"
+		elif i%11==2:path="res://assets/muse_selected/street_prop_20_nap_cong_thoat_nuoc_LOD0.glb"
+		elif i%11==4:path=V2_ROOT+"props/prop_cart_banhmi_vn.glb"
+		elif i%11==5:path="res://assets/muse_selected/street_prop_08_xe_day_hang_LOD0.glb"
+		elif i%11==7:path=ANTI_ROOT+"props_street/prop_trash_bin_public_16.glb"
 		var data := _mesh_data(path)
 		if data.is_empty():continue
 		var box: AABB = data.aabb
@@ -317,21 +370,24 @@ func _load_population() -> void:
 	for v in data.get("lots",[]):
 		var p:=Vector3(float(v[0]),0,float(v[1]))
 		var yaw:=float(v[2])
-		var path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[int(v[3])])+".glb"
+		var old_path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[int(v[3])])+".glb"
+		var old_data:=_mesh_data(old_path)
+		var path:=_anti_house(int(v[3]),p)
 		var mesh_data:=_mesh_data(path)
 		if mesh_data.is_empty():continue
 		var box:AABB=mesh_data.aabb
 		if box.size.x<.1 or box.size.z<.1 or box.size.y<.1:continue
-		var sc:=Vector3(5.0/box.size.x,1.0,7.0/box.size.z)
+		var original:AABB=old_data.aabb
+		var sc:=Vector3(5.0/box.size.x,original.size.y/box.size.y,7.0/box.size.z)
 		var basis:=Basis(Vector3.UP,yaw).scaled_local(sc)
 		var pivot:=p-basis*Vector3(box.get_center().x,box.position.y,box.get_center().z)
-		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		var lod_path:=_lod_path(path)
 		if ResourceLoader.exists(lod_path):
 			_queue(path,Transform3D(basis,pivot),"near")
 			var low:=_mesh_data(lod_path)
 			if not low.is_empty():
 				var low_box:AABB=low.aabb
-				var low_basis:=Basis(Vector3.UP,yaw).scaled_local(Vector3(5.0/maxf(.1,low_box.size.x),box.size.y/maxf(.1,low_box.size.y),7.0/maxf(.1,low_box.size.z)))
+				var low_basis:=Basis(Vector3.UP,yaw).scaled_local(Vector3(5.0/maxf(.1,low_box.size.x),original.size.y/maxf(.1,low_box.size.y),7.0/maxf(.1,low_box.size.z)))
 				_queue(lod_path,Transform3D(low_basis,p-low_basis*Vector3(low_box.get_center().x,low_box.position.y,low_box.get_center().z)),"far")
 		else:
 			_queue(path,Transform3D(basis,pivot))
@@ -369,7 +425,7 @@ func _load_real_infill() -> void:
 		var h:=float(v[5])
 		if not is_finite(w) or not is_finite(d) or not is_finite(h) or w<2.6 or d<3.4 or h<3:continue
 		var style:=clampi(int(v[6]),0,VARIETY_BUILDINGS.size()-1)
-		var path:=ROOT+"variety/buildings/"+str(VARIETY_BUILDINGS[style])+".glb"
+		var path:=_anti_house(style,p)
 		var mesh_data:=_mesh_data(path)
 		if mesh_data.is_empty():continue
 		var bounds:AABB=mesh_data.aabb
@@ -378,7 +434,7 @@ func _load_real_infill() -> void:
 		var sc:=Vector3(w/bounds.size.x,h/bounds.size.y,d/bounds.size.z)
 		var basis:=rotation.scaled_local(sc)
 		var pivot:=p-basis*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
-		var lod_path:=path.replace("/buildings/","/lod/").replace(".glb","_lod1.glb")
+		var lod_path:=_lod_path(path)
 		var lod_data:=_mesh_data(lod_path) if ResourceLoader.exists(lod_path) else {}
 		if not lod_data.is_empty():
 			_queue(path,Transform3D(basis,pivot),"near")
@@ -408,6 +464,92 @@ func _load_real_infill() -> void:
 		else:
 			context_infill_lots.append(entry)
 			graph.context_infill_rects.append(entry.duplicate())
+
+## Low walls along otherwise empty land, visible and physically solid.
+## Source positions screened against every road, bay, walkway and structure.
+func _load_frontage_fences()->void:
+	var resource:=load("res://assets/zones/osm_city_v2/real_infill.tres") as Resource
+	if resource==null:return
+	var data:Variant=JSON.parse_string(str(resource.get("json_data")))
+	if not data is Dictionary:return
+	var bodies:Dictionary={}
+	var batches:Dictionary={}
+	var material:=StandardMaterial3D.new()
+	material.albedo_color=Color("#b8b0a0")
+	material.albedo_texture=preload("res://assets/visual_v3/plaster.png")
+	material.uv1_triplanar=true
+	material.uv1_scale=Vector3.ONE*.65
+	material.roughness=.92
+	for entry in data.get("frontage_fences",[]):
+		var p:=Vector3(float(entry[0]),0,float(entry[1]))
+		var basis:=Basis(Vector3.UP,float(entry[2]))
+		var w:=float(entry[3]);var h:=float(entry[4])
+		var tile:=_tile_id(p)
+		if not bodies.has(tile):
+			var body:=StaticBody3D.new()
+			body.name="FrontageFenceTile_%d_%d"%[tile.x,tile.y]
+			add_child(body)
+			bodies[tile]=body
+			batches[tile]=[]
+		var box:=BoxShape3D.new()
+		box.size=Vector3(w,h,.18)
+		var collider:=CollisionShape3D.new()
+		collider.shape=box
+		collider.transform=Transform3D(basis,p+Vector3.UP*h*.5)
+		bodies[tile].add_child(collider)
+		batches[tile].append(Transform3D(basis.scaled_local(box.size),collider.position))
+		for edge in [-1.,1.]:
+			batches[tile].append(Transform3D(basis.scaled_local(Vector3(.28,h+.12,.28)),p+basis.x*float(edge)*(w*.5-.14)+Vector3.UP*(h+.12)*.5))
+		batches[tile].append(Transform3D(basis.scaled_local(Vector3(w,.09,.25)),p+Vector3.UP*(h+.04)))
+	for tile in batches:
+		var mesh:=BoxMesh.new()
+		mesh.size=Vector3.ONE
+		mesh.material=material
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=mesh
+		mm.instance_count=batches[tile].size()
+		for i in mm.instance_count:mm.set_instance_transform(i,batches[tile][i])
+		var inst:=MultiMeshInstance3D.new()
+		inst.multimesh=mm
+		inst.visibility_range_end=125.0
+		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(inst)
+	# Realistic-height trees from V2 / V1, physically solid small trunks.
+	var tree_names:=["tree_saigon_tamarind","tree_saigon_broadleaf","tree_street_small"]
+	var tree_bodies:Dictionary={}
+	for entry in data.get("street_trees",[]):
+		var p:=Vector3(float(entry[0]),0,float(entry[1]))
+		var variant:=int(entry[2])
+		var path:=V2_ROOT+"props/"+str(tree_names[variant%3])+".glb"
+		var far_path:=V2_ROOT+"lod/props/"+str(tree_names[variant%3])+"_lod2.glb"
+		if variant==2:
+			path=ANTI_ROOT+"vegetation/veg_street_tree_phuong_vy_02.glb"
+			far_path=_lod_path(path)
+		var md:=_mesh_data(path)
+		if md.is_empty():continue
+		var bbox:AABB=md.aabb
+		var scale:=float(entry[3])/maxf(.1,bbox.size.y)
+		var basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*scale)
+		_queue(path,Transform3D(basis,p-basis*Vector3(bbox.get_center().x,bbox.position.y,bbox.get_center().z)),"near")
+		var far:=_mesh_data(far_path)
+		if not far.is_empty():
+			var low:AABB=far.aabb
+			var low_basis:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*(float(entry[3])/maxf(.1,low.size.y)))
+			_queue(far_path,Transform3D(low_basis,p-low_basis*Vector3(low.get_center().x,low.position.y,low.get_center().z)),"far")
+		var tile:=_tile_id(p)
+		if not tree_bodies.has(tile):
+			var body:=StaticBody3D.new()
+			body.name="TreeTrunkTile_%d_%d"%[tile.x,tile.y]
+			add_child(body)
+			tree_bodies[tile]=body
+		var cs:=CollisionShape3D.new()
+		var shape:=CylinderShape3D.new()
+		shape.radius=.23
+		shape.height=2.0
+		cs.shape=shape
+		cs.position=p+Vector3.UP
+		tree_bodies[tile].add_child(cs)
 
 func _make_pedestrians() -> void:
 	# Pool of 24 diverse animated walking NPCs; all positions come from the
@@ -481,7 +623,12 @@ func _process(dt: float) -> void:
 			var distance:=center.distance_to(pos)
 			var holder:Node3D=_tiles[id]
 			var visible_radius:float=[105.,125.,DETAIL_DISTANCE][tier]
-			holder.visible=distance<visible_radius+TILE_SIZE*.72
+			# Preserve the city skyline with distant low-detail houses. High
+			# detail and props still use their existing small mobile budgets.
+			var far_radius:float=[195.,235.,270.][tier]
+			holder.visible=distance<far_radius+TILE_SIZE*.72
+			var shared:Node3D=holder.get_node_or_null("shared")
+			if shared!=null:shared.visible=distance<visible_radius+TILE_SIZE*.72
 			var street:=holder.get_node_or_null("street") as Node3D
 			if street!=null and refresh:
 				var radius:float=[29.,43.,58.][tier]
@@ -504,6 +651,7 @@ func _process(dt: float) -> void:
 				var use_near:=distance<threshold+(12.0 if near.visible else -12.0)
 				near.visible=use_near
 				far.visible=not use_near
+			elif near!=null:near.visible=distance<visible_radius+TILE_SIZE*.72
 	_pedestrian_timer+=dt
 	if _pedestrian_timer>=.5:
 		_pedestrian_timer=0.0

@@ -1,0 +1,15 @@
+{
+  "id": "door_iron_fold",
+  "preset": "window_wood",
+  "resolution": 512,
+  "cutout": false,
+  "tileable": false,
+  "files": [
+    "albedo.png",
+    "ao.png",
+    "metallic.png",
+    "normal.png",
+    "orm.png",
+    "roughness.png"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "leaf_bougainvillea",
+  "preset": "foliage",
+  "resolution": 1024,
+  "cutout": true,
+  "tileable": false,
+  "files": [
+    "albedo.png",
+    "alpha.png",
+    "ao.png",
+    "metallic.png",
+    "normal.png",
+    "orm.png",
+    "roughness.png"
+  ]
+}

@@ -111,15 +111,18 @@ for f in src['features']:
     ring=f['geometry']['coordinates'][0]
     poly=make_valid(Polygon([proj.xy(lat,lon) for lon,lat in ring]))
     if not poly.is_empty:no_context.append(poly.buffer(.2))
+mapped_protected=[]
 for way in ways:
     tags=way.tags
     avoid=(tags.get('landuse') in ['grass','recreation_ground','religious','flowerbed','construction','cemetery'] or tags.get('leisure') in ['park','pitch','swimming_pool','sports_centre'] or tags.get('natural')=='water' or tags.get('waterway') in ['riverbank','river','canal'])
     if not avoid:continue
     coords=[proj.xy(nodes[r].lat,nodes[r].lon) for r in way.refs if r in nodes]
     if len(coords)>=4 and coords[0]==coords[-1]:
-        no_context.append(make_valid(Polygon(coords)).buffer(.75))
+        area=make_valid(Polygon(coords)).buffer(.75)
+        no_context.append(area);mapped_protected.append(area)
     elif len(coords)>=2 and tags.get('waterway'):
-        no_context.append(LineString(coords).buffer(6.0))
+        area=LineString(coords).buffer(6.0)
+        no_context.append(area);mapped_protected.append(area)
 outside=STRtree(no_context+existing+[s.buffer(.4) for s in shapes])
 ways_by_id={str(w.id):w for w in ways}
 city_kinds={'residential','service','living_street','tertiary','unclassified','secondary'}
@@ -157,7 +160,143 @@ for _,ri,t,sign,xx,zz,yaw,w,d,shape in sorted(ctx_cand,key=lambda c:c[:4]):
     contexts.append([xx,zz,yaw,w,d,h,style,-1-len(contexts)])
     context_shapes.append(final);ctx_cells[cell]+=1
     if len(contexts)>=220:break
-data={'source':'Microsoft Global ML Building Footprints','license':'CDLA-Permissive-2.0','source_sha256':hashlib.sha256(raw_path.read_bytes()).hexdigest(),'input_count':len(src['features']),'selected_count':len(selected),'approximate_height':True,'lots':selected,'context_lots':contexts,'context_count':len(contexts),'context_source':'fictional street-facing gap infill, not detected footprints; keeps mapped parks and water clear','rejected':dict(counts),'criteria':'rectangular subset inside detected footprint; no intersection with all OSM roads+1.1m, existing buildings, legacy 1304 lots, all stops/approaches/walking paths/furniture; .4m margin; max5/cell 50m; 450 max'}
+# Preserve the first 220 context lots byte-for-byte, then fill other empty
+# STREET-FACING gaps throughout the playable map with narrow rowhouses.
+# Do not touch actual footprints, graph/parking or mapped open spaces.
+previous_context_count=len(contexts)
+row_candidates=[]
+for road_idx,e in enumerate(roads):
+    if ways_by_id.get(str(e.way)) is None or ways_by_id[str(e.way)].tags.get('highway') not in city_kinds:continue
+    a,b=e.a,e.b;length=math.dist(a,b)
+    if length<10:continue
+    dx,dz=(b[0]-a[0])/length,(b[1]-a[1])/length
+    for t in range(5,int(length)-4,4):
+        for sign in (-1,1):
+            width=2.85+(.35 if (road_idx+t)%3==0 else 0)
+            depth=4.25 if (road_idx+t)%2 else 5.
+            offset=e.width/2+1.9+depth/2
+            xx=round(a[0]+dx*t-dz*sign*offset,4);zz=round(a[1]+dz*t+dx*sign*offset,4)
+            outward=(dz*sign,-dx*sign);yaw=round(math.atan2(-outward[0],-outward[1]),6)
+            shape=rect(xx,zz,yaw,width,depth);buffered=shape.buffer(.42)
+            if not play_bounds.covers(buffered) or len(road_tree.query(buffered,predicate='intersects')) or len(outside.query(buffered,predicate='intersects')):continue
+            # Spread additional density across the full map, with named stops prioritized.
+            center=Point(xx,zz)
+            distance=min(center.distance(Point(st['position_xz'])) for st in g['stops'])
+            row_candidates.append((distance,road_idx,t,sign,xx,zz,yaw,width,depth,shape))
+for _,ri,t,sign,xx,zz,yaw,w,d,shape in sorted(row_candidates,key=lambda c:c[:4]):
+    cell=(int(xx//50),int(zz//50))
+    if ctx_cells[cell]>=9 or any(shape.distance(s)<.45 for s in context_shapes):continue
+    style=[1,3,5,6,7,8][(ri+t+sign)%6]
+    h=[4.5,6.4,8.2,9.0][(ri+t+sign)%4]
+    contexts.append([xx,zz,yaw,w,d,h,style,-1-len(contexts)])
+    context_shapes.append(shape);ctx_cells[cell]+=1
+    if len(contexts)>=620:break
+print("additional rowhouses",len(contexts)-previous_context_count,"from",len(row_candidates),"candidates")
+# The previous solver excluded all real detected buildings more than 30 m
+# from a road, leaving visible grass interiors. Reuse valid actual footprint
+# subsets there rather than inventing more arbitrary rows. Preserve existing
+# 394 selected rectangles and 620 context lots and all game travel areas.
+more_real=[]
+already={int(r[-1]) for r in selected}
+placed_tree=STRtree(shapes+context_shapes+mapped_protected)
+candidate_extra=[]
+for i,f in enumerate(src['features']):
+    if i in already:continue
+    ring=f['geometry']['coordinates'][0]
+    poly=make_valid(Polygon([proj.xy(lat,lon) for lon,lat in ring]))
+    if not isinstance(poly,Polygon) or not play_bounds.covers(poly) or poly.area<12 or poly.area>2000:continue
+    box0=poly.minimum_rotated_rectangle
+    if not isinstance(box0,Polygon):continue
+    c=poly.representative_point()
+    corners=list(box0.exterior.coords)
+    v1=(corners[1][0]-corners[0][0],corners[1][1]-corners[0][1])
+    v2=(corners[2][0]-corners[1][0],corners[2][1]-corners[1][1])
+    w1,w2=math.hypot(*v1),math.hypot(*v2)
+    if min(w1,w2)<2.8:continue
+    if w1>w2:v1,v2,w1,w2=v2,v1,w2,w1
+    line_i=int(line_tree.nearest(c));line=lines[line_i];q=line.interpolate(line.project(c))
+    nx,nz=-v1[1]/w1,v1[0]/w1
+    if nx*(q.x-c.x)+nz*(q.y-c.y)<0:nx,nz=-nx,-nz
+    yaw=round(math.atan2(-nx,-nz),6)
+    for xx,zz in [(box0.centroid.x,box0.centroid.y),(c.x,c.y)]:
+        xx,zz=round(xx,4),round(zz,4)
+        for factor in [.9,.8,.7,.6,.5]:
+            w=math.floor(min(w1*factor,8.5)*1000)/1000;d=math.floor(min(w2*factor,12)*1000)/1000
+            if w<2.6 or d<3.4:continue
+            exact=rect(xx,zz,yaw,w,d);buffered=exact.buffer(.38)
+            if not poly.buffer(.035).covers(exact) or not play_bounds.covers(buffered):continue
+            if len(road_tree.query(buffered,predicate='intersects')) or len(existing_tree.query(buffered,predicate='intersects')) or len(placed_tree.query(buffered,predicate='intersects')):continue
+            dist_spawn=Point(xx,zz).distance(Point(spawn));dist_stop=min(Point(xx,zz).distance(Point(st['position_xz'])) for st in g['stops'])
+            state=int(hashlib.sha256(json.dumps(ring,separators=(',',':')).encode()).hexdigest()[:8],16)
+            h=float(f['properties'].get('height',-1))
+            h=min(14,max(3,h if h>=2.4 else [4.5,6,8,10][state%4]))
+            candidate_extra.append((min(dist_spawn,dist_stop),i,xx,zz,yaw,w,d,h,state%15,exact))
+            break
+        else:continue
+        break
+for _,i,xx,zz,yaw,w,d,h,style,exact in sorted(candidate_extra):
+    cell=(int(xx//50),int(zz//50))
+    if cells[cell]>=10 or any(exact.distance(s)<.40 for s in more_real):continue
+    selected.append([xx,zz,yaw,w,d,round(h,2),style,i])
+    more_real.append(exact);cells[cell]+=1
+    if len(more_real)>=300:break
+print("extra REAL detected footprints",len(more_real),"candidates",len(candidate_extra))
+# Low concrete lot boundaries give empty parcels believable street frontage.
+# Never block a mapped road, walkway, stop, shop doorway or driveway. Every
+# segment is 4–7m long with frequent open gaps, not an invisible perimeter.
+fence_tree=STRtree(existing+no_context+shapes+context_shapes+more_real)
+fence_shapes=[];fences=[];fence_cells=Counter();fence_candidates=[]
+for ri,e in enumerate(roads):
+    tag=ways_by_id.get(str(e.way))
+    if tag is None or tag.tags.get('highway') not in city_kinds:continue
+    a,b=e.a,e.b;length=math.dist(a,b)
+    if length<18:continue
+    dx,dz=(b[0]-a[0])/length,(b[1]-a[1])/length
+    yaw=round(math.atan2(-dz,dx),6)
+    for t in range(7,int(length)-7,11):
+        for side in [-1,1]:
+            w=5.5 if (ri+t)%2 else 6.8
+            # Place on far side of walkable shoulder and leave access gaps.
+            offset=e.width/2+2.7
+            x=round(a[0]+dx*t-dz*side*offset,4);z=round(a[1]+dz*t+dx*side*offset,4)
+            exact=rect(x,z,yaw,w,.18);buf=exact.buffer(.36)
+            if not play_bounds.covers(buf) or len(road_tree.query(buf,predicate='intersects')) or len(fence_tree.query(buf,predicate='intersects')):continue
+            point=Point(x,z);prio=min(point.distance(Point(spawn)),min(point.distance(Point(st['position_xz'])) for st in g['stops']))
+            fence_candidates.append((prio,ri,t,side,x,z,yaw,w,exact))
+for _,ri,t,side,x,z,yaw,w,exact in sorted(fence_candidates):
+    cell=(int(x//50),int(z//50))
+    if fence_cells[cell]>=7 or any(exact.distance(s)<2.0 for s in fence_shapes):continue
+    fence_cells[cell]+=1;fence_shapes.append(exact)
+    fences.append([x,z,yaw,w,1.05+(.2 if (ri+t)%3 else 0)])
+    if len(fences)>=250:break
+print("physical fictional frontage walls",len(fences),"candidates",len(fence_candidates))
+# Street tree trunks fit clear soil/sidewalk verges; crown may overhang
+# pedestrians at safe head-height. Preserve actual driving and walking routes.
+tree_obstacles=STRtree(existing+no_context+shapes+context_shapes+more_real+fence_shapes)
+tree_candidates=[];trees=[];tree_cells=Counter();tree_points=[]
+for ri,e in enumerate(roads):
+    tag=ways_by_id.get(str(e.way))
+    if tag is None or tag.tags.get('highway') not in city_kinds:continue
+    a,b=e.a,e.b;length=math.dist(a,b)
+    if length<11:continue
+    dx,dz=(b[0]-a[0])/length,(b[1]-a[1])/length
+    for t in range(5,int(length)-4,7):
+        for side in [-1,1]:
+            for off in [2.4,3.6,4.8]:
+                x=round(a[0]+dx*t-dz*side*(e.width/2+off),4);z=round(a[1]+dz*t+dx*side*(e.width/2+off),4)
+                point=Point(x,z);buffered=point.buffer(.55)
+                if not play_bounds.covers(buffered) or len(road_tree.query(buffered,predicate='intersects')) or len(tree_obstacles.query(buffered,predicate='intersects')):continue
+                distance=point.distance(Point(spawn))
+                distance_stop=min(point.distance(Point(st['position_xz'])) for st in g['stops'])
+                tree_candidates.append((min(distance*.8,distance_stop),ri,t,side,x,z));break
+for _,ri,t,side,x,z in sorted(tree_candidates):
+    cell=(int(x//50),int(z//50));p=Point(x,z)
+    if tree_cells[cell]>=9 or any(p.distance(q)<6.8 for q in tree_points):continue
+    tree_points.append(p);tree_cells[cell]+=1
+    trees.append([x,z,(ri+t)%3,[5.2,6.2,7.0][(ri+t+side)%3]])
+    if len(trees)>=310:break
+print("additional tree sites",len(trees),"candidates",len(tree_candidates))
+data={'source':'Microsoft Global ML Building Footprints','license':'CDLA-Permissive-2.0','source_sha256':hashlib.sha256(raw_path.read_bytes()).hexdigest(),'input_count':len(src['features']),'selected_count':len(selected),'approximate_height':True,'lots':selected,'context_lots':contexts,'context_count':len(contexts),'frontage_fences':fences,'street_trees':trees,'context_source':'fictional street-facing gap infill, not detected footprints; keeps mapped parks and water clear','rejected':dict(counts),'criteria':'rectangular subset inside detected footprint; no intersection with all OSM roads+1.1m, existing buildings, legacy 1304 lots, all stops/approaches/walking paths/furniture; .4m margin; max5/cell 50m; 450 max'}
 out=ZONE/'real_infill.tres';raw=json.dumps(data,separators=(',',':'))
 out.write_text('[gd_resource type="Resource" load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://scripts/osm_graph_resource.gd" id="1"]\n\n[resource]\nscript = ExtResource("1")\njson_data = '+json.dumps(raw)+'\n')
 near=sum(Point(v[:2]).distance(Point(spawn))<120 for v in selected)

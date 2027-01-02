@@ -42,6 +42,8 @@ var _smoke_fx: Node3D
 var _smoke_puffs: Array[MeshInstance3D] = []
 var _smoke_mat: StandardMaterial3D
 var _visual_bike: Node3D
+var _surface_timer:=0.0
+var _surface_factor:=1.0
 
 func _ready() -> void:
 	add_to_group("shipper_player")
@@ -211,7 +213,18 @@ func _physics_process(delta: float) -> void:
 	var grip := int(GameState.upgrades.grip_tires) * float(Config.UPGRADES.grip_tires.effect_per_level)
 	var rain_factor := minf(1.0, (float(v.rain_speed_factor) + grip) * tire_mult) if GameState.rain else 1.0
 	var condition_factor := lerpf(0.6, 1.0, GameState.stamina / 100.0)
-	var max_forward := dry_max * rain_factor * condition_factor
+	_surface_timer-=delta
+	if _surface_timer<=0.0:
+		_surface_timer=.15
+		_surface_factor=1.0
+		if Config.active_road_graph!=null:
+			var edge:Dictionary=Config.active_road_graph.nearest_edge(position)
+			if not edge.is_empty():
+				var margin:=float(edge.distance)-float(edge.edge.width_m)*.5
+				# Pavement/entrances remain accessible. Riding through undeveloped
+				# terrain has realistic dirt speed, rather than a free shortcut.
+				_surface_factor=lerpf(1.0,.30,smoothstep(1.5,6.0,margin))
+	var max_forward := dry_max * rain_factor * condition_factor * _surface_factor
 	if not active:
 		speed = 0.0
 	elif brake_input > 0.0:

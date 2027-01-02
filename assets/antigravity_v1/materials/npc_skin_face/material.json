@@ -1,0 +1,15 @@
+{
+  "id": "npc_skin_face",
+  "preset": "skin",
+  "resolution": 1024,
+  "cutout": false,
+  "tileable": true,
+  "files": [
+    "albedo.png",
+    "ao.png",
+    "metallic.png",
+    "normal.png",
+    "orm.png",
+    "roughness.png"
+  ]
+}

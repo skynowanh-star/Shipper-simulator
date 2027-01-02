@@ -21,7 +21,15 @@ func run()->void:
 	verify(hud.start_shift_button.visible and GameState.phase=="morning","Start shift button visible before 07:00")
 	hud.start_shift_button.pressed.emit()
 	await get_tree().process_frame
-	verify(GameState.phase=="work" and GameState.minute==420 and not GameState.order.is_empty(),"one tap starts 07:00 with immediate order")
+	verify(world.is_on_foot() and GameState.phase=="morning","start button walks to bike without consuming shift")
+	Input.action_press("gas")
+	for frame in 120:
+		await get_tree().physics_frame
+		if world.can_mount():break
+	Input.action_release("gas")
+	verify(world.can_mount(),"walked to parked motorcycle")
+	world.toggle_mount()
+	verify(GameState.phase=="work" and GameState.minute==420 and not GameState.order.is_empty(),"mount starts 07:00 with immediate order")
 	verify(not hud.start_shift_button.visible and not GameState.start_shift_now(),"cannot skip work/deadline")
 	verify(v.extra_lots.size()>=800 and v._walking_sites.size()>=1000,"offline scenery and sidewalk routes loaded")
 	verify(v._pedestrians.size()<=24 and t.vehicles.size()<=20,"bounded NPC and vehicle pools")

@@ -19,13 +19,13 @@ func run()->void:
 	var scenery=city.get_node("VisualCityV2")
 	var g=Config.active_road_graph
 	check(scenery.extra_lots.size()==1304 and scenery._walking_sites.size()==3040,"old synthetic lots and walks unchanged")
-	check(scenery.real_infill_lots.size()==394 and city.graph.real_infill_rects.size()==394 and g.real_infill_rects.size()==394,"real derived supplemental buildings visible/collision data copied")
+	check(scenery.real_infill_lots.size()==465 and city.graph.real_infill_rects.size()==465 and g.real_infill_rects.size()==465,"real derived supplemental buildings visible/collision data copied")
 	var shapes:=0
 	for child in scenery.get_children():
 		if str(child.name).begins_with("RealInfillTile_"):
 			shapes+=child.get_child_count()
-	check(scenery.context_infill_lots.size()==220 and city.graph.context_infill_rects.size()==220 and g.context_infill_rects.size()==220,"fictional context infill is separate")
-	check(shapes==614,"one fitted collider for each infill")
+	check(scenery.context_infill_lots.size()==620 and city.graph.context_infill_rects.size()==620 and g.context_infill_rects.size()==620,"fictional context infill is separate")
+	check(shapes==1085,"one fitted collider for each infill")
 	var safe:=true
 	var ids:Dictionary={}
 	for entry in g.real_infill_rects+g.context_infill_rects:

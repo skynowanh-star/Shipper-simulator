@@ -162,7 +162,14 @@ func _run() -> void:
 	overlay.close()
 	hud._open_settings()
 	await _frames(4)
-	check(get_tree().paused and overlay.visible and overlay._settings_controls.size() == 9, "settings accessible and all controls populated")
+	check(get_tree().paused and overlay.visible and overlay._settings_controls.size() == 10 and overlay._settings_controls.has("camera_view"), "settings accessible and all controls populated")
+	var camera_entry:Dictionary=overlay._settings_controls.camera_view
+	camera_entry.choice.select(0)
+	camera_entry.choice.item_selected.emit(0)
+	check(int(GameSettings.values.camera_view)==1,"camera selector applies first person")
+	camera_entry.choice.select(1)
+	camera_entry.choice.item_selected.emit(1)
+	check(int(GameSettings.values.camera_view)==3,"camera selector restores third person")
 	var entry: Dictionary = overlay._settings_controls.fps
 	entry.choice.select(0)
 	entry.choice.item_selected.emit(0)

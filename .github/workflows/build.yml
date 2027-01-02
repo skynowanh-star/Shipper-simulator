@@ -218,6 +218,9 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/osm_traffic.tscn
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . --script res://tests/osm_launch.gd
           XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . res://tests/osm_city_runtime.tscn
+          for test in test_delivery_feedback.gd test_walk_camera.gd test_combined_candidate.gd; do
+            HOME="$(mktemp -d)" XDG_DATA_HOME="$(mktemp -d)" "$GODOT" --headless --path . --script "res://tools/$test"
+          done
           mkdir -p "$RUNNER_TEMP/ios"
           "$GODOT" --headless --path . --export-release "iOS Xcode" "$RUNNER_TEMP/ios/ShipperSimulator.ipa"
           test -d "$RUNNER_TEMP/ios/ShipperSimulator.xcodeproj"
@@ -238,12 +241,12 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ipa/Payload" build
           ditto "$RUNNER_TEMP/ios-products/ShipperSimulator.app" "$RUNNER_TEMP/ipa/Payload/ShipperSimulator.app"
-          output="$GITHUB_WORKSPACE/build/ShipperSimulator-v1.0.2-city-v2-unsigned.ipa"
+          output="$GITHUB_WORKSPACE/build/ShipperSimulator-QA1.3.0-8-unsigned.ipa"
           (cd "$RUNNER_TEMP/ipa" && zip -q -r -y "$output" Payload)
           unzip -t "$output"
       - uses: actions/upload-artifact@v4
         with:
           name: ShipperSimulator-iOS-unsigned
-          path: build/ShipperSimulator-v1.0.2-city-v2-unsigned.ipa
+          path: build/ShipperSimulator-QA1.3.0-8-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

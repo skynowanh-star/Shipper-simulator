@@ -23,6 +23,10 @@ func _street_material(road:bool)->ShaderMaterial:
 	return mat
 
 var _bay_labels: Array[Label3D] = []
+const DeliveryPerson := preload("res://scripts/delivery_person.gd")
+var delivery_people:Dictionary={}
+var _spoken_stop:=-1
+var _spoken_stage:=""
 var _attribution_label: Label3D
 var _frontage_materials: Dictionary = {}
 const PLASTER := preload("res://assets/visual_v3/plaster.png")
@@ -92,7 +96,7 @@ func _build_zone() -> void:
 	detail.name = "VisualCityV2"
 	add_child(detail)
 	detail.setup(graph)
-	remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots)
+	remaster.build(graph,detail.extra_lots,detail.real_infill_lots+detail.context_infill_lots,true)
 	for i in graph.stops.size():
 		_build_bay(i)
 	# Attribution visible in scene; must also be accessible from any shipped map UI.
@@ -143,7 +147,7 @@ func _build_bay(index: int) -> void:
 	var p: Vector3 = graph.stop_at(index)
 	var dir: Vector3 = graph.point_xz(stop.approach_xz)
 	var pickup:=str(stop.kind)=="pickup"
-	var color := Color("#f59e0b") if pickup else Color("#14b8a6") if str(stop.kind)=="dropoff" else Color("#735db3")
+	var color := Color(str(stop.get("shop_color","#f59e0b"))) if pickup else Color("#14b8a6") if str(stop.kind)=="dropoff" else Color("#735db3")
 	# Real front-door apron from the known road approach; paint only, not a new
 	# shortcut or collision. Keeps the path legible in grassy/earthen gaps.
 	var anchor:Vector3=graph.point_xz(stop.anchor_xz)
@@ -238,43 +242,143 @@ func _build_delivery_frontage(stop: Dictionary,color:Color,pickup:bool) -> void:
 	facade.rotation.y=atan2(-outward.x,-outward.z)
 	add_child(facade)
 	var width:=minf(float(stop.frontage_width_m),2.7)
+	if pickup and stop.has("frontage_building"):
+		var ring:Array=graph.footprints[int(stop.frontage_building)]
+		var i:=int(stop.frontage_edge)
+		var a:Vector3=graph.point_xz(ring[i])
+		var b:Vector3=graph.point_xz(ring[(i+1)%ring.size()])
+		var avail:=minf(facade.position.distance_to(a),facade.position.distance_to(b))*2.0-.25
+		width=maxf(width,minf(4.6,avail))
 	var dark:=Color("#233b42")
 	var frame:=Color("#d6c3a2")
 	var house_palette := [Color("#d4b093"),Color("#a5b9af"),Color("#c9a67a"),Color("#b3baca"),Color("#d5c1a0"),Color("#a5b8ca")]
 	var house_color:Color=house_palette[int(stop.id)%house_palette.size()]
 	var height:=float(graph.building_heights[int(stop.frontage_building)])
-	# A fitted ground-level façade strip and upper window modules add visual
-	# identity without extruding into the actual parking/entrance clearance.
-	_frontage_box(facade,"FacadeTrim",Vector3(0,minf(height,3.0)*.5,-.015),Vector3(width,minf(height,3.0),.035),house_color)
-	_frontage_box(facade,"DoorFrame",Vector3(0,1.13,-.035),Vector3(width,2.26,.09),frame)
-	_frontage_box(facade,"DoorPanel",Vector3(0,1.06,-.09),Vector3(width-.16,2.12,.07),Color("#36535b") if pickup else Color("#71544a"))
-	_frontage_box(facade,"DoorDivider",Vector3(0,1.06,-.145),Vector3(.065,2.12,.035),dark)
-	_frontage_box(facade,"DoorHandle",Vector3(.2,1.03,-.16),Vector3(.07,.19,.04),Color("#d6c3a2"))
-	_frontage_box(facade,"SignBoard",Vector3(0,2.55,-.095),Vector3(width,.48,.14),color.darkened(.45))
+	var sign_pos:=Vector3(0,2.55,-.375)
+	var board_dims:=Vector3(width,.48,.045)
+	var sign_y:=2.55
+	if str(stop.kind) in ["pickup","dropoff"]:
+		var model_id:="bld_shophouse_old_colonial_01"
+		var name:=str(stop.name).to_lower()
+		if pickup:
+			model_id="bld_grocery_taphoa_11"
+			if "phở" in name or "bún" in name:model_id="bld_pho_restaurant_06"
+			elif "cơm" in name:model_id="bld_com_tam_eatery_07"
+			elif "bánh" in name:model_id="bld_banh_mi_shop_08"
+			elif "cà phê" in name:model_id="bld_cafe_vintage_09"
+		else:
+			model_id=["bld_shophouse_old_colonial_01","bld_shophouse_old_tube_02","bld_shophouse_modern_03","bld_alley_house_15"][int(stop.id)%4]
+		var path:="res://assets/antigravity_v1/models/buildings_shophouse/"+model_id+".glb"
+		if pickup:
+			var v2:="bldg_shop_convenience_24h"
+			if "phở" in name or "bún" in name:v2="bldg_shop_pho"
+			elif "cơm" in name:v2="bldg_shop_comtam"
+			elif "cà phê" in name:v2="bldg_shop_cafe"
+			elif "trà" in name:v2="bldg_shop_milktea"
+			path="res://assets/visual_antigravity/buildings/"+str(stop.get("shop_facade",v2))+".glb"
+		var model:=load(path).instantiate() as Node3D
+		model.name="AntiFrontage"
+		facade.add_child(model)
+		var bounds:=AABB()
+		var first:=true
+		for m in model.find_children("*","MeshInstance3D",true,false):
+			var mi:=m as MeshInstance3D
+			var local:=model.global_transform.affine_inverse()*mi.global_transform
+			var box:=local*mi.mesh.get_aabb()
+			bounds=box if first else bounds.merge(box)
+			first=false
+		if not first:
+			# Clip the building body into the real OSM wall, not into sidewalk:
+			# use only the visible street facade. All dressing stays <= .34m.
+			var scale_to:=Vector3(width/bounds.size.x,minf(height,6.4)/bounds.size.y,.65/bounds.size.z)
+			model.scale=scale_to
+			model.position=Vector3(-bounds.get_center().x*scale_to.x,-bounds.position.y*scale_to.y,-.33-bounds.position.z*scale_to.z)
+			# Generic printed signs might imply another business name. In
+			# the delivery shop replace that material and put the real named
+			# fascia at the actual sign surface instead of floating another.
+			var sb:=AABB()
+			var found_sign:=false
+			for n in model.find_children("*","MeshInstance3D",true,false):
+				var mi:=n as MeshInstance3D
+				for k in mi.mesh.get_surface_count():
+					var mat=mi.get_active_material(k)
+					if mat!=null and "sign" in mat.resource_name.to_lower():
+						var arrays:=mi.mesh.surface_get_arrays(k)
+						var vv:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+						if vv.is_empty():continue
+						for vertex in vv:
+							var p:Vector3=facade.global_transform.affine_inverse()*(mi.global_transform*vertex)
+							sb=AABB(p,Vector3.ZERO) if not found_sign else sb.expand(p)
+							found_sign=true
+						mi.set_surface_override_material(k,_frontage_mat(color.darkened(.40)))
+			if found_sign:
+				sign_y=clampf(sb.end.y-.28,1.95,minf(height-.14,3.1))
+				sign_pos=Vector3(0,sign_y,minf(-.375,sb.position.z-.027))
+				board_dims=Vector3(minf(width,maxf(width*.88,sb.size.x)),.52,.045)
+
+
+	# Keep one readable exact business/address title over model fascia;
+	# no misleading generic storefront name for a named delivery destination.
+	_frontage_box(facade,"SignBoard",sign_pos+Vector3(0,0,.025),board_dims,color.darkened(.45))
+	# Keep a real small package shelf near the pickup entrance.
 	if pickup:
-		_frontage_box(facade,"Awning",Vector3(0,2.23,-.18),Vector3(width,.09,.34),color)
-		for i in 5:
-			if i%2==0:_frontage_box(facade,"AwningStripe%d"%i,Vector3((i+.5)*width/5-width*.5,2.18,-.355),Vector3(width/5,.14,.025),Color("#faf2d8"))
-	for floor_idx in 2:
-		var y:=3.75+float(floor_idx)*2.45
-		if y+.62>height:break
-		_frontage_box(facade,"UpperTrim%d"%floor_idx,Vector3(0,y,-.025),Vector3(width,1.48,.05),house_color)
-		_frontage_box(facade,"UpperWindow%d"%floor_idx,Vector3(0,y,-.07),Vector3(width*.78,1.18,.09),frame)
-		_frontage_box(facade,"UpperGlass%d"%floor_idx,Vector3(0,y,-.13),Vector3(width*.69,1.03,.04),Color("#476778"))
-		_frontage_box(facade,"WindowMullion%d"%floor_idx,Vector3(0,y,-.16),Vector3(.055,1.03,.02),frame)
-		_frontage_box(facade,"WindowSill%d"%floor_idx,Vector3(0,y-.63,-.12),Vector3(width*.84,.10,.22),frame)
+		var shelf:=load("res://assets/muse_selected/street_prop_18_ke_hang_tap_hoa_LOD0.glb").instantiate() as Node3D
+		shelf.name="WindowDisplay"
+		facade.add_child(shelf)
+		var bounds:=AABB()
+		var first:=true
+		for n in shelf.find_children("*","MeshInstance3D",true,false):
+			var mi:=n as MeshInstance3D
+			var box: AABB=(shelf.global_transform.affine_inverse()*mi.global_transform)*mi.mesh.get_aabb()
+			bounds=box if first else bounds.merge(box)
+			first=false
+		if not first:
+			var sc:=Vector3(.55/maxf(.01,bounds.size.x),.82/maxf(.01,bounds.size.y),.18/maxf(.01,bounds.size.z))
+			shelf.scale=sc
+			shelf.position=Vector3(.65-bounds.get_center().x*sc.x,-bounds.position.y*sc.y,-.26-bounds.get_center().z*sc.z)
+		_frontage_box(facade,"Product2_6",Vector3(.6,.95,-.28),Vector3(.25,.20,.14),Color("#c1a176"))
 	var sign:=Label3D.new()
 	sign.name="DoorName"
 	sign.text=str(stop.name)
-	sign.font_size=32
-	sign.pixel_size=minf(.0034,(width-.10)/maxf(1.0,float(sign.text.length())*18.0))
-	sign.position=Vector3(0,2.55,-.178)
+	sign.font_size=52
+	sign.pixel_size=minf(.0065,(width-.12)/maxf(1.0,ThemeDB.fallback_font.get_string_size(sign.text,HORIZONTAL_ALIGNMENT_LEFT,-1,52).x))
+	sign.position=sign_pos-Vector3(0,0,.005)
 	# Godot Label3D front normal +Z; rotate to face the storefront outward -Z.
 	sign.rotation.y=PI
 	sign.modulate=Color.WHITE
 	sign.outline_size=3
 	sign.visibility_range_end=65.0
 	facade.add_child(sign)
+	if str(stop.kind) in ["pickup","dropoff"]:
+		var npc:=DeliveryPerson.new()
+		npc.name="DeliveryPerson"
+		facade.add_child(npc)
+		# The bay is at least 1.44m out from wall. Keep the person to one
+		# side of its entrance, off the travel lane, at the actual address.
+		npc.setup(stop,Vector3(-.8,0,-.70))
+		delivery_people[int(stop.id)]=npc
+
+func delivery_spoken(index:int,stage:String)->bool:
+	return _spoken_stop==index and _spoken_stage==stage
+
+func begin_delivery_chat(index:int,stage:String)->bool:
+	if not delivery_people.has(index):return false
+	_spoken_stop=index
+	_spoken_stage=stage
+	delivery_people[index].say_hello()
+	return true
+
+func end_delivery_chat(index:int)->void:
+	if delivery_people.has(index):delivery_people[index].exchange_parcel()
+	_spoken_stop=-1
+	_spoken_stage=""
+
+func refresh_delivery_people(player_pos:Vector3,index:int,stage:String,customer:String,delta:float)->void:
+	if _spoken_stop!=index or _spoken_stage!=stage:
+		_spoken_stop=-1
+		_spoken_stage=""
+	for id in delivery_people:
+		delivery_people[id].update_person(player_pos,id==index,customer if id==index else "",delta)
 
 func get_stop_positions() -> PackedVector3Array:
 	var pts := PackedVector3Array()

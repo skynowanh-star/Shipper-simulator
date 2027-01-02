@@ -27,7 +27,7 @@ func _part(kind: String, center: Vector3, x: Vector3, dims: Vector3, color: Colo
 	_tiles[key].items.append({"xf":Transform3D(orientation.scaled_local(dims),center),"color":color})
 	counts[kind] += 1
 
-func build(graph: RefCounted, lots: Array, supplemental: Array=[]) -> void:
+func build(graph: RefCounted, lots: Array, supplemental: Array=[], full_house_assets:bool=false) -> void:
 	for stop in graph.stops:
 		if stop.has("frontage_building"):
 			var id := int(stop.frontage_building)
@@ -120,12 +120,17 @@ func build(graph: RefCounted, lots: Array, supplemental: Array=[]) -> void:
 	# collision. Add genuine side/rear architecture so buildings look complete
 	# from a moving camera, not just shop-front stage scenery.
 	for i in lots.size():
-		_lot(lots[i],i)
+		_lot(lots[i],i,full_house_assets)
 	for i in supplemental.size():
-		_infill_side_detail(supplemental[i],i)
+		if not full_house_assets:_infill_side_detail(supplemental[i],i)
+		else:
+			var lot:Dictionary=supplemental[i]
+			var pos:Vector3=lot.pos
+			var basis:=Basis(Vector3.UP,float(lot.yaw))
+			_part("paving",pos+Vector3.UP*.022,basis.x,Vector3(float(lot.width)+.18,.028,float(lot.depth)+.18),Color("#b9b3a6"))
 	_finish()
 
-func _lot(lot: Dictionary, seed: int) -> void:
+func _lot(lot: Dictionary, seed: int, paving_only:bool=false) -> void:
 	var p:Vector3=lot.pos
 	var h:=float(lot.height)
 	var basis:=Basis(Vector3.UP,float(lot.yaw))
@@ -135,6 +140,7 @@ func _lot(lot: Dictionary, seed: int) -> void:
 	# Concrete forecourt / side walkway belongs to existing safe lot, not the roadway.
 	_part("paving",p+Vector3.UP*.022,basis.x,Vector3(5.30,.035,7.36),Color("#b9b3a6"))
 	_part("paving",p-basis.z*4.35+Vector3.UP*.022,basis.x,Vector3(4.25,.035,1.7),Color("#b7b3a6"))
+	if paving_only:return
 	var floors:=clampi(floori((h-.9)/2.6),1,4)
 	# The source mesh has a detailed street-facing -Z side. Preserve it;
 	# give the rear and both long sides the same architectural language.

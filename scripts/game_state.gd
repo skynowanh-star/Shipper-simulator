@@ -106,6 +106,9 @@ func start_shift_now() -> bool:
 func _process(delta: float) -> void:
 	if not running or phase == "room":
 		return
+	# City morning waits on the player fetching their parked bike, not on a
+	# timer. The shift starts explicitly when mounting; legacy grid unchanged.
+	if phase=="morning" and Config.active_road_graph!=null:return
 	# OSM uses true city scale: a full shift takes ~11 minutes of real play,
 	# leaving time for round trips across districts. The legacy grid keeps its old pacing.
 	var clock_rate := 0.9 if Config.active_road_graph != null else Config.GAME_MINUTES_PER_REAL_SECOND

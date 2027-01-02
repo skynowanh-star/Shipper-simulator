@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "version": 1,
+  "description": "Deterministic district style pools; original buildings and street routes remain unchanged.",
+  "v1": [
+    "bld_grocery_taphoa_11","bld_pho_restaurant_06","bld_shophouse_modern_03",
+    "bld_shophouse_old_colonial_01","bld_shophouse_modern_04","bld_shophouse_old_tube_02",
+    "bld_alley_house_15","bld_banh_mi_shop_08","bld_minimart_12",
+    "bld_com_tam_eatery_07","bld_cafe_vintage_09","bld_cafe_modern_10",
+    "bld_tube_narrow_05","bld_guesthouse_nhanghi_13","bld_pharmacy_clinic_14"
+  ],
+  "v2": [
+    "bldg_tubehouse_old_4f","bldg_tubehouse_modern_4f","bldg_tubehouse_colonial_3f",
+    "bldg_tubehouse_mint_3f","bldg_tubehouse_narrow_5f","bldg_shop_comtam",
+    "bldg_shop_cafe","bldg_shop_milktea","bldg_shop_convenience_24h",
+    "bldg_shop_motorbike_repair","bldg_shop_pho","bldg_boarding_alley"
+  ],
+  "districts": {
+    "commercial": {"v1":[0,1,2,4,7,8,9,10,11,14],"v2":[1,2,5,6,7,8,9,10]},
+    "residential": {"v1":[3,4,5,6,10,12,13],"v2":[0,1,2,3,4,11]},
+    "alley": {"v1":[3,5,6,7,12],"v2":[0,3,4,11]}
+  }
+}

@@ -4,7 +4,7 @@ signal changed
 signal write_failed
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"steering": 1.0, "button_size": 1.0, "camera": 1.0,
-	"quality": 1, "fps": 60, "master": 0.85, "engine": 0.65, "ambience": 0.55, "effects": 0.8}
+	"camera_view": 3, "quality": 1, "fps": 60, "master": 0.85, "engine": 0.65, "ambience": 0.55, "effects": 0.8}
 const BUSES := {"master": "Master", "engine": "Engine", "ambience": "Ambience", "effects": "Effects"}
 var values: Dictionary = DEFAULTS.duplicate()
 
@@ -21,6 +21,7 @@ func _validated(key: String, raw: Variant) -> Variant:
 	if not (raw is float or raw is int) or not is_finite(float(raw)):
 		return DEFAULTS[key]
 	match key:
+		"camera_view": return 1 if int(raw)==1 else 3
 		"quality": return clampi(int(raw), 0, 2)
 		"fps": return 30 if float(raw) < 45.0 else 60
 		"steering", "camera": return clampf(float(raw), 0.5, 1.5)

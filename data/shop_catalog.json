@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "comment": "Fictional business identities keyed by stable existing delivery IDs. Changing names does not change saved orders, routing or coordinates.",
+  "shops": {
+    "0":{"name":"Cơm Tấm Bà Hạnh","category":"food","products":["Cơm sườn nướng","Cơm bì chả","Cơm sườn trứng"],"color":"#a3442b","facade":"bldg_shop_comtam"},
+    "1":{"name":"Bún Bò Góc Phố","category":"food","products":["Bún bò đặc biệt","Bún giò heo","Bún bò tái"],"color":"#993d27","facade":"bldg_shop_pho"},
+    "2":{"name":"Lamino Coffee • Hẻm Nhỏ","category":"cafe","products":["Cà phê sữa đá","Bạc xỉu","Cold brew","Trà đào"],"color":"#79543b","facade":"bldg_shop_cafe"},
+    "3":{"name":"Bánh Mì Sáng","category":"bakery","products":["Bánh mì thịt","Bánh mì trứng","Bánh mì chả lụa"],"color":"#c78d36","facade":"bldg_shop_convenience_24h"},
+    "12":{"name":"Phở Cô Mai","category":"food","products":["Phở bò tái","Phở gà","Phở nạm"],"color":"#9f3627","facade":"bldg_shop_pho"},
+    "13":{"name":"Cơm Gà Bếp Nhỏ","category":"food","products":["Cơm gà xối mỡ","Cơm gà luộc","Cơm gà sốt"],"color":"#be7f31","facade":"bldg_shop_comtam"},
+    "14":{"name":"Bún Riêu Mây Hồng","category":"food","products":["Bún riêu cua","Bún riêu giò","Bún riêu chả"],"color":"#a74d4c","facade":"bldg_shop_pho"},
+    "15":{"name":"Bánh Bao Hẻm Xưa","category":"bakery","products":["Bánh bao thịt","Bánh bao trứng muối","Bánh bao chay"],"color":"#997849","facade":"bldg_shop_convenience_24h"},
+    "16":{"name":"Lá Xanh Bakery","category":"bakery","products":["Bánh bông lan","Bánh mì bơ tỏi","Bánh su kem"],"color":"#31644d","facade":"bldg_shop_convenience_24h"},
+    "17":{"name":"Tạp Hóa Mộc Lan","category":"grocery","products":["Nhu yếu phẩm","Giỏ đồ ăn vặt","Thùng nước uống"],"color":"#40624f","facade":"bldg_shop_convenience_24h"},
+    "18":{"name":"Kho Vận Bình Minh","category":"warehouse","products":["Kiện hàng nhỏ","Thùng carton","Gói hàng COD"],"color":"#3f6c8e","facade":"bldg_warehouse_logistics"},
+    "19":{"name":"Hylan Café • Góc Nắng","category":"cafe","products":["Latte đá","Trà sữa","Cà phê đen","Trà vải"],"color":"#594038","facade":"bldg_shop_cafe"},
+    "20":{"name":"Bún Chị Sương","category":"food","products":["Bún thịt nướng","Bún chả","Bún nem"],"color":"#8f462d","facade":"bldg_shop_pho"},
+    "21":{"name":"Vườn Nhỏ Fruit","category":"fruit","products":["Giỏ trái cây","Sinh tố xoài","Nước ép cam"],"color":"#5d8c54","facade":"bldg_shop_milktea"},
+    "22":{"name":"Kho Giao Hàng Hướng Đông","category":"warehouse","products":["Túi hàng COD","Kiện gia dụng","Thùng hàng"],"color":"#c47637","facade":"bldg_warehouse_logistics"},
+    "23":{"name":"Bếp Nhà An Nhiên","category":"food","products":["Cơm nhà","Mì xào","Canh và cơm"],"color":"#83794c","facade":"bldg_shop_comtam"}
+  }
+}

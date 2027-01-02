@@ -14,7 +14,17 @@ func _cargo_word() -> String:
 
 func _random_stop(kind: String) -> int:
 	var choices:=Config.delivery_stop_ids(kind)
+	if kind=="pickup" and Config.active_road_graph!=null and GameState.job=="food_shipper":
+		choices=choices.filter(func(id:int)->bool:return str(Config.active_road_graph.stops[id].get("shop_category","food"))!="warehouse")
 	return choices[rng.randi_range(0,choices.size()-1)] if not choices.is_empty() else -1
+
+func _order_item(from_id:int)->String:
+	if Config.active_road_graph!=null and from_id>=0 and from_id<Config.active_road_graph.stops.size():
+		var products:Array=Config.active_road_graph.stops[from_id].get("products",[])
+		if GameState.job=="food_shipper" and not products.is_empty():return str(products[rng.randi_range(0,products.size()-1)])
+	if GameState.job=="food_shipper":return "Đơn món ăn"
+	return ["Kiện hàng COD","Gói bưu phẩm","Thùng hàng gia dụng"][rng.randi_range(0,2)]
+
 
 func _ready() -> void:
 	rng.randomize()
@@ -144,7 +154,7 @@ func generate_offer() -> void:
 		"change_address": rng.randf() < Config.ORDER.address_change_chance,
 		"address_changed": false, "event_at": 0.0, "spill_reported": false,
 		"map_revision": 3 if Config.active_road_graph != null and Config.active_road_graph.bounds.size.x>=1000.0 else 0,
-		"customer_name": _new_customer_name(),
+		"customer_name": _new_customer_name(), "item_name": _order_item(from),
 	}
 	GameState.save_game()
 	GameState.changed.emit()
