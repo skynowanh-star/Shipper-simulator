@@ -1,0 +1,92 @@
+{
+  "anim_idle": {
+    "frames": 90,
+    "fps": 30,
+    "loop": true,
+    "min_toe_z_m": 0.02,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.123,
+    "bad_knee_frames": 0
+  },
+  "anim_walk": {
+    "frames": 30,
+    "fps": 30,
+    "loop": true,
+    "min_toe_z_m": -0.0241,
+    "min_knee_separation_m": 0.2003,
+    "max_hand_y_m": 0.3268,
+    "bad_knee_frames": 0
+  },
+  "anim_run": {
+    "frames": 20,
+    "fps": 30,
+    "loop": true,
+    "min_toe_z_m": -0.0248,
+    "min_knee_separation_m": 0.2189,
+    "max_hand_y_m": 0.5259,
+    "bad_knee_frames": 0
+  },
+  "anim_turn": {
+    "frames": 36,
+    "fps": 30,
+    "loop": false,
+    "min_toe_z_m": -0.1,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.0869,
+    "bad_knee_frames": 0
+  },
+  "anim_talk": {
+    "frames": 120,
+    "fps": 30,
+    "loop": true,
+    "min_toe_z_m": 0.02,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.5453,
+    "bad_knee_frames": 0
+  },
+  "anim_pickup_package": {
+    "frames": 66,
+    "fps": 30,
+    "loop": false,
+    "min_toe_z_m": 0.0074,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.5415,
+    "bad_knee_frames": 0
+  },
+  "anim_deliver_package": {
+    "frames": 66,
+    "fps": 30,
+    "loop": false,
+    "min_toe_z_m": 0.02,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.6201,
+    "bad_knee_frames": 0
+  },
+  "anim_mount_bike": {
+    "frames": 60,
+    "fps": 30,
+    "loop": false,
+    "min_toe_z_m": 0.0199,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.605,
+    "bad_knee_frames": 11
+  },
+  "anim_dismount_bike": {
+    "frames": 60,
+    "fps": 30,
+    "loop": false,
+    "min_toe_z_m": 0.0199,
+    "min_knee_separation_m": 0.2,
+    "max_hand_y_m": 0.605,
+    "bad_knee_frames": 11
+  },
+  "anim_ride_bike": {
+    "frames": 60,
+    "fps": 30,
+    "loop": true,
+    "min_toe_z_m": 0.2856,
+    "min_knee_separation_m": 0.2457,
+    "max_hand_y_m": 0.4719,
+    "bad_knee_frames": 0
+  }
+}

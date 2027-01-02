@@ -1,0 +1,15 @@
+{
+  "id": "sign_tienloi",
+  "preset": "signage",
+  "resolution": 512,
+  "cutout": false,
+  "tileable": false,
+  "files": [
+    "albedo.png",
+    "ao.png",
+    "metallic.png",
+    "normal.png",
+    "orm.png",
+    "roughness.png"
+  ]
+}

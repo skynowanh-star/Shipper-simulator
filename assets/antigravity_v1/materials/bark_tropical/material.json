@@ -1,0 +1,15 @@
+{
+  "id": "bark_tropical",
+  "preset": "bark",
+  "resolution": 1024,
+  "cutout": false,
+  "tileable": true,
+  "files": [
+    "albedo.png",
+    "ao.png",
+    "metallic.png",
+    "normal.png",
+    "orm.png",
+    "roughness.png"
+  ]
+}

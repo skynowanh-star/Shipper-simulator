@@ -1,0 +1,3954 @@
+{
+  "pack_name": "Shipper Simulator AAA Realistic 3D Asset Pack (Vietnam)",
+  "version": "1.0.0",
+  "target_engine": "Godot 4.x Mobile (ETC2/ASTC, glTF 2.0)",
+  "coordinate_system": {
+    "units": "meters",
+    "up": "+Y",
+    "forward": "-Z",
+    "right": "+X",
+    "pivot": "ground_center_min_y_0"
+  },
+  "summary": {
+    "total_assets": 76,
+    "total_glb_models_with_lods": 228,
+    "total_animations": 10,
+    "total_pbr_material_sets": 44,
+    "validation_error_count": 0,
+    "validation_errors": [],
+    "dedup_glbs_total_mb": 13.69,
+    "dedup_reduction_pct": 99.23,
+    "branch": "assets/antigravity-v1",
+    "references_included_in_branch": false
+  },
+  "generation_provenance_note": "13 primary architectural/signage/shutter/window/shipper-fabric PBR albedo sets (plus 18 clean cropped signage/window panels) were generated with Gemini Nano Banana (gemini-nano-banana-3). Model quota exhausted after those 13 textures (~4h58m cooldown); the remaining 13 PBR material sets were generated procedurally with calibrated PBR maps (Normal/Roughness/Metallic/AO/ORM/Alpha), and all 76 x 6 orthographic reference PNGs (+ sheet_6view.png) were rendered directly from the real Blender 3D meshes on neutral #808080 gray.",
+  "materials": [
+    {
+      "id": "asphalt_street",
+      "preset": "asphalt",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "bark_tropical",
+      "preset": "bark",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "brick_vietnam",
+      "preset": "brick",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "canvas_tarp",
+      "preset": "canvas",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "cardboard_parcel",
+      "preset": "cardboard",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "concrete_aged",
+      "preset": "concrete",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "door_iron_fold",
+      "preset": "window_wood",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "fabric_shipper",
+      "preset": "fabric",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "leaf_bougainvillea",
+      "preset": "foliage",
+      "resolution": 1024,
+      "cutout": true,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "leaf_phuong",
+      "preset": "foliage",
+      "resolution": 1024,
+      "cutout": true,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "leaf_tropical",
+      "preset": "foliage",
+      "resolution": 1024,
+      "cutout": true,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "metal_painted",
+      "preset": "metal",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "npc_clothing",
+      "preset": "fabric",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "npc_skin_face",
+      "preset": "skin",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "plaster_yellow",
+      "preset": "plaster",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "roof_corrugated",
+      "preset": "roof_metal",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "roof_terracotta",
+      "preset": "terracotta",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "shutter_metal",
+      "preset": "shutter",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sidewalk_terrazzo",
+      "preset": "terrazzo",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_banhmi",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_cafe",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_comtam",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_khovan",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_khupho",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_nganhang",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_nhanghi",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_nhathuoc",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_pho",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_suaxe",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_taphoa",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_taxi",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_tienloi",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "sign_tramxang",
+      "preset": "signage",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "signage_food",
+      "preset": "signage",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "signage_service",
+      "preset": "signage",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "stone_granite",
+      "preset": "granite",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "tile_ceramic",
+      "preset": "tile",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "tire_tread",
+      "preset": "rubber",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "vehicle_details",
+      "preset": "veh_detail",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "win_shutter_arch",
+      "preset": "window_wood",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "win_shutter_green",
+      "preset": "window_wood",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "win_wood_glass",
+      "preset": "window_wood",
+      "resolution": 512,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "window_colonial",
+      "preset": "window_wood",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": false,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    },
+    {
+      "id": "window_modern",
+      "preset": "window_mod",
+      "resolution": 1024,
+      "cutout": false,
+      "tileable": true,
+      "files": [
+        "albedo.png",
+        "normal.png",
+        "orm.png"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "bld_shophouse_old_colonial_01",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà phố Pháp cổ vàng 2 tầng",
+      "dims_m": [
+        4.5,
+        12.0,
+        8.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_shophouse_old_colonial_01.glb",
+        "lod1": "lod/buildings_shophouse/bld_shophouse_old_colonial_01_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_shophouse_old_colonial_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_shophouse_old_colonial_01",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 850,
+        "lod1_tris": 363,
+        "lod2_tris": 113,
+        "dims_actual_m": [
+          4.8,
+          13.205,
+          9.41
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 24,
+        "size_kb_lod0": 27213.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 67.7,
+        "size_kb_lod1_dedup": 36.6,
+        "size_kb_lod2_dedup": 19.8
+      }
+    },
+    {
+      "id": "bld_shophouse_old_tube_02",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà ống cũ 3 tầng bê tông",
+      "dims_m": [
+        4.0,
+        14.0,
+        11.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_shophouse_old_tube_02.glb",
+        "lod1": "lod/buildings_shophouse/bld_shophouse_old_tube_02_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_shophouse_old_tube_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_shophouse_old_tube_02",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1680,
+        "lod1_tris": 704,
+        "lod2_tris": 226,
+        "dims_actual_m": [
+          4.14,
+          15.455,
+          12.971
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 18,
+        "size_kb_lod0": 20382.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 120.3,
+        "size_kb_lod1_dedup": 59.1,
+        "size_kb_lod2_dedup": 27.8
+      }
+    },
+    {
+      "id": "bld_shophouse_modern_03",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà phố hiện đại kính Xingfa 3 tầng",
+      "dims_m": [
+        5.0,
+        13.0,
+        11.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        16000,
+        7200,
+        3200
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_shophouse_modern_03.glb",
+        "lod1": "lod/buildings_shophouse/bld_shophouse_modern_03_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_shophouse_modern_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_shophouse_modern_03",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1248,
+        "lod1_tris": 492,
+        "lod2_tris": 175,
+        "dims_actual_m": [
+          5.14,
+          13.89,
+          13.245
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 18,
+        "size_kb_lod0": 19927.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 91.6,
+        "size_kb_lod1_dedup": 43.7,
+        "size_kb_lod2_dedup": 24.2
+      }
+    },
+    {
+      "id": "bld_shophouse_modern_04",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà phố hiện đại 4 tầng ban công kính",
+      "dims_m": [
+        4.2,
+        14.0,
+        14.8
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_shophouse_modern_04.glb",
+        "lod1": "lod/buildings_shophouse/bld_shophouse_modern_04_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_shophouse_modern_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_shophouse_modern_04",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1666,
+        "lod1_tris": 691,
+        "lod2_tris": 229,
+        "dims_actual_m": [
+          4.34,
+          14.89,
+          16.571
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 18,
+        "size_kb_lod0": 21794.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 119.5,
+        "size_kb_lod1_dedup": 57.4,
+        "size_kb_lod2_dedup": 28.3
+      }
+    },
+    {
+      "id": "bld_tube_narrow_05",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà ống hẹp 3 tầng gạch bông gió",
+      "dims_m": [
+        3.2,
+        11.0,
+        10.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        15000,
+        6750,
+        3000
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_tube_narrow_05.glb",
+        "lod1": "lod/buildings_shophouse/bld_tube_narrow_05_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_tube_narrow_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_tube_narrow_05",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1856,
+        "lod1_tris": 762,
+        "lod2_tris": 228,
+        "dims_actual_m": [
+          3.34,
+          12.455,
+          12.193
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 21,
+        "size_kb_lod0": 26142.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 132.5,
+        "size_kb_lod1_dedup": 63.4,
+        "size_kb_lod2_dedup": 28.3
+      }
+    },
+    {
+      "id": "bld_pho_restaurant_06",
+      "group": "buildings_shophouse",
+      "name_vi": "Quán Phở Bò Gia Truyền",
+      "dims_m": [
+        5.0,
+        12.0,
+        7.8
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_pho_restaurant_06.glb",
+        "lod1": "lod/buildings_shophouse/bld_pho_restaurant_06_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_pho_restaurant_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_pho_restaurant_06",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1466,
+        "lod1_tris": 625,
+        "lod2_tris": 212,
+        "dims_actual_m": [
+          5.14,
+          13.455,
+          9.519
+        ],
+        "min_y": 0.0,
+        "materials": 12,
+        "embedded_images": 24,
+        "size_kb_lod0": 25948.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 109.7,
+        "size_kb_lod1_dedup": 56.5,
+        "size_kb_lod2_dedup": 30.1
+      }
+    },
+    {
+      "id": "bld_com_tam_eatery_07",
+      "group": "buildings_shophouse",
+      "name_vi": "Quán Cơm Tấm Sườn Bì",
+      "dims_m": [
+        5.5,
+        11.0,
+        7.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_com_tam_eatery_07.glb",
+        "lod1": "lod/buildings_shophouse/bld_com_tam_eatery_07_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_com_tam_eatery_07_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_com_tam_eatery_07",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1534,
+        "lod1_tris": 674,
+        "lod2_tris": 225,
+        "dims_actual_m": [
+          5.64,
+          12.455,
+          9.193
+        ],
+        "min_y": 0.0,
+        "materials": 12,
+        "embedded_images": 24,
+        "size_kb_lod0": 24549.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 114.6,
+        "size_kb_lod1_dedup": 59.8,
+        "size_kb_lod2_dedup": 31.0
+      }
+    },
+    {
+      "id": "bld_banh_mi_shop_08",
+      "group": "buildings_shophouse",
+      "name_vi": "Tiệm Bánh Mì Sài Gòn",
+      "dims_m": [
+        4.0,
+        9.0,
+        7.4
+      ],
+      "rig": "static",
+      "lod_tris": [
+        16000,
+        7200,
+        3200
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_banh_mi_shop_08.glb",
+        "lod1": "lod/buildings_shophouse/bld_banh_mi_shop_08_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_banh_mi_shop_08_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_banh_mi_shop_08",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1406,
+        "lod1_tris": 608,
+        "lod2_tris": 207,
+        "dims_actual_m": [
+          4.14,
+          10.455,
+          9.041
+        ],
+        "min_y": 0.0,
+        "materials": 12,
+        "embedded_images": 24,
+        "size_kb_lod0": 25967.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 105.6,
+        "size_kb_lod1_dedup": 54.7,
+        "size_kb_lod2_dedup": 29.6
+      }
+    },
+    {
+      "id": "bld_cafe_vintage_09",
+      "group": "buildings_shophouse",
+      "name_vi": "Quán Cà Phê Cổ Điển",
+      "dims_m": [
+        5.5,
+        12.0,
+        8.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        19000,
+        8550,
+        3800
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_cafe_vintage_09.glb",
+        "lod1": "lod/buildings_shophouse/bld_cafe_vintage_09_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_cafe_vintage_09_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_cafe_vintage_09",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1122,
+        "lod1_tris": 486,
+        "lod2_tris": 161,
+        "dims_actual_m": [
+          5.8,
+          13.77,
+          9.21
+        ],
+        "min_y": 0.0,
+        "materials": 12,
+        "embedded_images": 27,
+        "size_kb_lod0": 31452.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 89.6,
+        "size_kb_lod1_dedup": 48.4,
+        "size_kb_lod2_dedup": 26.9
+      }
+    },
+    {
+      "id": "bld_cafe_modern_10",
+      "group": "buildings_shophouse",
+      "name_vi": "Quán Cà Phê Hiện Đại 3 tầng",
+      "dims_m": [
+        5.0,
+        12.0,
+        11.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_cafe_modern_10.glb",
+        "lod1": "lod/buildings_shophouse/bld_cafe_modern_10_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_cafe_modern_10_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_cafe_modern_10",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1402,
+        "lod1_tris": 564,
+        "lod2_tris": 195,
+        "dims_actual_m": [
+          5.14,
+          13.455,
+          12.719
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 21,
+        "size_kb_lod0": 22376.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 103.7,
+        "size_kb_lod1_dedup": 50.8,
+        "size_kb_lod2_dedup": 27.3
+      }
+    },
+    {
+      "id": "bld_grocery_taphoa_11",
+      "group": "buildings_shophouse",
+      "name_vi": "Tiệm Tạp Hóa truyền thống",
+      "dims_m": [
+        4.5,
+        11.0,
+        7.6
+      ],
+      "rig": "static",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_grocery_taphoa_11.glb",
+        "lod1": "lod/buildings_shophouse/bld_grocery_taphoa_11_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_grocery_taphoa_11_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_grocery_taphoa_11",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1430,
+        "lod1_tris": 627,
+        "lod2_tris": 208,
+        "dims_actual_m": [
+          4.64,
+          12.455,
+          9.293
+        ],
+        "min_y": 0.0,
+        "materials": 12,
+        "embedded_images": 21,
+        "size_kb_lod0": 20938.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 107.1,
+        "size_kb_lod1_dedup": 55.9,
+        "size_kb_lod2_dedup": 29.5
+      }
+    },
+    {
+      "id": "bld_minimart_12",
+      "group": "buildings_shophouse",
+      "name_vi": "Cửa hàng tiện lợi 24H",
+      "dims_m": [
+        6.5,
+        12.0,
+        8.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        16000,
+        7200,
+        3200
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_minimart_12.glb",
+        "lod1": "lod/buildings_shophouse/bld_minimart_12_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_minimart_12_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_minimart_12",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1204,
+        "lod1_tris": 476,
+        "lod2_tris": 173,
+        "dims_actual_m": [
+          6.64,
+          13.455,
+          9.719
+        ],
+        "min_y": 0.0,
+        "materials": 11,
+        "embedded_images": 24,
+        "size_kb_lod0": 25826.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 90.5,
+        "size_kb_lod1_dedup": 45.3,
+        "size_kb_lod2_dedup": 26.0
+      }
+    },
+    {
+      "id": "bld_guesthouse_nhanghi_13",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà Khách / Nhà Nghỉ 4 tầng",
+      "dims_m": [
+        6.0,
+        14.0,
+        15.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        20000,
+        9000,
+        4000
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_guesthouse_nhanghi_13.glb",
+        "lod1": "lod/buildings_shophouse/bld_guesthouse_nhanghi_13_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_guesthouse_nhanghi_13_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_guesthouse_nhanghi_13",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 2862,
+        "lod1_tris": 1227,
+        "lod2_tris": 389,
+        "dims_actual_m": [
+          6.51,
+          15.455,
+          16.971
+        ],
+        "min_y": 0.0,
+        "materials": 11,
+        "embedded_images": 24,
+        "size_kb_lod0": 26039.5,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 203.6,
+        "size_kb_lod1_dedup": 98.4,
+        "size_kb_lod2_dedup": 43.6
+      }
+    },
+    {
+      "id": "bld_pharmacy_clinic_14",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà Thuốc Tây 3 tầng",
+      "dims_m": [
+        4.5,
+        12.0,
+        11.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        16000,
+        7200,
+        3200
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_pharmacy_clinic_14.glb",
+        "lod1": "lod/buildings_shophouse/bld_pharmacy_clinic_14_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_pharmacy_clinic_14_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_pharmacy_clinic_14",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1858,
+        "lod1_tris": 770,
+        "lod2_tris": 247,
+        "dims_actual_m": [
+          4.64,
+          13.455,
+          12.719
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 24,
+        "size_kb_lod0": 25911.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 134.4,
+        "size_kb_lod1_dedup": 65.6,
+        "size_kb_lod2_dedup": 31.3
+      }
+    },
+    {
+      "id": "bld_alley_house_15",
+      "group": "buildings_shophouse",
+      "name_vi": "Nhà trong hẻm mái tôn 1 trệt 1 gác",
+      "dims_m": [
+        4.5,
+        10.0,
+        5.8
+      ],
+      "rig": "static",
+      "lod_tris": [
+        14000,
+        6300,
+        2800
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_alley_house_15.glb",
+        "lod1": "lod/buildings_shophouse/bld_alley_house_15_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_alley_house_15_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_alley_house_15",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 680,
+        "lod1_tris": 293,
+        "lod2_tris": 100,
+        "dims_actual_m": [
+          4.64,
+          11.385,
+          7.717
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 18,
+        "size_kb_lod0": 20374.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 52.5,
+        "size_kb_lod1_dedup": 30.1,
+        "size_kb_lod2_dedup": 17.8
+      }
+    },
+    {
+      "id": "bld_alley_gate_block_16",
+      "group": "buildings_shophouse",
+      "name_vi": "Cổng hẻm Khu Phố Văn Hóa + cụm nhà",
+      "dims_m": [
+        7.0,
+        12.0,
+        7.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        20000,
+        9000,
+        4000
+      ],
+      "paths": {
+        "lod0": "models/buildings_shophouse/bld_alley_gate_block_16.glb",
+        "lod1": "lod/buildings_shophouse/bld_alley_gate_block_16_lod1.glb",
+        "lod2": "lod/buildings_shophouse/bld_alley_gate_block_16_lod2.glb"
+      },
+      "metrics": {
+        "id": "bld_alley_gate_block_16",
+        "group": "buildings_shophouse",
+        "rig": "static",
+        "lod0_tris": 1206,
+        "lod1_tris": 520,
+        "lod2_tris": 181,
+        "dims_actual_m": [
+          7.28,
+          12.685,
+          8.54
+        ],
+        "min_y": 0.0,
+        "materials": 11,
+        "embedded_images": 24,
+        "size_kb_lod0": 23206.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 89.3,
+        "size_kb_lod1_dedup": 47.3,
+        "size_kb_lod2_dedup": 25.7
+      }
+    },
+    {
+      "id": "svc_logistics_warehouse_01",
+      "group": "buildings_service",
+      "name_vi": "Kho vận giao hàng Logistics",
+      "dims_m": [
+        14.0,
+        16.0,
+        7.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        26000,
+        11700,
+        5200
+      ],
+      "paths": {
+        "lod0": "models/buildings_service/svc_logistics_warehouse_01.glb",
+        "lod1": "lod/buildings_service/svc_logistics_warehouse_01_lod1.glb",
+        "lod2": "lod/buildings_service/svc_logistics_warehouse_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "svc_logistics_warehouse_01",
+        "group": "buildings_service",
+        "rig": "static",
+        "lod0_tris": 520,
+        "lod1_tris": 220,
+        "lod2_tris": 79,
+        "dims_actual_m": [
+          14.541,
+          18.01,
+          7.31
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 18,
+        "size_kb_lod0": 19957.9,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 45.6,
+        "size_kb_lod1_dedup": 27.2,
+        "size_kb_lod2_dedup": 17.4
+      }
+    },
+    {
+      "id": "svc_bank_atm_02",
+      "group": "buildings_service",
+      "name_vi": "Ngân hàng và buồng ATM 24/7",
+      "dims_m": [
+        10.0,
+        12.0,
+        9.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        24000,
+        10800,
+        4800
+      ],
+      "paths": {
+        "lod0": "models/buildings_service/svc_bank_atm_02.glb",
+        "lod1": "lod/buildings_service/svc_bank_atm_02_lod1.glb",
+        "lod2": "lod/buildings_service/svc_bank_atm_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "svc_bank_atm_02",
+        "group": "buildings_service",
+        "rig": "static",
+        "lod0_tris": 570,
+        "lod1_tris": 248,
+        "lod2_tris": 88,
+        "dims_actual_m": [
+          10.4,
+          14.12,
+          9.53
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 15,
+        "size_kb_lod0": 13014.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 51.7,
+        "size_kb_lod1_dedup": 28.5,
+        "size_kb_lod2_dedup": 18.0
+      }
+    },
+    {
+      "id": "svc_motorbike_shop_03",
+      "group": "buildings_service",
+      "name_vi": "Cửa hàng bán và sửa chữa xe máy",
+      "dims_m": [
+        8.5,
+        11.0,
+        6.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        24000,
+        10800,
+        4800
+      ],
+      "paths": {
+        "lod0": "models/buildings_service/svc_motorbike_shop_03.glb",
+        "lod1": "lod/buildings_service/svc_motorbike_shop_03_lod1.glb",
+        "lod2": "lod/buildings_service/svc_motorbike_shop_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "svc_motorbike_shop_03",
+        "group": "buildings_service",
+        "rig": "static",
+        "lod0_tris": 278,
+        "lod1_tris": 122,
+        "lod2_tris": 41,
+        "dims_actual_m": [
+          8.94,
+          12.41,
+          6.41
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 21,
+        "size_kb_lod0": 20299.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 29.4,
+        "size_kb_lod1_dedup": 19.0,
+        "size_kb_lod2_dedup": 13.6
+      }
+    },
+    {
+      "id": "svc_gas_station_04",
+      "group": "buildings_service",
+      "name_vi": "Trạm xăng dầu",
+      "dims_m": [
+        14.0,
+        10.0,
+        6.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        24000,
+        10800,
+        4800
+      ],
+      "paths": {
+        "lod0": "models/buildings_service/svc_gas_station_04.glb",
+        "lod1": "lod/buildings_service/svc_gas_station_04_lod1.glb",
+        "lod2": "lod/buildings_service/svc_gas_station_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "svc_gas_station_04",
+        "group": "buildings_service",
+        "rig": "static",
+        "lod0_tris": 1794,
+        "lod1_tris": 852,
+        "lod2_tris": 320,
+        "dims_actual_m": [
+          14.4,
+          10.4,
+          6.18
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 12,
+        "size_kb_lod0": 9324.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 130.6,
+        "size_kb_lod1_dedup": 71.8,
+        "size_kb_lod2_dedup": 33.9
+      }
+    },
+    {
+      "id": "moto_underbone_wave_01",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe số phổ thông (kiểu Wave)",
+      "dims_m": [
+        0.72,
+        1.92,
+        1.12
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_underbone_wave_01.glb",
+        "lod1": "lod/vehicles_motorbike/moto_underbone_wave_01_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_underbone_wave_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_underbone_wave_01",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 3264,
+        "lod1_tris": 1534,
+        "lod2_tris": 652,
+        "dims_actual_m": [
+          0.694,
+          1.898,
+          1.256
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2978.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 144.3,
+        "size_kb_lod1_dedup": 89.6,
+        "size_kb_lod2_dedup": 49.8
+      }
+    },
+    {
+      "id": "moto_underbone_sirius_02",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe số thể thao (kiểu Sirius)",
+      "dims_m": [
+        0.72,
+        1.94,
+        1.1
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_underbone_sirius_02.glb",
+        "lod1": "lod/vehicles_motorbike/moto_underbone_sirius_02_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_underbone_sirius_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_underbone_sirius_02",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 2744,
+        "lod1_tris": 1312,
+        "lod2_tris": 567,
+        "dims_actual_m": [
+          0.694,
+          1.898,
+          1.256
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2953.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 119.3,
+        "size_kb_lod1_dedup": 75.9,
+        "size_kb_lod2_dedup": 46.3
+      }
+    },
+    {
+      "id": "moto_scooter_vision_03",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe tay ga nhỏ gọn (kiểu Vision)",
+      "dims_m": [
+        0.7,
+        1.88,
+        1.12
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        18000,
+        8100,
+        3600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_scooter_vision_03.glb",
+        "lod1": "lod/vehicles_motorbike/moto_scooter_vision_03_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_scooter_vision_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_scooter_vision_03",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 2824,
+        "lod1_tris": 1334,
+        "lod2_tris": 566,
+        "dims_actual_m": [
+          0.694,
+          1.848,
+          1.256
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2955.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 121.0,
+        "size_kb_lod1_dedup": 76.6,
+        "size_kb_lod2_dedup": 45.3
+      }
+    },
+    {
+      "id": "moto_scooter_airblade_04",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe tay ga thể thao (kiểu AirBlade)",
+      "dims_m": [
+        0.72,
+        1.9,
+        1.14
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        20000,
+        9000,
+        4000
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_scooter_airblade_04.glb",
+        "lod1": "lod/vehicles_motorbike/moto_scooter_airblade_04_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_scooter_airblade_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_scooter_airblade_04",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 2824,
+        "lod1_tris": 1350,
+        "lod2_tris": 580,
+        "dims_actual_m": [
+          0.694,
+          1.858,
+          1.256
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2955.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 120.9,
+        "size_kb_lod1_dedup": 76.4,
+        "size_kb_lod2_dedup": 46.2
+      }
+    },
+    {
+      "id": "moto_scooter_sh_05",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe tay ga cao cấp (kiểu SH)",
+      "dims_m": [
+        0.76,
+        2.08,
+        1.22
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        20000,
+        9000,
+        4000
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_scooter_sh_05.glb",
+        "lod1": "lod/vehicles_motorbike/moto_scooter_sh_05_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_scooter_sh_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_scooter_sh_05",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 2836,
+        "lod1_tris": 1356,
+        "lod2_tris": 585,
+        "dims_actual_m": [
+          0.694,
+          1.988,
+          1.364
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2956.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 122.4,
+        "size_kb_lod1_dedup": 77.4,
+        "size_kb_lod2_dedup": 47.2
+      }
+    },
+    {
+      "id": "moto_shipper_insulated_06",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe shipper thùng giữ nhiệt xanh",
+      "dims_m": [
+        0.74,
+        2.02,
+        1.38
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        22000,
+        9900,
+        4400
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_shipper_insulated_06.glb",
+        "lod1": "lod/vehicles_motorbike/moto_shipper_insulated_06_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_shipper_insulated_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_shipper_insulated_06",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 3016,
+        "lod1_tris": 1418,
+        "lod2_tris": 600,
+        "dims_actual_m": [
+          0.694,
+          1.863,
+          1.306
+        ],
+        "min_y": -0.001,
+        "materials": 12,
+        "embedded_images": 9,
+        "size_kb_lod0": 8870.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 136.7,
+        "size_kb_lod1_dedup": 85.4,
+        "size_kb_lod2_dedup": 51.0
+      }
+    },
+    {
+      "id": "moto_shipper_cargo_rack_07",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe shipper baga chở hàng carton",
+      "dims_m": [
+        0.78,
+        2.05,
+        1.32
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        22000,
+        9900,
+        4400
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_shipper_cargo_rack_07.glb",
+        "lod1": "lod/vehicles_motorbike/moto_shipper_cargo_rack_07_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_shipper_cargo_rack_07_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_shipper_cargo_rack_07",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 3700,
+        "lod1_tris": 1744,
+        "lod2_tris": 738,
+        "dims_actual_m": [
+          0.694,
+          1.898,
+          1.441
+        ],
+        "min_y": -0.001,
+        "materials": 12,
+        "embedded_images": 9,
+        "size_kb_lod0": 4685.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 174.1,
+        "size_kb_lod1_dedup": 107.3,
+        "size_kb_lod2_dedup": 59.7
+      }
+    },
+    {
+      "id": "moto_electric_scooter_08",
+      "group": "vehicles_motorbike",
+      "name_vi": "Xe máy điện giao hàng đô thị",
+      "dims_m": [
+        0.72,
+        1.88,
+        1.16
+      ],
+      "rig": "motorbike",
+      "lod_tris": [
+        19000,
+        8550,
+        3800
+      ],
+      "paths": {
+        "lod0": "models/vehicles_motorbike/moto_electric_scooter_08.glb",
+        "lod1": "lod/vehicles_motorbike/moto_electric_scooter_08_lod1.glb",
+        "lod2": "lod/vehicles_motorbike/moto_electric_scooter_08_lod2.glb"
+      },
+      "metrics": {
+        "id": "moto_electric_scooter_08",
+        "group": "vehicles_motorbike",
+        "rig": "motorbike",
+        "lod0_tris": 2824,
+        "lod1_tris": 1332,
+        "lod2_tris": 567,
+        "dims_actual_m": [
+          0.694,
+          1.838,
+          1.256
+        ],
+        "min_y": -0.001,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2955.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 121.1,
+        "size_kb_lod1_dedup": 77.0,
+        "size_kb_lod2_dedup": 46.1
+      }
+    },
+    {
+      "id": "car_hatchback_compact_01",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Ô tô hatchback cỡ nhỏ",
+      "dims_m": [
+        1.72,
+        3.7,
+        1.52
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        26000,
+        11700,
+        5200
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_hatchback_compact_01.glb",
+        "lod1": "lod/vehicles_fourwheel/car_hatchback_compact_01_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_hatchback_compact_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_hatchback_compact_01",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4028,
+        "lod1_tris": 1928,
+        "lod2_tris": 812,
+        "dims_actual_m": [
+          2.09,
+          3.856,
+          1.52
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2435.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 158.1,
+        "size_kb_lod1_dedup": 100.6,
+        "size_kb_lod2_dedup": 55.0
+      }
+    },
+    {
+      "id": "car_sedan_b_02",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Ô tô sedan hạng B",
+      "dims_m": [
+        1.76,
+        4.42,
+        1.48
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        28000,
+        12600,
+        5600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_sedan_b_02.glb",
+        "lod1": "lod/vehicles_fourwheel/car_sedan_b_02_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_sedan_b_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_sedan_b_02",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4048,
+        "lod1_tris": 1936,
+        "lod2_tris": 794,
+        "dims_actual_m": [
+          2.13,
+          4.576,
+          1.48
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2438.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 160.8,
+        "size_kb_lod1_dedup": 97.7,
+        "size_kb_lod2_dedup": 53.7
+      }
+    },
+    {
+      "id": "car_taxi_sedan_03",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Taxi sedan Sài Gòn",
+      "dims_m": [
+        1.76,
+        4.45,
+        1.62
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        28000,
+        12600,
+        5600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_taxi_sedan_03.glb",
+        "lod1": "lod/vehicles_fourwheel/car_taxi_sedan_03_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_taxi_sedan_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_taxi_sedan_03",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4092,
+        "lod1_tris": 1958,
+        "lod2_tris": 804,
+        "dims_actual_m": [
+          2.13,
+          4.606,
+          1.69
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 2440.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 163.6,
+        "size_kb_lod1_dedup": 99.8,
+        "size_kb_lod2_dedup": 55.4
+      }
+    },
+    {
+      "id": "car_mpv_7seat_04",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Ô tô MPV 7 chỗ gia đình",
+      "dims_m": [
+        1.82,
+        4.55,
+        1.72
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        28000,
+        12600,
+        5600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_mpv_7seat_04.glb",
+        "lod1": "lod/vehicles_fourwheel/car_mpv_7seat_04_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_mpv_7seat_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_mpv_7seat_04",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4028,
+        "lod1_tris": 1920,
+        "lod2_tris": 798,
+        "dims_actual_m": [
+          2.19,
+          4.706,
+          1.72
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2437.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 160.1,
+        "size_kb_lod1_dedup": 99.1,
+        "size_kb_lod2_dedup": 54.7
+      }
+    },
+    {
+      "id": "car_suv_crossover_05",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Ô tô SUV crossover đô thị",
+      "dims_m": [
+        1.86,
+        4.5,
+        1.68
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        28000,
+        12600,
+        5600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_suv_crossover_05.glb",
+        "lod1": "lod/vehicles_fourwheel/car_suv_crossover_05_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_suv_crossover_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_suv_crossover_05",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4052,
+        "lod1_tris": 1938,
+        "lod2_tris": 820,
+        "dims_actual_m": [
+          2.23,
+          4.656,
+          1.75
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 9,
+        "size_kb_lod0": 3382.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 162.9,
+        "size_kb_lod1_dedup": 102.2,
+        "size_kb_lod2_dedup": 57.4
+      }
+    },
+    {
+      "id": "car_pickup_truck_06",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Xe bán tải cabin kép",
+      "dims_m": [
+        1.9,
+        5.25,
+        1.84
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        30000,
+        13500,
+        6000
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/car_pickup_truck_06.glb",
+        "lod1": "lod/vehicles_fourwheel/car_pickup_truck_06_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/car_pickup_truck_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "car_pickup_truck_06",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4132,
+        "lod1_tris": 1946,
+        "lod2_tris": 832,
+        "dims_actual_m": [
+          1.9,
+          5.4,
+          1.84
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2442.9,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 165.7,
+        "size_kb_lod1_dedup": 96.2,
+        "size_kb_lod2_dedup": 56.0
+      }
+    },
+    {
+      "id": "van_minivan_cargo_07",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Xe van tải nhỏ nội đô",
+      "dims_m": [
+        1.68,
+        4.05,
+        1.92
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        26000,
+        11700,
+        5200
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/van_minivan_cargo_07.glb",
+        "lod1": "lod/vehicles_fourwheel/van_minivan_cargo_07_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/van_minivan_cargo_07_lod2.glb"
+      },
+      "metrics": {
+        "id": "van_minivan_cargo_07",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 3916,
+        "lod1_tris": 1866,
+        "lod2_tris": 765,
+        "dims_actual_m": [
+          2.06,
+          4.2,
+          1.92
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2432.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 155.0,
+        "size_kb_lod1_dedup": 95.9,
+        "size_kb_lod2_dedup": 51.8
+      }
+    },
+    {
+      "id": "van_delivery_large_08",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Xe van giao hàng thùng dài",
+      "dims_m": [
+        2.05,
+        5.55,
+        2.55
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        28000,
+        12600,
+        5600
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/van_delivery_large_08.glb",
+        "lod1": "lod/vehicles_fourwheel/van_delivery_large_08_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/van_delivery_large_08_lod2.glb"
+      },
+      "metrics": {
+        "id": "van_delivery_large_08",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 3916,
+        "lod1_tris": 1846,
+        "lod2_tris": 803,
+        "dims_actual_m": [
+          2.43,
+          5.7,
+          2.55
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 2432.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 155.1,
+        "size_kb_lod1_dedup": 90.9,
+        "size_kb_lod2_dedup": 54.2
+      }
+    },
+    {
+      "id": "truck_light_box_09",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Xe tải nhẹ thùng kín inox",
+      "dims_m": [
+        2.05,
+        5.4,
+        2.75
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        30000,
+        13500,
+        6000
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/truck_light_box_09.glb",
+        "lod1": "lod/vehicles_fourwheel/truck_light_box_09_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/truck_light_box_09_lod2.glb"
+      },
+      "metrics": {
+        "id": "truck_light_box_09",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4116,
+        "lod1_tris": 1938,
+        "lod2_tris": 824,
+        "dims_actual_m": [
+          2.45,
+          5.635,
+          2.75
+        ],
+        "min_y": 0.0,
+        "materials": 11,
+        "embedded_images": 10,
+        "size_kb_lod0": 3657.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 170.8,
+        "size_kb_lod1_dedup": 101.5,
+        "size_kb_lod2_dedup": 59.3
+      }
+    },
+    {
+      "id": "truck_medium_canvas_10",
+      "group": "vehicles_fourwheel",
+      "name_vi": "Xe tải trung thùng mui bạt",
+      "dims_m": [
+        2.25,
+        6.45,
+        3.05
+      ],
+      "rig": "fourwheel",
+      "lod_tris": [
+        32000,
+        14400,
+        6400
+      ],
+      "paths": {
+        "lod0": "models/vehicles_fourwheel/truck_medium_canvas_10.glb",
+        "lod1": "lod/vehicles_fourwheel/truck_medium_canvas_10_lod1.glb",
+        "lod2": "lod/vehicles_fourwheel/truck_medium_canvas_10_lod2.glb"
+      },
+      "metrics": {
+        "id": "truck_medium_canvas_10",
+        "group": "vehicles_fourwheel",
+        "rig": "fourwheel",
+        "lod0_tris": 4080,
+        "lod1_tris": 1940,
+        "lod2_tris": 826,
+        "dims_actual_m": [
+          2.65,
+          6.685,
+          3.07
+        ],
+        "min_y": 0.0,
+        "materials": 11,
+        "embedded_images": 12,
+        "size_kb_lod0": 5219.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 166.0,
+        "size_kb_lod1_dedup": 101.9,
+        "size_kb_lod2_dedup": 58.1
+      }
+    },
+    {
+      "id": "npc_shipper_male_01",
+      "group": "characters_npc",
+      "name_vi": "Nam shipper mặc áo khoác giao hàng",
+      "dims_m": [
+        0.85,
+        0.42,
+        1.72
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        14000,
+        6300,
+        2800
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_shipper_male_01.glb",
+        "lod1": "lod/characters_npc/npc_shipper_male_01_lod1.glb",
+        "lod2": "lod/characters_npc/npc_shipper_male_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_shipper_male_01",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2476,
+        "lod1_tris": 1282,
+        "lod2_tris": 607,
+        "dims_actual_m": [
+          0.93,
+          0.31,
+          1.772
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 3850.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 155.1,
+        "size_kb_lod1_dedup": 97.6,
+        "size_kb_lod2_dedup": 66.8
+      }
+    },
+    {
+      "id": "npc_shipper_female_02",
+      "group": "characters_npc",
+      "name_vi": "Nữ shipper áo chống nắng mũ bảo hiểm",
+      "dims_m": [
+        0.8,
+        0.38,
+        1.62
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        14000,
+        6300,
+        2800
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_shipper_female_02.glb",
+        "lod1": "lod/characters_npc/npc_shipper_female_02_lod1.glb",
+        "lod2": "lod/characters_npc/npc_shipper_female_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_shipper_female_02",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2476,
+        "lod1_tris": 1282,
+        "lod2_tris": 607,
+        "dims_actual_m": [
+          0.876,
+          0.286,
+          1.669
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 3850.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 154.8,
+        "size_kb_lod1_dedup": 98.6,
+        "size_kb_lod2_dedup": 67.1
+      }
+    },
+    {
+      "id": "npc_shop_owner_male_03",
+      "group": "characters_npc",
+      "name_vi": "Chủ quán nam mặc tạp dề",
+      "dims_m": [
+        0.86,
+        0.44,
+        1.7
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_shop_owner_male_03.glb",
+        "lod1": "lod/characters_npc/npc_shop_owner_male_03_lod1.glb",
+        "lod2": "lod/characters_npc/npc_shop_owner_male_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_shop_owner_male_03",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2316,
+        "lod1_tris": 1200,
+        "lod2_tris": 567,
+        "dims_actual_m": [
+          0.919,
+          0.306,
+          1.72
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 3839.9,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 144.6,
+        "size_kb_lod1_dedup": 91.6,
+        "size_kb_lod2_dedup": 61.9
+      }
+    },
+    {
+      "id": "npc_shop_owner_female_04",
+      "group": "characters_npc",
+      "name_vi": "Chủ quán nữ tóc búi tạp dề",
+      "dims_m": [
+        0.8,
+        0.4,
+        1.6
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_shop_owner_female_04.glb",
+        "lod1": "lod/characters_npc/npc_shop_owner_female_04_lod1.glb",
+        "lod2": "lod/characters_npc/npc_shop_owner_female_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_shop_owner_female_04",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2360,
+        "lod1_tris": 1222,
+        "lod2_tris": 579,
+        "dims_actual_m": [
+          0.865,
+          0.302,
+          1.619
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 3842.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 147.3,
+        "size_kb_lod1_dedup": 94.2,
+        "size_kb_lod2_dedup": 61.9
+      }
+    },
+    {
+      "id": "npc_customer_office_male_05",
+      "group": "characters_npc",
+      "name_vi": "Khách nam công sở sơ mi",
+      "dims_m": [
+        0.84,
+        0.4,
+        1.74
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_customer_office_male_05.glb",
+        "lod1": "lod/characters_npc/npc_customer_office_male_05_lod1.glb",
+        "lod2": "lod/characters_npc/npc_customer_office_male_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_customer_office_male_05",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2272,
+        "lod1_tris": 1176,
+        "lod2_tris": 559,
+        "dims_actual_m": [
+          0.941,
+          0.314,
+          1.76
+        ],
+        "min_y": 0.0,
+        "materials": 8,
+        "embedded_images": 6,
+        "size_kb_lod0": 3836.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 140.7,
+        "size_kb_lod1_dedup": 89.1,
+        "size_kb_lod2_dedup": 60.2
+      }
+    },
+    {
+      "id": "npc_customer_office_female_06",
+      "group": "characters_npc",
+      "name_vi": "Khách nữ công sở váy công sở",
+      "dims_m": [
+        0.78,
+        0.38,
+        1.64
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_customer_office_female_06.glb",
+        "lod1": "lod/characters_npc/npc_customer_office_female_06_lod1.glb",
+        "lod2": "lod/characters_npc/npc_customer_office_female_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_customer_office_female_06",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2408,
+        "lod1_tris": 1248,
+        "lod2_tris": 593,
+        "dims_actual_m": [
+          0.887,
+          0.346,
+          1.659
+        ],
+        "min_y": 0.0,
+        "materials": 8,
+        "embedded_images": 6,
+        "size_kb_lod0": 3844.5,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 149.1,
+        "size_kb_lod1_dedup": 94.2,
+        "size_kb_lod2_dedup": 64.0
+      }
+    },
+    {
+      "id": "npc_student_male_07",
+      "group": "characters_npc",
+      "name_vi": "Nam sinh viên đeo balo",
+      "dims_m": [
+        0.82,
+        0.45,
+        1.71
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13500,
+        6075,
+        2700
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_student_male_07.glb",
+        "lod1": "lod/characters_npc/npc_student_male_07_lod1.glb",
+        "lod2": "lod/characters_npc/npc_student_male_07_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_student_male_07",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2316,
+        "lod1_tris": 1200,
+        "lod2_tris": 569,
+        "dims_actual_m": [
+          0.925,
+          0.42,
+          1.73
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 3840.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 144.7,
+        "size_kb_lod1_dedup": 90.5,
+        "size_kb_lod2_dedup": 61.5
+      }
+    },
+    {
+      "id": "npc_student_female_08",
+      "group": "characters_npc",
+      "name_vi": "Nữ sinh viên áo khoác túi vải",
+      "dims_m": [
+        0.78,
+        0.4,
+        1.61
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13500,
+        6075,
+        2700
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_student_female_08.glb",
+        "lod1": "lod/characters_npc/npc_student_female_08_lod1.glb",
+        "lod2": "lod/characters_npc/npc_student_female_08_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_student_female_08",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2360,
+        "lod1_tris": 1222,
+        "lod2_tris": 585,
+        "dims_actual_m": [
+          0.871,
+          0.395,
+          1.629
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 3843.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 148.0,
+        "size_kb_lod1_dedup": 93.9,
+        "size_kb_lod2_dedup": 64.4
+      }
+    },
+    {
+      "id": "npc_elder_male_09",
+      "group": "characters_npc",
+      "name_vi": "Cụ ông đội nón lưỡi trai",
+      "dims_m": [
+        0.82,
+        0.42,
+        1.64
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_elder_male_09.glb",
+        "lod1": "lod/characters_npc/npc_elder_male_09_lod1.glb",
+        "lod2": "lod/characters_npc/npc_elder_male_09_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_elder_male_09",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2284,
+        "lod1_tris": 1180,
+        "lod2_tris": 559,
+        "dims_actual_m": [
+          0.887,
+          0.296,
+          1.659
+        ],
+        "min_y": 0.0,
+        "materials": 9,
+        "embedded_images": 6,
+        "size_kb_lod0": 3839.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 143.8,
+        "size_kb_lod1_dedup": 90.4,
+        "size_kb_lod2_dedup": 62.2
+      }
+    },
+    {
+      "id": "npc_elder_female_10",
+      "group": "characters_npc",
+      "name_vi": "Cụ bà mặc áo bà ba cầm giỏ",
+      "dims_m": [
+        0.78,
+        0.42,
+        1.54
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13000,
+        5850,
+        2600
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_elder_female_10.glb",
+        "lod1": "lod/characters_npc/npc_elder_female_10_lod1.glb",
+        "lod2": "lod/characters_npc/npc_elder_female_10_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_elder_female_10",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2316,
+        "lod1_tris": 1200,
+        "lod2_tris": 569,
+        "dims_actual_m": [
+          0.833,
+          0.291,
+          1.558
+        ],
+        "min_y": 0.0,
+        "materials": 8,
+        "embedded_images": 6,
+        "size_kb_lod0": 3838.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 142.8,
+        "size_kb_lod1_dedup": 89.9,
+        "size_kb_lod2_dedup": 60.0
+      }
+    },
+    {
+      "id": "npc_csgt_officer_11",
+      "group": "characters_npc",
+      "name_vi": "Cảnh sát giao thông (CSGT) Việt Nam",
+      "dims_m": [
+        0.86,
+        0.44,
+        1.76
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        15000,
+        6750,
+        3000
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_csgt_officer_11.glb",
+        "lod1": "lod/characters_npc/npc_csgt_officer_11_lod1.glb",
+        "lod2": "lod/characters_npc/npc_csgt_officer_11_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_csgt_officer_11",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2404,
+        "lod1_tris": 1246,
+        "lod2_tris": 587,
+        "dims_actual_m": [
+          0.952,
+          0.317,
+          1.789
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 3848.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 152.7,
+        "size_kb_lod1_dedup": 98.3,
+        "size_kb_lod2_dedup": 65.5
+      }
+    },
+    {
+      "id": "npc_worker_warehouse_12",
+      "group": "characters_npc",
+      "name_vi": "Nhân viên kho áo phản quang",
+      "dims_m": [
+        0.86,
+        0.44,
+        1.73
+      ],
+      "rig": "humanoid",
+      "lod_tris": [
+        13500,
+        6075,
+        2700
+      ],
+      "paths": {
+        "lod0": "models/characters_npc/npc_worker_warehouse_12.glb",
+        "lod1": "lod/characters_npc/npc_worker_warehouse_12_lod1.glb",
+        "lod2": "lod/characters_npc/npc_worker_warehouse_12_lod2.glb"
+      },
+      "metrics": {
+        "id": "npc_worker_warehouse_12",
+        "group": "characters_npc",
+        "rig": "humanoid",
+        "lod0_tris": 2476,
+        "lod1_tris": 1282,
+        "lod2_tris": 607,
+        "dims_actual_m": [
+          0.935,
+          0.312,
+          1.782
+        ],
+        "min_y": 0.0,
+        "materials": 10,
+        "embedded_images": 6,
+        "size_kb_lod0": 3850.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 155.2,
+        "size_kb_lod1_dedup": 99.2,
+        "size_kb_lod2_dedup": 67.8
+      }
+    },
+    {
+      "id": "prop_signboard_vertical_01",
+      "group": "props_street",
+      "name_vi": "Biển hiệu hộp đèn treo dọc",
+      "dims_m": [
+        0.65,
+        0.18,
+        1.85
+      ],
+      "rig": "static",
+      "lod_tris": [
+        1800,
+        810,
+        360
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_signboard_vertical_01.glb",
+        "lod1": "lod/props_street/prop_signboard_vertical_01_lod1.glb",
+        "lod2": "lod/props_street/prop_signboard_vertical_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_signboard_vertical_01",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 108,
+        "lod1_tris": 50,
+        "lod2_tris": 20,
+        "dims_actual_m": [
+          0.172,
+          0.753,
+          2.55
+        ],
+        "min_y": 0.0,
+        "materials": 2,
+        "embedded_images": 3,
+        "size_kb_lod0": 625.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 9.8,
+        "size_kb_lod1_dedup": 6.2,
+        "size_kb_lod2_dedup": 4.2
+      }
+    },
+    {
+      "id": "prop_signboard_standing_02",
+      "group": "props_street",
+      "name_vi": "Biển hiệu chữ A đứng vỉa hè",
+      "dims_m": [
+        0.62,
+        0.58,
+        1.15
+      ],
+      "rig": "static",
+      "lod_tris": [
+        1600,
+        720,
+        320
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_signboard_standing_02.glb",
+        "lod1": "lod/props_street/prop_signboard_standing_02_lod1.glb",
+        "lod2": "lod/props_street/prop_signboard_standing_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_signboard_standing_02",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 92,
+        "lod1_tris": 44,
+        "lod2_tris": 20,
+        "dims_actual_m": [
+          0.6,
+          0.546,
+          1.107
+        ],
+        "min_y": 0.0064,
+        "materials": 2,
+        "embedded_images": 3,
+        "size_kb_lod0": 607.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 9.4,
+        "size_kb_lod1_dedup": 6.1,
+        "size_kb_lod2_dedup": 4.1
+      }
+    },
+    {
+      "id": "prop_utility_pole_concrete_03",
+      "group": "props_street",
+      "name_vi": "Cột điện bê tông ly tâm Việt Nam",
+      "dims_m": [
+        1.45,
+        0.48,
+        8.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        4500,
+        2025,
+        900
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_utility_pole_concrete_03.glb",
+        "lod1": "lod/props_street/prop_utility_pole_concrete_03_lod1.glb",
+        "lod2": "lod/props_street/prop_utility_pole_concrete_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_utility_pole_concrete_03",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 588,
+        "lod1_tris": 282,
+        "lod2_tris": 114,
+        "dims_actual_m": [
+          1.42,
+          0.48,
+          8.2
+        ],
+        "min_y": 0.0,
+        "materials": 5,
+        "embedded_images": 6,
+        "size_kb_lod0": 6418.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 42.0,
+        "size_kb_lod1_dedup": 28.0,
+        "size_kb_lod2_dedup": 15.9
+      }
+    },
+    {
+      "id": "prop_power_cables_span_04",
+      "group": "props_street",
+      "name_vi": "Bó dây điện và cáp viễn thông võng",
+      "dims_m": [
+        0.35,
+        10.0,
+        0.85
+      ],
+      "rig": "static",
+      "lod_tris": [
+        3200,
+        1440,
+        640
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_power_cables_span_04.glb",
+        "lod1": "lod/props_street/prop_power_cables_span_04_lod1.glb",
+        "lod2": "lod/props_street/prop_power_cables_span_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_power_cables_span_04",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 1400,
+        "lod1_tris": 672,
+        "lod2_tris": 304,
+        "dims_actual_m": [
+          0.324,
+          10.012,
+          0.889
+        ],
+        "min_y": 0.01,
+        "materials": 1,
+        "embedded_images": 0,
+        "size_kb_lod0": 88.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 88.3,
+        "size_kb_lod1_dedup": 56.1,
+        "size_kb_lod2_dedup": 28.4
+      }
+    },
+    {
+      "id": "prop_plastic_stool_table_05",
+      "group": "props_street",
+      "name_vi": "Bộ bàn ghế nhựa lùn quán vỉa hè",
+      "dims_m": [
+        0.95,
+        0.95,
+        0.52
+      ],
+      "rig": "static",
+      "lod_tris": [
+        3200,
+        1440,
+        640
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_plastic_stool_table_05.glb",
+        "lod1": "lod/props_street/prop_plastic_stool_table_05_lod1.glb",
+        "lod2": "lod/props_street/prop_plastic_stool_table_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_plastic_stool_table_05",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 652,
+        "lod1_tris": 312,
+        "lod2_tris": 132,
+        "dims_actual_m": [
+          1.24,
+          1.24,
+          0.522
+        ],
+        "min_y": -0.0017,
+        "materials": 2,
+        "embedded_images": 0,
+        "size_kb_lod0": 45.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 45.1,
+        "size_kb_lod1_dedup": 26.9,
+        "size_kb_lod2_dedup": 13.8
+      }
+    },
+    {
+      "id": "prop_plastic_chair_back_06",
+      "group": "props_street",
+      "name_vi": "Ghế nhựa tựa lưng đỏ/xanh",
+      "dims_m": [
+        0.46,
+        0.5,
+        0.82
+      ],
+      "rig": "static",
+      "lod_tris": [
+        1800,
+        810,
+        360
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_plastic_chair_back_06.glb",
+        "lod1": "lod/props_street/prop_plastic_chair_back_06_lod1.glb",
+        "lod2": "lod/props_street/prop_plastic_chair_back_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_plastic_chair_back_06",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 200,
+        "lod1_tris": 96,
+        "lod2_tris": 42,
+        "dims_actual_m": [
+          0.424,
+          0.454,
+          0.841
+        ],
+        "min_y": -0.0015,
+        "materials": 1,
+        "embedded_images": 0,
+        "size_kb_lod0": 14.5,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 14.5,
+        "size_kb_lod1_dedup": 8.5,
+        "size_kb_lod2_dedup": 5.0
+      }
+    },
+    {
+      "id": "prop_delivery_carton_stack_07",
+      "group": "props_street",
+      "name_vi": "Chồng thùng carton giao hàng dán băng keo",
+      "dims_m": [
+        0.85,
+        0.72,
+        0.95
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2000,
+        900,
+        400
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_delivery_carton_stack_07.glb",
+        "lod1": "lod/props_street/prop_delivery_carton_stack_07_lod1.glb",
+        "lod2": "lod/props_street/prop_delivery_carton_stack_07_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_delivery_carton_stack_07",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 176,
+        "lod1_tris": 84,
+        "lod2_tris": 36,
+        "dims_actual_m": [
+          0.858,
+          0.49,
+          0.92
+        ],
+        "min_y": 0.0,
+        "materials": 1,
+        "embedded_images": 3,
+        "size_kb_lod0": 1691.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 14.7,
+        "size_kb_lod1_dedup": 8.2,
+        "size_kb_lod2_dedup": 4.2
+      }
+    },
+    {
+      "id": "prop_plastic_crate_08",
+      "group": "props_street",
+      "name_vi": "Sọt nhựa chở hàng công nghiệp",
+      "dims_m": [
+        0.62,
+        0.42,
+        0.36
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2200,
+        990,
+        440
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_plastic_crate_08.glb",
+        "lod1": "lod/props_street/prop_plastic_crate_08_lod1.glb",
+        "lod2": "lod/props_street/prop_plastic_crate_08_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_plastic_crate_08",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 200,
+        "lod1_tris": 96,
+        "lod2_tris": 40,
+        "dims_actual_m": [
+          0.65,
+          0.45,
+          0.36
+        ],
+        "min_y": 0.0,
+        "materials": 1,
+        "embedded_images": 0,
+        "size_kb_lod0": 16.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 16.0,
+        "size_kb_lod1_dedup": 8.6,
+        "size_kb_lod2_dedup": 4.2
+      }
+    },
+    {
+      "id": "prop_hand_truck_09",
+      "group": "props_street",
+      "name_vi": "Xe kéo hàng 2 bánh thép",
+      "dims_m": [
+        0.52,
+        0.55,
+        1.18
+      ],
+      "rig": "static",
+      "lod_tris": [
+        3000,
+        1350,
+        600
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_hand_truck_09.glb",
+        "lod1": "lod/props_street/prop_hand_truck_09_lod1.glb",
+        "lod2": "lod/props_street/prop_hand_truck_09_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_hand_truck_09",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 268,
+        "lod1_tris": 128,
+        "lod2_tris": 50,
+        "dims_actual_m": [
+          0.475,
+          0.55,
+          1.152
+        ],
+        "min_y": 0.0,
+        "materials": 3,
+        "embedded_images": 3,
+        "size_kb_lod0": 962.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 19.3,
+        "size_kb_lod1_dedup": 12.9,
+        "size_kb_lod2_dedup": 7.2
+      }
+    },
+    {
+      "id": "prop_street_vendor_cart_10",
+      "group": "props_street",
+      "name_vi": "Xe đẩy bán bánh mì/nước mía inox",
+      "dims_m": [
+        1.35,
+        0.72,
+        1.92
+      ],
+      "rig": "static",
+      "lod_tris": [
+        6500,
+        2925,
+        1300
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_street_vendor_cart_10.glb",
+        "lod1": "lod/props_street/prop_street_vendor_cart_10_lod1.glb",
+        "lod2": "lod/props_street/prop_street_vendor_cart_10_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_street_vendor_cart_10",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 422,
+        "lod1_tris": 202,
+        "lod2_tris": 88,
+        "dims_actual_m": [
+          1.42,
+          0.78,
+          1.93
+        ],
+        "min_y": 0.0,
+        "materials": 5,
+        "embedded_images": 6,
+        "size_kb_lod0": 1573.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 31.6,
+        "size_kb_lod1_dedup": 20.3,
+        "size_kb_lod2_dedup": 12.6
+      }
+    },
+    {
+      "id": "prop_retractable_awning_11",
+      "group": "props_street",
+      "name_vi": "Mái hiên di động sọc xanh trắng",
+      "dims_m": [
+        4.0,
+        2.15,
+        0.85
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2400,
+        1080,
+        480
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_retractable_awning_11.glb",
+        "lod1": "lod/props_street/prop_retractable_awning_11_lod1.glb",
+        "lod2": "lod/props_street/prop_retractable_awning_11_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_retractable_awning_11",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 288,
+        "lod1_tris": 122,
+        "lod2_tris": 31,
+        "dims_actual_m": [
+          4.0,
+          2.055,
+          0.85
+        ],
+        "min_y": 0.0,
+        "materials": 3,
+        "embedded_images": 0,
+        "size_kb_lod0": 22.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 22.1,
+        "size_kb_lod1_dedup": 12.3,
+        "size_kb_lod2_dedup": 5.5
+      }
+    },
+    {
+      "id": "prop_streetlight_double_12",
+      "group": "props_street",
+      "name_vi": "Cột đèn đường LED đôi",
+      "dims_m": [
+        2.8,
+        0.38,
+        7.6
+      ],
+      "rig": "static",
+      "lod_tris": [
+        3200,
+        1440,
+        640
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_streetlight_double_12.glb",
+        "lod1": "lod/props_street/prop_streetlight_double_12_lod1.glb",
+        "lod2": "lod/props_street/prop_streetlight_double_12_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_streetlight_double_12",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 240,
+        "lod1_tris": 110,
+        "lod2_tris": 46,
+        "dims_actual_m": [
+          3.04,
+          0.38,
+          7.525
+        ],
+        "min_y": 0.0,
+        "materials": 3,
+        "embedded_images": 3,
+        "size_kb_lod0": 962.0,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 19.3,
+        "size_kb_lod1_dedup": 10.9,
+        "size_kb_lod2_dedup": 7.3
+      }
+    },
+    {
+      "id": "prop_traffic_light_13",
+      "group": "props_street",
+      "name_vi": "Đèn giao thông có đồng hồ đếm ngược",
+      "dims_m": [
+        3.8,
+        0.55,
+        6.2
+      ],
+      "rig": "static",
+      "lod_tris": [
+        4200,
+        1890,
+        840
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_traffic_light_13.glb",
+        "lod1": "lod/props_street/prop_traffic_light_13_lod1.glb",
+        "lod2": "lod/props_street/prop_traffic_light_13_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_traffic_light_13",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 576,
+        "lod1_tris": 262,
+        "lod2_tris": 106,
+        "dims_actual_m": [
+          3.71,
+          0.53,
+          6.2
+        ],
+        "min_y": 0.0,
+        "materials": 5,
+        "embedded_images": 3,
+        "size_kb_lod0": 983.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 41.0,
+        "size_kb_lod1_dedup": 23.6,
+        "size_kb_lod2_dedup": 13.3
+      }
+    },
+    {
+      "id": "prop_road_barrier_railing_14",
+      "group": "props_street",
+      "name_vi": "Lan can thép dải phân cách vàng đen",
+      "dims_m": [
+        2.4,
+        0.25,
+        1.05
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2000,
+        900,
+        400
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_road_barrier_railing_14.glb",
+        "lod1": "lod/props_street/prop_road_barrier_railing_14_lod1.glb",
+        "lod2": "lod/props_street/prop_road_barrier_railing_14_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_road_barrier_railing_14",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 288,
+        "lod1_tris": 102,
+        "lod2_tris": 33,
+        "dims_actual_m": [
+          2.46,
+          0.22,
+          1.04
+        ],
+        "min_y": 0.0,
+        "materials": 2,
+        "embedded_images": 0,
+        "size_kb_lod0": 21.9,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 21.9,
+        "size_kb_lod1_dedup": 9.3,
+        "size_kb_lod2_dedup": 5.1
+      }
+    },
+    {
+      "id": "prop_sidewalk_curb_tile_15",
+      "group": "props_street",
+      "name_vi": "Module vỉa hè lát gạch terrazzo & bó vỉa",
+      "dims_m": [
+        4.0,
+        2.5,
+        0.22
+      ],
+      "rig": "static",
+      "lod_tris": [
+        1400,
+        630,
+        280
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_sidewalk_curb_tile_15.glb",
+        "lod1": "lod/props_street/prop_sidewalk_curb_tile_15_lod1.glb",
+        "lod2": "lod/props_street/prop_sidewalk_curb_tile_15_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_sidewalk_curb_tile_15",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 376,
+        "lod1_tris": 178,
+        "lod2_tris": 78,
+        "dims_actual_m": [
+          4.0,
+          2.49,
+          0.235
+        ],
+        "min_y": 0.0,
+        "materials": 4,
+        "embedded_images": 6,
+        "size_kb_lod0": 4671.9,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 32.2,
+        "size_kb_lod1_dedup": 18.8,
+        "size_kb_lod2_dedup": 10.5
+      }
+    },
+    {
+      "id": "prop_trash_bin_public_16",
+      "group": "props_street",
+      "name_vi": "Thùng rác công cộng xanh có nắp lật",
+      "dims_m": [
+        0.58,
+        0.48,
+        0.96
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2200,
+        990,
+        440
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_trash_bin_public_16.glb",
+        "lod1": "lod/props_street/prop_trash_bin_public_16_lod1.glb",
+        "lod2": "lod/props_street/prop_trash_bin_public_16_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_trash_bin_public_16",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 112,
+        "lod1_tris": 52,
+        "lod2_tris": 18,
+        "dims_actual_m": [
+          0.58,
+          0.49,
+          0.99
+        ],
+        "min_y": 0.0,
+        "materials": 2,
+        "embedded_images": 0,
+        "size_kb_lod0": 10.4,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 10.4,
+        "size_kb_lod1_dedup": 5.9,
+        "size_kb_lod2_dedup": 3.5
+      }
+    },
+    {
+      "id": "prop_fire_hydrant_17",
+      "group": "props_street",
+      "name_vi": "Trụ cứu hỏa gang đỏ",
+      "dims_m": [
+        0.38,
+        0.38,
+        0.88
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2600,
+        1170,
+        520
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_fire_hydrant_17.glb",
+        "lod1": "lod/props_street/prop_fire_hydrant_17_lod1.glb",
+        "lod2": "lod/props_street/prop_fire_hydrant_17_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_fire_hydrant_17",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 228,
+        "lod1_tris": 108,
+        "lod2_tris": 50,
+        "dims_actual_m": [
+          0.38,
+          0.365,
+          0.88
+        ],
+        "min_y": 0.0,
+        "materials": 2,
+        "embedded_images": 3,
+        "size_kb_lod0": 958.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 15.5,
+        "size_kb_lod1_dedup": 10.1,
+        "size_kb_lod2_dedup": 7.1
+      }
+    },
+    {
+      "id": "prop_transformer_cabinet_18",
+      "group": "props_street",
+      "name_vi": "Tủ điện hạ thế vỉa hè",
+      "dims_m": [
+        1.15,
+        0.65,
+        1.68
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2400,
+        1080,
+        480
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_transformer_cabinet_18.glb",
+        "lod1": "lod/props_street/prop_transformer_cabinet_18_lod1.glb",
+        "lod2": "lod/props_street/prop_transformer_cabinet_18_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_transformer_cabinet_18",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 128,
+        "lod1_tris": 54,
+        "lod2_tris": 19,
+        "dims_actual_m": [
+          1.2,
+          0.7,
+          1.7
+        ],
+        "min_y": 0.0,
+        "materials": 4,
+        "embedded_images": 6,
+        "size_kb_lod0": 6389.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 13.5,
+        "size_kb_lod1_dedup": 8.5,
+        "size_kb_lod2_dedup": 6.2
+      }
+    },
+    {
+      "id": "prop_atm_kiosk_standalone_19",
+      "group": "props_street",
+      "name_vi": "Buồng ATM độc lập kính thép",
+      "dims_m": [
+        1.45,
+        1.35,
+        2.45
+      ],
+      "rig": "static",
+      "lod_tris": [
+        4800,
+        2160,
+        960
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_atm_kiosk_standalone_19.glb",
+        "lod1": "lod/props_street/prop_atm_kiosk_standalone_19_lod1.glb",
+        "lod2": "lod/props_street/prop_atm_kiosk_standalone_19_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_atm_kiosk_standalone_19",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 162,
+        "lod1_tris": 72,
+        "lod2_tris": 21,
+        "dims_actual_m": [
+          1.5,
+          1.43,
+          2.51
+        ],
+        "min_y": 0.0,
+        "materials": 6,
+        "embedded_images": 9,
+        "size_kb_lod0": 6948.1,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 18.6,
+        "size_kb_lod1_dedup": 12.0,
+        "size_kb_lod2_dedup": 8.5
+      }
+    },
+    {
+      "id": "prop_traffic_cone_barrier_20",
+      "group": "props_street",
+      "name_vi": "Chóp nón và rào chắn công trình",
+      "dims_m": [
+        1.65,
+        0.55,
+        0.98
+      ],
+      "rig": "static",
+      "lod_tris": [
+        2200,
+        990,
+        440
+      ],
+      "paths": {
+        "lod0": "models/props_street/prop_traffic_cone_barrier_20.glb",
+        "lod1": "lod/props_street/prop_traffic_cone_barrier_20_lod1.glb",
+        "lod2": "lod/props_street/prop_traffic_cone_barrier_20_lod2.glb"
+      },
+      "metrics": {
+        "id": "prop_traffic_cone_barrier_20",
+        "group": "props_street",
+        "rig": "static",
+        "lod0_tris": 372,
+        "lod1_tris": 178,
+        "lod2_tris": 63,
+        "dims_actual_m": [
+          1.7,
+          0.48,
+          0.945
+        ],
+        "min_y": -0.0048,
+        "materials": 4,
+        "embedded_images": 0,
+        "size_kb_lod0": 26.6,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 26.6,
+        "size_kb_lod1_dedup": 17.6,
+        "size_kb_lod2_dedup": 9.2
+      }
+    },
+    {
+      "id": "veg_street_tree_sao_den_01",
+      "group": "vegetation",
+      "name_vi": "Cây Sao Đen đường phố cao lớn",
+      "dims_m": [
+        6.5,
+        6.5,
+        11.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        14000,
+        6300,
+        2800
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_street_tree_sao_den_01.glb",
+        "lod1": "lod/vegetation/veg_street_tree_sao_den_01_lod1.glb",
+        "lod2": "lod/vegetation/veg_street_tree_sao_den_01_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_street_tree_sao_den_01",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 1388,
+        "lod1_tris": 709,
+        "lod2_tris": 335,
+        "dims_actual_m": [
+          9.752,
+          8.768,
+          10.935
+        ],
+        "min_y": -0.0585,
+        "materials": 2,
+        "embedded_images": 6,
+        "size_kb_lod0": 2956.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 64.7,
+        "size_kb_lod1_dedup": 39.4,
+        "size_kb_lod2_dedup": 25.5
+      }
+    },
+    {
+      "id": "veg_street_tree_phuong_vy_02",
+      "group": "vegetation",
+      "name_vi": "Cây Phượng Vỹ hoa đỏ",
+      "dims_m": [
+        7.0,
+        7.0,
+        8.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        15000,
+        6750,
+        3000
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_street_tree_phuong_vy_02.glb",
+        "lod1": "lod/vegetation/veg_street_tree_phuong_vy_02_lod1.glb",
+        "lod2": "lod/vegetation/veg_street_tree_phuong_vy_02_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_street_tree_phuong_vy_02",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 1542,
+        "lod1_tris": 794,
+        "lod2_tris": 377,
+        "dims_actual_m": [
+          11.008,
+          11.081,
+          8.71
+        ],
+        "min_y": -0.0252,
+        "materials": 2,
+        "embedded_images": 6,
+        "size_kb_lod0": 3387.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 70.4,
+        "size_kb_lod1_dedup": 44.4,
+        "size_kb_lod2_dedup": 28.8
+      }
+    },
+    {
+      "id": "veg_banyan_ficus_03",
+      "group": "vegetation",
+      "name_vi": "Cây Si / Đa nhỏ rễ phụ",
+      "dims_m": [
+        5.2,
+        5.2,
+        6.5
+      ],
+      "rig": "static",
+      "lod_tris": [
+        14000,
+        6300,
+        2800
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_banyan_ficus_03.glb",
+        "lod1": "lod/vegetation/veg_banyan_ficus_03_lod1.glb",
+        "lod2": "lod/vegetation/veg_banyan_ficus_03_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_banyan_ficus_03",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 1166,
+        "lod1_tris": 596,
+        "lod2_tris": 280,
+        "dims_actual_m": [
+          7.538,
+          7.477,
+          6.677
+        ],
+        "min_y": -0.043,
+        "materials": 2,
+        "embedded_images": 6,
+        "size_kb_lod0": 2947.3,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 55.3,
+        "size_kb_lod1_dedup": 33.9,
+        "size_kb_lod2_dedup": 22.0
+      }
+    },
+    {
+      "id": "veg_royal_palm_04",
+      "group": "vegetation",
+      "name_vi": "Cây Cau Vua thân đốt",
+      "dims_m": [
+        3.8,
+        3.8,
+        8.0
+      ],
+      "rig": "static",
+      "lod_tris": [
+        11000,
+        4950,
+        2200
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_royal_palm_04.glb",
+        "lod1": "lod/vegetation/veg_royal_palm_04_lod1.glb",
+        "lod2": "lod/vegetation/veg_royal_palm_04_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_royal_palm_04",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 416,
+        "lod1_tris": 216,
+        "lod2_tris": 102,
+        "dims_actual_m": [
+          4.881,
+          4.828,
+          7.651
+        ],
+        "min_y": -0.0055,
+        "materials": 3,
+        "embedded_images": 6,
+        "size_kb_lod0": 2913.8,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 21.8,
+        "size_kb_lod1_dedup": 15.0,
+        "size_kb_lod2_dedup": 10.5
+      }
+    },
+    {
+      "id": "veg_bougainvillea_trellis_05",
+      "group": "vegetation",
+      "name_vi": "Giàn Hoa Giấy tím hồng",
+      "dims_m": [
+        2.2,
+        1.2,
+        2.6
+      ],
+      "rig": "static",
+      "lod_tris": [
+        9500,
+        4275,
+        1900
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_bougainvillea_trellis_05.glb",
+        "lod1": "lod/vegetation/veg_bougainvillea_trellis_05_lod1.glb",
+        "lod2": "lod/vegetation/veg_bougainvillea_trellis_05_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_bougainvillea_trellis_05",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 624,
+        "lod1_tris": 310,
+        "lod2_tris": 142,
+        "dims_actual_m": [
+          3.28,
+          2.608,
+          3.173
+        ],
+        "min_y": -0.0073,
+        "materials": 3,
+        "embedded_images": 6,
+        "size_kb_lod0": 3619.7,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 34.1,
+        "size_kb_lod1_dedup": 19.1,
+        "size_kb_lod2_dedup": 13.2
+      }
+    },
+    {
+      "id": "veg_sidewalk_planter_shrub_06",
+      "group": "vegetation",
+      "name_vi": "Bồn cây cảnh vỉa hè đô thị",
+      "dims_m": [
+        1.8,
+        1.8,
+        1.1
+      ],
+      "rig": "static",
+      "lod_tris": [
+        6500,
+        2925,
+        1300
+      ],
+      "paths": {
+        "lod0": "models/vegetation/veg_sidewalk_planter_shrub_06.glb",
+        "lod1": "lod/vegetation/veg_sidewalk_planter_shrub_06_lod1.glb",
+        "lod2": "lod/vegetation/veg_sidewalk_planter_shrub_06_lod2.glb"
+      },
+      "metrics": {
+        "id": "veg_sidewalk_planter_shrub_06",
+        "group": "vegetation",
+        "rig": "static",
+        "lod0_tris": 312,
+        "lod1_tris": 160,
+        "lod2_tris": 76,
+        "dims_actual_m": [
+          1.72,
+          1.806,
+          1.315
+        ],
+        "min_y": 0.0,
+        "materials": 4,
+        "embedded_images": 9,
+        "size_kb_lod0": 6912.2,
+        "refs_complete": true,
+        "size_kb_lod0_dedup": 17.9,
+        "size_kb_lod1_dedup": 13.4,
+        "size_kb_lod2_dedup": 10.2
+      }
+    }
+  ],
+  "animations": [
+    {
+      "id": "anim_idle",
+      "name_vi": "Đứng chờ / thở nhẹ",
+      "frames": 90,
+      "fps": 30,
+      "loop": true,
+      "glb": "animations/anim_idle.glb",
+      "preview_sheet": "previews/animations/anim_idle_sheet.jpg",
+      "verification": {
+        "frames": 90,
+        "fps": 30,
+        "loop": true,
+        "min_toe_z_m": 0.02,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.123,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_walk",
+      "name_vi": "Đi bộ",
+      "frames": 30,
+      "fps": 30,
+      "loop": true,
+      "glb": "animations/anim_walk.glb",
+      "preview_sheet": "previews/animations/anim_walk_sheet.jpg",
+      "verification": {
+        "frames": 30,
+        "fps": 30,
+        "loop": true,
+        "min_toe_z_m": -0.0241,
+        "min_knee_separation_m": 0.2003,
+        "max_hand_y_m": 0.3268,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_run",
+      "name_vi": "Chạy bộ",
+      "frames": 20,
+      "fps": 30,
+      "loop": true,
+      "glb": "animations/anim_run.glb",
+      "preview_sheet": "previews/animations/anim_run_sheet.jpg",
+      "verification": {
+        "frames": 20,
+        "fps": 30,
+        "loop": true,
+        "min_toe_z_m": -0.0248,
+        "min_knee_separation_m": 0.2189,
+        "max_hand_y_m": 0.5259,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_turn",
+      "name_vi": "Xoay người 90 độ",
+      "frames": 36,
+      "fps": 30,
+      "loop": false,
+      "glb": "animations/anim_turn.glb",
+      "preview_sheet": "previews/animations/anim_turn_sheet.jpg",
+      "verification": {
+        "frames": 36,
+        "fps": 30,
+        "loop": false,
+        "min_toe_z_m": -0.1,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.0869,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_talk",
+      "name_vi": "Nói chuyện / trao đổi",
+      "frames": 120,
+      "fps": 30,
+      "loop": true,
+      "glb": "animations/anim_talk.glb",
+      "preview_sheet": "previews/animations/anim_talk_sheet.jpg",
+      "verification": {
+        "frames": 120,
+        "fps": 30,
+        "loop": true,
+        "min_toe_z_m": 0.02,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.5453,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_pickup_package",
+      "name_vi": "Cúi nhận hàng",
+      "frames": 66,
+      "fps": 30,
+      "loop": false,
+      "glb": "animations/anim_pickup_package.glb",
+      "preview_sheet": "previews/animations/anim_pickup_package_sheet.jpg",
+      "verification": {
+        "frames": 66,
+        "fps": 30,
+        "loop": false,
+        "min_toe_z_m": 0.0074,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.5415,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_deliver_package",
+      "name_vi": "Đưa / giao hàng",
+      "frames": 66,
+      "fps": 30,
+      "loop": false,
+      "glb": "animations/anim_deliver_package.glb",
+      "preview_sheet": "previews/animations/anim_deliver_package_sheet.jpg",
+      "verification": {
+        "frames": 66,
+        "fps": 30,
+        "loop": false,
+        "min_toe_z_m": 0.02,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.6201,
+        "bad_knee_frames": 0
+      }
+    },
+    {
+      "id": "anim_mount_bike",
+      "name_vi": "Lên xe máy",
+      "frames": 60,
+      "fps": 30,
+      "loop": false,
+      "glb": "animations/anim_mount_bike.glb",
+      "preview_sheet": "previews/animations/anim_mount_bike_sheet.jpg",
+      "verification": {
+        "frames": 60,
+        "fps": 30,
+        "loop": false,
+        "min_toe_z_m": 0.0199,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.605,
+        "bad_knee_frames": 11
+      }
+    },
+    {
+      "id": "anim_dismount_bike",
+      "name_vi": "Xuống xe máy",
+      "frames": 60,
+      "fps": 30,
+      "loop": false,
+      "glb": "animations/anim_dismount_bike.glb",
+      "preview_sheet": "previews/animations/anim_dismount_bike_sheet.jpg",
+      "verification": {
+        "frames": 60,
+        "fps": 30,
+        "loop": false,
+        "min_toe_z_m": 0.0199,
+        "min_knee_separation_m": 0.2,
+        "max_hand_y_m": 0.605,
+        "bad_knee_frames": 11
+      }
+    },
+    {
+      "id": "anim_ride_bike",
+      "name_vi": "Lái xe máy",
+      "frames": 60,
+      "fps": 30,
+      "loop": true,
+      "glb": "animations/anim_ride_bike.glb",
+      "preview_sheet": "previews/animations/anim_ride_bike_sheet.jpg",
+      "verification": {
+        "frames": 60,
+        "fps": 30,
+        "loop": true,
+        "min_toe_z_m": 0.2856,
+        "min_knee_separation_m": 0.2457,
+        "max_hand_y_m": 0.4719,
+        "bad_knee_frames": 0
+      }
+    }
+  ],
+  "shared_baked_variants": [
+    "metal_painted_orm_4c27b027.png",
+    "metal_painted_orm_ed957132.png"
+  ],
+  "godot_4_8_mobile_verification": {
+    "albedo_1024px_slots": 300,
+    "anims_loaded": 11,
+    "error_count": 0,
+    "errors": [],
+    "etc2_astc": true,
+    "fourwheel_verified": 10,
+    "godot_version": "4.8-stable (official)",
+    "lod0_loaded": 76,
+    "lod1_2_loaded": 152,
+    "motorbikes_verified": 8,
+    "npcs_verified": 12,
+    "null_tex_errors": 0,
+    "renderer": "mobile",
+    "sample_import_compress": "compress/mode=0",
+    "shared_rig_clips": 10,
+    "textured_mat_slots_ok": 330
+  },
+  "branch_notes": "Branch assets/antigravity-v1 contains ONLY deduplicated GLBs (228 models + 11 anim GLBs), shared 1024px/512px PBR textures in materials/, manifest.json, licenses/, checkpoint.md, and real Cycles 3D render previews (JPEG q90 with .gdignore). Large 6-view concept/reference sheets are excluded from git; they remain in the standalone ZIP deliverable."
+}

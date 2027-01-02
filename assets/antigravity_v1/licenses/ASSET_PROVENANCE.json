@@ -1,0 +1,676 @@
+{
+  "gemini_nano_banana_model": "gemini-nano-banana-3",
+  "nano_banana_quota_note": "Exhausted after 13 base textures (~4h58m cooldown). Remaining 13 PBR sets generated procedurally via proc_textures.py; 6-view orthographic references rendered directly from real Blender 3D meshes.",
+  "materials": {
+    "nano_banana": [
+      {
+        "id": "plaster_yellow",
+        "source": "tex_plaster_yellow_1798837607874.jpg",
+        "meta": {
+          "id": "plaster_yellow",
+          "preset": "plaster",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "concrete_aged",
+        "source": "tex_concrete_aged_1798837606440.jpg",
+        "meta": {
+          "id": "concrete_aged",
+          "preset": "concrete",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "brick_vietnam",
+        "source": "tex_brick_vietnam_1798837607201.jpg",
+        "meta": {
+          "id": "brick_vietnam",
+          "preset": "brick",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "stone_granite",
+        "source": "tex_stone_granite_1798837607791.jpg",
+        "meta": {
+          "id": "stone_granite",
+          "preset": "granite",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "tile_ceramic",
+        "source": "tex_tile_ceramic_1798837614669.jpg",
+        "meta": {
+          "id": "tile_ceramic",
+          "preset": "tile",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "roof_corrugated",
+        "source": "tex_roof_corrugated_1798837617077.jpg",
+        "meta": {
+          "id": "roof_corrugated",
+          "preset": "roof_metal",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "roof_terracotta",
+        "source": "tex_roof_terracotta_1798837650134.jpg",
+        "meta": {
+          "id": "roof_terracotta",
+          "preset": "terracotta",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "shutter_metal",
+        "source": "tex_shutter_metal_1798837648476.jpg",
+        "meta": {
+          "id": "shutter_metal",
+          "preset": "shutter",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "window_colonial",
+        "source": "tex_window_colonial_1798837658741.jpg",
+        "meta": {
+          "id": "window_colonial",
+          "preset": "window_wood",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "window_modern",
+        "source": "tex_window_modern_1798837648626.jpg",
+        "meta": {
+          "id": "window_modern",
+          "preset": "window_mod",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "signage_food",
+        "source": "tex_signage_food_1798837650054.jpg",
+        "meta": {
+          "id": "signage_food",
+          "preset": "signage",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "signage_service",
+        "source": "tex_signage_service_1798837653651.jpg",
+        "meta": {
+          "id": "signage_service",
+          "preset": "signage",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "fabric_shipper",
+        "source": "tex_fabric_shipper_1798837701163.jpg",
+        "meta": {
+          "id": "fabric_shipper",
+          "preset": "fabric",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      }
+    ],
+    "nano_banana_crops": [
+      {
+        "id": "sign_pho",
+        "parent": "signage_food",
+        "rect": [
+          0.015,
+          0.018,
+          0.485,
+          0.232
+        ]
+      },
+      {
+        "id": "sign_comtam",
+        "parent": "signage_food",
+        "rect": [
+          0.515,
+          0.018,
+          0.985,
+          0.232
+        ]
+      },
+      {
+        "id": "sign_banhmi",
+        "parent": "signage_food",
+        "rect": [
+          0.015,
+          0.268,
+          0.485,
+          0.482
+        ]
+      },
+      {
+        "id": "sign_cafe",
+        "parent": "signage_food",
+        "rect": [
+          0.515,
+          0.268,
+          0.985,
+          0.482
+        ]
+      },
+      {
+        "id": "sign_taphoa",
+        "parent": "signage_food",
+        "rect": [
+          0.015,
+          0.518,
+          0.485,
+          0.732
+        ]
+      },
+      {
+        "id": "sign_nhanghi",
+        "parent": "signage_food",
+        "rect": [
+          0.515,
+          0.518,
+          0.985,
+          0.732
+        ]
+      },
+      {
+        "id": "sign_nhathuoc",
+        "parent": "signage_food",
+        "rect": [
+          0.015,
+          0.768,
+          0.485,
+          0.982
+        ]
+      },
+      {
+        "id": "sign_khupho",
+        "parent": "signage_food",
+        "rect": [
+          0.515,
+          0.768,
+          0.985,
+          0.982
+        ]
+      },
+      {
+        "id": "sign_khovan",
+        "parent": "signage_service",
+        "rect": [
+          0.03,
+          0.062,
+          0.47,
+          0.278
+        ]
+      },
+      {
+        "id": "sign_nganhang",
+        "parent": "signage_service",
+        "rect": [
+          0.53,
+          0.062,
+          0.97,
+          0.278
+        ]
+      },
+      {
+        "id": "sign_suaxe",
+        "parent": "signage_service",
+        "rect": [
+          0.03,
+          0.392,
+          0.47,
+          0.608
+        ]
+      },
+      {
+        "id": "sign_tramxang",
+        "parent": "signage_service",
+        "rect": [
+          0.53,
+          0.392,
+          0.97,
+          0.608
+        ]
+      },
+      {
+        "id": "sign_tienloi",
+        "parent": "signage_service",
+        "rect": [
+          0.03,
+          0.724,
+          0.47,
+          0.938
+        ]
+      },
+      {
+        "id": "sign_taxi",
+        "parent": "signage_service",
+        "rect": [
+          0.53,
+          0.724,
+          0.97,
+          0.938
+        ]
+      },
+      {
+        "id": "win_shutter_green",
+        "parent": "window_colonial",
+        "rect": [
+          0.105,
+          0.042,
+          0.395,
+          0.46
+        ]
+      },
+      {
+        "id": "win_shutter_arch",
+        "parent": "window_colonial",
+        "rect": [
+          0.605,
+          0.042,
+          0.898,
+          0.46
+        ]
+      },
+      {
+        "id": "win_wood_glass",
+        "parent": "window_colonial",
+        "rect": [
+          0.105,
+          0.542,
+          0.395,
+          0.96
+        ]
+      },
+      {
+        "id": "door_iron_fold",
+        "parent": "window_colonial",
+        "rect": [
+          0.582,
+          0.542,
+          0.918,
+          0.96
+        ]
+      }
+    ],
+    "procedural_pbr": [
+      {
+        "id": "sidewalk_terrazzo",
+        "meta": {
+          "id": "sidewalk_terrazzo",
+          "preset": "terrazzo",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "asphalt_street",
+        "meta": {
+          "id": "asphalt_street",
+          "preset": "asphalt",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "metal_painted",
+        "meta": {
+          "id": "metal_painted",
+          "preset": "metal",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "cardboard_parcel",
+        "meta": {
+          "id": "cardboard_parcel",
+          "preset": "cardboard",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "vehicle_details",
+        "meta": {
+          "id": "vehicle_details",
+          "preset": "veh_detail",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "tire_tread",
+        "meta": {
+          "id": "tire_tread",
+          "preset": "rubber",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "canvas_tarp",
+        "meta": {
+          "id": "canvas_tarp",
+          "preset": "canvas",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "npc_skin_face",
+        "meta": {
+          "id": "npc_skin_face",
+          "preset": "skin",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "npc_clothing",
+        "meta": {
+          "id": "npc_clothing",
+          "preset": "fabric",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "bark_tropical",
+        "meta": {
+          "id": "bark_tropical",
+          "preset": "bark",
+          "resolution": 1024,
+          "cutout": false,
+          "tileable": true,
+          "files": [
+            "albedo.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "leaf_tropical",
+        "meta": {
+          "id": "leaf_tropical",
+          "preset": "foliage",
+          "resolution": 1024,
+          "cutout": true,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "alpha.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "leaf_phuong",
+        "meta": {
+          "id": "leaf_phuong",
+          "preset": "foliage",
+          "resolution": 1024,
+          "cutout": true,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "alpha.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      },
+      {
+        "id": "leaf_bougainvillea",
+        "meta": {
+          "id": "leaf_bougainvillea",
+          "preset": "foliage",
+          "resolution": 1024,
+          "cutout": true,
+          "tileable": false,
+          "files": [
+            "albedo.png",
+            "alpha.png",
+            "ao.png",
+            "metallic.png",
+            "normal.png",
+            "orm.png",
+            "roughness.png"
+          ]
+        }
+      }
+    ]
+  }
+}
