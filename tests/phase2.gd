@@ -139,6 +139,14 @@ func _test_world() -> void:
 	var m1 := GameState.money
 	var r4 := GameState.traffic_violation(true)
 	check(r4.fined and GameState.money == m1 - int(Config.POLICE.fine_red_light), "csgt: witnessed violation fined immediately")
+	# Replay the beginner budget from the device QA. The fine is fictional
+	# money only; the license deduction and violation record still apply.
+	GameState.money = 150000
+	GameState.ledger.road_penalty = 0
+	GameState.license_points = 12
+	var prev_record := GameState.traffic_record_count
+	var qa_fine := GameState.traffic_violation(true, "red_light")
+	check(qa_fine.fine == 25000 and GameState.money == 125000 and GameState.license_points == 8 and GameState.traffic_record_count == prev_record+1, "csgt: 25k game fine leaves newcomer budget, still deducts points and records violation")
 	# Dịch vụ.
 	check(services.service_at(Vector3(0, 0, -16)) == "gas" and services.service_at(Vector3(0, 0, 16)) == "repair" and services.service_at(Vector3(-16, 0, 0)) == "room" and services.service_at(Vector3(40, 0, 40)) == "", "services: proximity lookup")
 	GameState.fuel = 0.5

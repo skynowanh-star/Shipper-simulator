@@ -79,10 +79,17 @@ func _label(parent: Node, title: String, font_size := 17, tint := Color("#e5f4f3
 func _build() -> void:
 	phone_button = _button(self, "ĐIỆN THOẠI", open_phone)
 	phone_button.name = "PhoneButton"
+	phone_button.tooltip_text = "Mở điện thoại: đơn hàng, thu nhập, cốt truyện, cửa hàng xe và ATM"
+	phone_button.add_theme_font_size_override("font_size", 14)
+	phone_button.add_theme_stylebox_override("normal", _style(Color(0.035,0.17,0.17,0.84)))
+	phone_button.add_theme_stylebox_override("hover", _style(Color(0.08,0.30,0.27,0.93)))
+	phone_button.add_theme_stylebox_override("pressed", _style(Color(0.04,0.24,0.21,0.95)))
+	if driving_hud.has_method("_apply_hud_icon"):
+		driving_hud._apply_hud_icon(phone_button, "phone")
 	phone_button.anchor_left = 0.5
 	phone_button.anchor_right = 0.5
-	phone_button.offset_left = -80
-	phone_button.offset_right = 80
+	phone_button.offset_left = -70
+	phone_button.offset_right = 70
 	phone_button.offset_top = 8
 	phone_button.offset_bottom = 50
 	modal = ColorRect.new()

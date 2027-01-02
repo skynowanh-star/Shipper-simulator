@@ -13,6 +13,11 @@ var _card_style: StyleBoxFlat
 var nav = NavHintScript.new()
 var _nav_key := -1
 var route_valid := true
+var route_distance := 0.0
+var maneuver_distance := 0.0
+var upcoming_turn := ""
+var upcoming_distance := 0.0
+var nav_ready := false
 signal destination_chosen(world: Vector3, label: String)
 var expanded := false
 var zoom := 1.0
@@ -31,10 +36,10 @@ var _last_graph: RefCounted
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(156, 156)
+	custom_minimum_size = Vector2(180, 156)
 	clip_contents = true
 	_card_style = StyleBoxFlat.new()
-	_card_style.bg_color = Color(0.05, 0.12, 0.16, 0.92)
+	_card_style.bg_color = Color("#142a35")
 	_card_style.border_color = Color(0.20, 0.42, 0.49, 0.95)
 	_card_style.set_border_width_all(2)
 	_card_style.set_corner_radius_all(12)
@@ -55,6 +60,11 @@ func _process(delta: float) -> void:
 
 func _update_nav(delta: float) -> void:
 	route_valid = true
+	nav_ready = false
+	route_distance = 0.0
+	maneuver_distance = 0.0
+	upcoming_turn = ""
+	upcoming_distance = 0.0
 	var idx: int = int(orders.target_index()) if is_instance_valid(orders) else -1
 	var manual := idx < 0 and has_destination and GameState.order.is_empty()
 	if (idx < 0 and not manual) or not is_instance_valid(player):
@@ -62,42 +72,123 @@ func _update_nav(delta: float) -> void:
 		_nav_key = -1
 		return
 	var key := 100000 if manual else idx * 4 + (1 if str(GameState.order.get("stage", "")) == "pickup" else 2)
-	if key != _nav_key:
+	var new_goal := key != _nav_key
+	if new_goal:
 		nav.reset()
 		_nav_key = key
 	var target := destination if manual else Config.stop_position(idx)
 	var diff: Vector3 = target - player.global_position
 	var distance := Vector2(diff.x, diff.z).length()
 	var goal := target
-	if distance > 11.0:
+	route_distance = distance
+	maneuver_distance = distance
+	if distance > 5.0:
 		var path := _cached_route(player.global_position, goal)
-		if Config.active_road_graph != null and path.is_empty():
-			route_valid = false
-			return
-		for point in path:
-			if Vector2(point.x - player.global_position.x, point.z - player.global_position.z).length() > 6.0:
-				goal = point
-				break
+		if Config.active_road_graph != null:
+			var edge: Dictionary = Config.active_road_graph.nearest_edge(player.global_position)
+			# An off-road snap is not a permission to drive across a building or fence.
+			if edge.is_empty() or float(edge.distance) > maxf(7.0,float(edge.edge.width_m)*.5+3.0) or path.size() < 2:
+				route_valid = false
+				nav.reset()
+				_nav_key = -1
+				return
+		if path.size() >= 2:
+			route_distance = 0.0
+			for i in range(1,path.size()):
+				route_distance += path[i-1].distance_to(path[i])
+			# First useful point along the legal route. At a junction use a look-ahead
+			# on the outgoing edge, not bearing straight across toward the destination.
+			for point in path:
+				if Vector2(point.x - player.global_position.x, point.z - player.global_position.z).length() > 6.0:
+					goal = point
+					break
+			maneuver_distance = Vector2(goal.x-player.global_position.x,goal.z-player.global_position.z).length()
+			var turn := next_turn(path)
+			upcoming_turn = str(turn.get("hint",""))
+			upcoming_distance = float(turn.get("distance",0.0))
 	var rel: Vector3 = player.global_transform.basis.inverse() * (goal - player.global_position)
-	nav.update(rad_to_deg(atan2(rel.x, -rel.z)), distance, delta)
+	var raw := rad_to_deg(atan2(rel.x,-rel.z))
+	if new_goal:
+		nav.bearing = raw
+		nav.hint = NavHintScript.classify(raw,"")
+	nav.update(raw,distance,delta)
+	nav_ready = true
+
+# In x/z map coordinates (+x right, +z down), a positive cross product
+# corresponds to a right turn when navigating north/up. Ignore tiny snap segments.
+static func next_turn(path: PackedVector3Array) -> Dictionary:
+	var walked := 0.0
+	var last := Vector2.ZERO
+	for i in range(1,path.size()):
+		var edge := Vector2(path[i].x-path[i-1].x,path[i].z-path[i-1].z)
+		var length := edge.length()
+		if length < 2.0:
+			walked += length
+			continue
+		var dir := edge/length
+		if last != Vector2.ZERO:
+			var angle := rad_to_deg(last.angle_to(dir))
+			if absf(angle)>34.0:
+				return {"hint":"↩ QUAY ĐẦU" if absf(angle)>=145.0 else ("↱ RẼ PHẢI" if angle>0.0 else "↰ RẼ TRÁI"),"distance":walked}
+		last = dir
+		walked += length
+	return {}
+
+func guidance_text() -> String:
+	if not route_valid: return "VỀ ĐƯỜNG ĐƯỢC PHÉP"
+	if not nav_ready: return "ĐANG TÌM ĐƯỜNG"
+	if nav.hint == "straight" and not upcoming_turn.is_empty():
+		return "%s SAU %.0f m" % [upcoming_turn,upcoming_distance]
+	return nav.label()+" • CÒN %.0f m" % route_distance
+
+func fit_active_route() -> bool:
+	var a := player.global_position if is_instance_valid(player) else Vector3.ZERO
+	var b := destination
+	var idx := int(orders.target_index()) if is_instance_valid(orders) else -1
+	if idx >= 0:
+		b = Config.stop_position(idx)
+	elif not GameState.order.is_empty() and str(GameState.order.get("stage",""))=="offer":
+		a = Config.stop_position(int(GameState.order.from))
+		b = Config.stop_position(int(GameState.order.to))
+	elif not has_destination:
+		return false
+	var route := _cached_route(a,b)
+	if route.size() < 2 or size.x <= 0.0 or size.y <= 0.0: return false
+	var extent := Rect2(Vector2(route[0].x,route[0].z),Vector2.ZERO)
+	for point in route:
+		extent = extent.expand(Vector2(point.x,point.z))
+	extent = extent.grow(55.0)
+	var fit_scale := minf(size.x/maxf(1.0,extent.size.x),size.y/maxf(1.0,extent.size.y))*.91
+	zoom = 1.0
+	var baseline := _scale_px()
+	zoom = clampf(fit_scale/maxf(.001,baseline),1.0,8.0)
+	pan_world = extent.get_center()-_bounds().get_center()
+	_clamp_pan()
+	queue_redraw()
+	return true
 
 func set_destination(world: Vector3, label: String) -> void:
 	destination = world
 	destination_label = label
 	has_destination = true
 	_nav_key = -1
+	nav_ready = false
 	queue_redraw()
 
 func clear_destination() -> void:
 	has_destination = false
 	destination_label = ""
 	_nav_key = -1
+	nav_ready = false
 	queue_redraw()
 
-# Cache path computation over ~5 m cells, not every drawn frame. Update the first
+# Cache path computation over ~2 m cells, not every drawn frame. Update the first
 # point to the precise player pose; computing a fresh graph path occurs on cell change.
 func _cached_route(from_pos: Vector3, to_pos: Vector3) -> PackedVector3Array:
-	var key := Vector4i(roundi(from_pos.x / 5.0), roundi(from_pos.z / 5.0), roundi(to_pos.x * 10), roundi(to_pos.z * 10))
+	if _last_graph != Config.active_road_graph or _route_cache.size()>48:
+		_route_cache.clear()
+		_last_graph=Config.active_road_graph
+	var key := Vector4i(roundi(from_pos.x / 2.0), roundi(from_pos.z / 2.0), roundi(to_pos.x * 10), roundi(to_pos.z * 10))
 	if not _route_cache.has(key):
 		_route_cache[key] = Config.road_route_points(from_pos, to_pos)
 	var path: PackedVector3Array = _route_cache[key]
@@ -269,11 +360,15 @@ func _draw() -> void:
 			for v in footprint:
 				poly.append(_to_map(float(v[0]),float(v[1])))
 			if poly.size() >= 3:
-				draw_colored_polygon(poly, Color(0.12,0.23,0.28,0.85))
+				draw_colored_polygon(poly, Color("#25404b"))
 		for road in visible_edges:
 			var a: Vector3 = graph.positions[int(road.a)]
 			var b: Vector3 = graph.positions[int(road.b)]
-			draw_line(_to_map(a.x,a.z),_to_map(b.x,b.z),Color(0.24,0.35,0.41,0.95), maxf(1.5,float(road.width_m)*_scale_px()))
+			var aa := _to_map(a.x,a.z)
+			var bb := _to_map(b.x,b.z)
+			var road_px := maxf(1.25,float(road.width_m)*_scale_px())
+			draw_line(aa,bb,Color("#15232d"),road_px+1.2,true)
+			draw_line(aa,bb,Color("#8c9ca6") if road.width_m>=8.0 else Color("#657c87"),road_px,true)
 	else:
 		# Các ô nhà phố (đa giác xoay) + lối hẻm Sài Gòn giữa hai dãy nhà.
 		var alley_col := Color(0.18, 0.30, 0.36, 0.9)
@@ -302,8 +397,8 @@ func _draw() -> void:
 		var sp := Config.stop_position(i)
 		var dot_col := Color(0.95, 0.65, 0.20, 0.32) if Config.stop_kind(i)=="pickup" else Color(0.18, 0.78, 0.72, 0.32)
 		var stop_px := _to_map(sp.x, sp.z)
-		draw_circle(stop_px, 4.0 if expanded else 2.2, dot_col.lightened(0.25) if expanded else dot_col)
-		if expanded and zoom >= 1.5 and Rect2(Vector2(8, 8), size - Vector2(16, 16)).has_point(stop_px):
+		draw_circle(stop_px, 3.0 if expanded else 2.2, dot_col.lightened(0.25) if expanded else dot_col)
+		if expanded and zoom >= 3.0 and Rect2(Vector2(8, 8), size - Vector2(16, 16)).has_point(stop_px):
 			draw_string(ThemeDB.fallback_font, stop_px + Vector2(6, -5), Config.stop_name(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#d0e5ea"))
 
 	# Lộ trình & ghim.
@@ -362,7 +457,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([tip, left_wing, back_notch, right_wing]), Color("#ffffff"))
 	draw_polyline(PackedVector2Array([tip, left_wing, back_notch, right_wing, tip]), Color("#0ea5e9"), 2.0, true)
 	# Mũi tên dẫn hướng tới đích dùng chung bearing đã làm mượt với nhãn HUD.
-	if not expanded and _nav_key >= 0 and route_valid:
+	if not expanded and _nav_key >= 0 and route_valid and nav_ready:
 		var b := deg_to_rad(float(nav.bearing))
 		var dir := Vector2(sin(b), -cos(b))
 		var col := Color("#fbbf24") if nav.hint == "uturn" else Color("#7dd3fc")
@@ -375,10 +470,11 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, north + Vector2(-4.0, 4.5), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#fca5a5"))
 
 func _draw_active_route(pts: PackedVector2Array, col: Color) -> void:
+	if not expanded and not route_valid: return
 	if pts.size() < 2:
 		return
-	draw_polyline(pts, Color(col.r, col.g, col.b, 0.30), 6.0, true)
-	draw_polyline(pts, col, 3.0, true)
+	draw_polyline(pts, Color("#101b23"), 8.0 if expanded else 6.0, true)
+	draw_polyline(pts, col, 4.5 if expanded else 3.0, true)
 	# Mũi tên rẽ ở ngã rẽ kế tiếp (đoạn 1 → 2), và mũi tên tới đích.
 	if pts.size() >= 3 and pts[0].distance_to(pts[1]) > 3.0 and pts[1].distance_to(pts[2]) > 6.0:
 		_draw_chevron(pts[1], (pts[2] - pts[1]).normalized(), col)

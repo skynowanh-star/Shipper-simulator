@@ -1,4 +1,5 @@
 extends Node3D
+const BoundaryHint:=preload("res://scripts/boundary_hint.gd")
 
 @onready var city = $City
 @onready var room = $Room
@@ -390,16 +391,21 @@ func _on_collision_impact(impact_speed: float, _collider: Object, is_ai_vehicle:
 		witnessed=graph_traffic.police_witness_at(player.global_position)
 	GameState.handle_collision(score, is_ai_vehicle, witnessed)
 
-## Cảnh báo cuối đường khi xe tiến sát rào biên.
 func _check_boundary(delta: float) -> void:
 	_edge_cooldown = maxf(0.0, _edge_cooldown - delta)
 	if _edge_cooldown > 0.0 or not (GameState.running and GameState.phase == "work"):
 		return
-	var edge := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
-	var d := minf(edge - absf(player.position.x), edge - absf(player.position.z))
-	if d < float(Config.BOUNDS.warn_distance):
+	var extent := float(city.get_extent()) if city != null and city.has_method("get_extent") else Config.world_extent()
+	var bounds:=Rect2(-extent,-extent,extent*2.0,extent*2.0)
+	if Config.active_road_graph!=null:
+		bounds=Config.active_road_graph.bounds
+	var actor:=active_actor()
+	if not is_instance_valid(actor):return
+	var pos:=Vector2(actor.position.x,actor.position.z)
+	var vel:=Vector2(actor.velocity.x,actor.velocity.z)
+	if BoundaryHint.approaching(bounds,pos,vel,float(Config.BOUNDS.warn_distance)):
 		_edge_cooldown = float(Config.BOUNDS.warn_cooldown)
-		hud.show_message("⚠ Cuối đường — hết vùng chơi, hãy quay đầu!")
+		hud.show_message("⚠ Sắp hết vùng chơi — đi chậm, theo đường và GPS.")
 
 func _build_rain_layers() -> void:
 	var drop_mat := StandardMaterial3D.new()

@@ -69,12 +69,17 @@ var extra_lots: Array[Dictionary] = []
 var real_infill_lots: Array[Dictionary] = []
 var context_infill_lots: Array[Dictionary] = []
 var _pedestrian_timer := 0.0
+const PopulationProfile := preload("res://scripts/population_profile.gd")
+var _walk_safety:Dictionary={}
+var _pedestrian_goal:=0
 var _ticks := .25
 var _street_batches: Dictionary={}
 var _last_view:=Vector3.INF
 var _last_tier:=-1
 var placed_facades := 0
 var placed_props := 0
+var planted_greenery := 0
+var planted_trunks := 0
 var facade_types_used: Dictionary = {}
 var people_types_used: Dictionary = {}
 var facility_facades: Dictionary = {}
@@ -101,6 +106,8 @@ func setup(g: RefCounted, cooperative:bool=false) -> void:
 	else:_load_frontage_fences()
 	if cooperative:await _load_district_greenery(true)
 	else:_load_district_greenery()
+	if cooperative:await _load_qa150_greenery(true)
+	else:_load_qa150_greenery()
 	# Antigravity full houses already contain their own balconies and shops.
 	if cooperative:await _finish_batches(true)
 	else:_finish_batches()
@@ -157,7 +164,7 @@ func _queue(path: String, xf: Transform3D, lod_group: String = "shared") -> void
 		var entry: Dictionary = data.meshes[idx]
 		var key := "%d:%d:%s:%s:%d" % [tile.x,tile.y,lod_group,path,idx]
 		if not _batches.has(key):
-			_batches[key] = {"tile":tile,"group":lod_group,"mesh":entry.mesh,"shade":"/buildings/" in path or "/buildings_shophouse/" in path or "/buildings_service/" in path or "/props/tree_" in path or "/vegetation/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
+			_batches[key] = {"tile":tile,"group":lod_group,"path":path,"mesh":entry.mesh,"shade":"/buildings/" in path or "/buildings_shophouse/" in path or "/buildings_service/" in path or "/props/tree_" in path or "/vegetation/" in path or "/pho/" in path,"material":entry.material,"transforms":[]}
 		_batches[key].transforms.append(xf*entry.xform)
 
 func _finish_batches(cooperative:bool=false) -> void:
@@ -182,8 +189,10 @@ func _finish_batches(cooperative:bool=false) -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.material_override = batch.material
-		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade and str(batch.group)!="far" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch.shade and not str(batch.group).ends_with("far") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var group_name: String=str(batch.group)
+		if group_name.begins_with("foliage") and ("/veg_sidewalk_planter_" in str(batch.path) or "/veg_bougainvillea_" in str(batch.path)):
+			inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if group_name=="street":
 			if not _street_batches.has(tile_id):_street_batches[tile_id]=[]
 			_street_batches[tile_id].append({"mm":mm,"placements":batch.transforms})
@@ -192,7 +201,7 @@ func _finish_batches(cooperative:bool=false) -> void:
 		if group==null:
 			group=Node3D.new()
 			group.name=group_name
-			group.visible=group_name!="far"
+			group.visible=not group_name.ends_with("far")
 			_tiles[tile_id].add_child(group)
 		group.add_child(inst)
 	_batches.clear()
@@ -632,11 +641,66 @@ func _load_district_greenery(cooperative:bool=false)->void:
 			var lsc:=bounds.size.y*scale_y/maxf(.1,lb.size.y)
 			var lbas:=Basis(Vector3.UP,float(variant)*1.51).scaled(Vector3.ONE*lsc)
 			_queue(low_path,Transform3D(lbas,pos-lbas*Vector3(lb.get_center().x,lb.position.y,lb.get_center().z)),"far")
+## QA1.5: deterministic planting beside the already validated streets.
+## Core JSON only: all LOD meshes are in the unchanged downloadable art pack.
+## Near trees are LOD1 and share one batch per model/tile; LOD2 casts no
+## shadows. Low shrubs/trellises never block driving or walking.
+func _load_qa150_greenery(cooperative:bool=false)->void:
+	var content:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/qa150_greenery.json"))
+	if not content is Dictionary:return
+	var deadline:=Time.get_ticks_usec()+8000
+	var v2_names:=["tree_saigon_tamarind","tree_saigon_broadleaf","tree_street_small"]
+	var v1_names:=["veg_street_tree_phuong_vy_02","veg_banyan_ficus_03","veg_royal_palm_04","veg_sidewalk_planter_shrub_06","veg_bougainvillea_trellis_05"]
+	var bodies:Dictionary={}
+	for entry in content.get("sites",[]):
+		if cooperative and Time.get_ticks_usec()>deadline:
+			await get_tree().process_frame
+			deadline=Time.get_ticks_usec()+8000
+		var pos:=Vector3(float(entry[0]),0,float(entry[1]))
+		var kind:=int(entry[2])
+		if kind<0 or kind>7:continue
+		var h:=float(entry[3])
+		var yaw:=float(entry[4])
+		var base:=V2_ROOT+"lod/props/"+str(v2_names[kind]) if kind<3 else ANTI_ROOT.replace("/models/","/lod/")+"vegetation/"+str(v1_names[kind-3])
+		var high_path:=base+"_lod1.glb"
+		var low_path:=base+"_lod2.glb"
+		var high:=_mesh_data(high_path)
+		var low:=_mesh_data(low_path)
+		if high.is_empty() or low.is_empty():continue
+		for item in [[high,high_path,"foliage_near"],[low,low_path,"foliage_far"]]:
+			var bounds:AABB=item[0].aabb
+			# Shrub ground footprint stays inside its checked 1.5m diameter.
+			# Keep tall canopy proportionate even in dense narrow rowhouse lots.
+			var max_width:=.98 if kind>=6 else (3.0 if kind==5 else 3.9)
+			var sy:=h/maxf(.1,bounds.size.y)
+			var sx:=minf(sy,max_width/maxf(.1,maxf(bounds.size.x,bounds.size.z)))
+			var b:=Basis(Vector3.UP,yaw).scaled_local(Vector3(sx,sy,sx))
+			var xf:=Transform3D(b,pos-b*Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z))
+			_queue(str(item[1]),xf,str(item[2]))
+		planted_greenery+=1
+		if kind>=6:continue
+		# Only safe tree trunks are physically solid; foliage is never
+		# an invisible barrier. Same .23m radius as existing street trees.
+		var tile:=_tile_id(pos)
+		if not bodies.has(tile):
+			var body:=StaticBody3D.new()
+			body.name="GreenTrunkTile_%d_%d"%[tile.x,tile.y]
+			add_child(body)
+			bodies[tile]=body
+		var cs:=CollisionShape3D.new()
+		var cyl:=CylinderShape3D.new()
+		cyl.radius=.21
+		cyl.height=2.0
+		cs.shape=cyl
+		cs.position=pos+Vector3.UP
+		bodies[tile].add_child(cs)
+		planted_trunks+=1
+
 func _make_pedestrians() -> void:
-	# Pool of 24 diverse animated walking NPCs; all positions come from the
-	# validated sidewalk routes. No world-wide character nodes or lane blocking.
+	# Bounded local pool; route eligibility is checked against all road
+	# carriageways and marked delivery doors before any NPC can appear.
 	if _walking_sites.is_empty():return
-	for i in mini(24,_walking_sites.size()):
+	for i in mini(40,_walking_sites.size()):
 		var path:="res://assets/pho/walker%d.glb" % (i%8)
 		var packed:=load(path) as PackedScene
 		if packed==null:continue
@@ -647,40 +711,64 @@ func _make_pedestrians() -> void:
 		var sc:=.91+float(i%5)*.045
 		node.scale=Vector3(sc*(.93+float(i%3)*.07),sc,sc)
 		for mi in node.find_children("*","MeshInstance3D",true,false):
-			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var limbs:Array[Node3D]=[]
 		for part in ["ArmLeft","ArmRight","LegLeft","LegRight"]:
 			var limb:=node.find_child(part,true,false) as Node3D
 			if limb!=null:limbs.append(limb)
-		_pedestrians.append({"node":node,"a":Vector3.ZERO,"b":Vector3.ZERO,"phase":float(i%7)*.17,"limbs":limbs,"site":-1})
+		_pedestrians.append({"node":node,"a":Vector3.ZERO,"b":Vector3.ZERO,"phase":float(i%7)*.17,"limbs":limbs,"site":-1,"shadow":false,"pace":.9+float(i%5)*.13})
 
 func _refresh_pedestrian_population(pos:Vector3)->void:
 	if _pedestrians.is_empty():return
+	_pedestrian_goal=int(PopulationProfile.at(graph,pos).walkers)
 	var claimed:Dictionary={}
 	var unassigned:Array[Dictionary]=[]
+	var retained:=0
 	for ped in _pedestrians:
-		if int(ped.site)>=0 and (ped.a as Vector3).distance_to(pos)<100.0:
+		if int(ped.site)>=0 and (ped.node.position as Vector3).distance_to(pos)<78.0 and (retained<_pedestrian_goal or (ped.node.position as Vector3).distance_to(pos)<24.0):
 			claimed[ped.site]=true
+			retained+=1
 		else:
 			ped.site=-1
 			ped.node.visible=false
 			unassigned.append(ped)
-	if unassigned.is_empty():return
+	if unassigned.is_empty() or retained>=_pedestrian_goal:return
 	var candidates:Array[Vector2]=[]
 	for i in _walking_sites.size():
-		if claimed.has(i):continue
+		if claimed.has(i) or _walk_safety.get(i,true)==false:continue
 		var w:Array=_walking_sites[i]
-		var d:=Vector3(float(w[0]),0,float(w[1])).distance_to(pos)
-		if d>15.0 and d<88.0:candidates.append(Vector2(d,float(i)))
+		var a:=Vector3(float(w[0]),0,float(w[1]))
+		var b:=Vector3(float(w[2]),0,float(w[3]))
+		var d:=a.lerp(b,.5).distance_to(pos)
+		if d>18.0 and d<71.0:candidates.append(Vector2(d,float(i)))
 	candidates.sort_custom(func(a:Vector2,b:Vector2):return a.x<b.x)
-	for i in mini(unassigned.size(),candidates.size()):
-		var ped:Dictionary=unassigned[i]
-		var index:=int(candidates[i].y)
+	var filled:=0
+	var budget:=160
+	for candidate in candidates:
+		if filled>=mini(_pedestrian_goal-retained,unassigned.size()) or budget<=0:break
+		var index:=int(candidate.y)
 		var w:Array=_walking_sites[index]
+		var a:=Vector3(float(w[0]),0,float(w[1]))
+		var b:=Vector3(float(w[2]),0,float(w[3]))
+		if not _walk_safety.has(index):
+			budget-=1
+			_walk_safety[index]=PopulationProfile.safe_walk(graph,a,b)
+		if not _walk_safety[index]:continue
+		var duplicate:=false
+		for existing in _pedestrians:
+			if int(existing.site)>=0 and PopulationProfile.distance_to_segment(a,b,existing.a,existing.b)<.75:
+				duplicate=true
+				break
+		if duplicate:continue
+		var ped:Dictionary=unassigned[filled]
 		ped.site=index
-		ped.a=Vector3(float(w[0]),0,float(w[1]))
-		ped.b=Vector3(float(w[2]),0,float(w[3]))
-		ped.node.position=ped.a
+		ped.a=a
+		ped.b=b
+		var t:float=ped.phase
+		ped.node.position=a.lerp(b,t if t<=1.0 else 2.0-t)
+		# Staggered update prevents a whole street appearing simultaneously.
+		filled+=1
+		if filled>=12:break
 
 func _process(dt: float) -> void:
 	if not is_instance_valid(player):
@@ -689,10 +777,14 @@ func _process(dt: float) -> void:
 		var main := get_tree().current_scene
 		if main!=null:player=main.get_node_or_null("Player") as Node3D
 	if not is_instance_valid(player):return
+	var viewer:Node3D=player
+	if player.get_parent().has_method("active_actor"):
+		var actor:Node3D=player.get_parent().active_actor()
+		if is_instance_valid(actor):viewer=actor
 	_ticks+=dt
 	if _ticks>=.25:
 		_ticks=0.0
-		var pos:=player.global_position
+		var pos:=viewer.global_position
 		_update_lamps(pos)
 		var tier:=int(GameSettings.values.quality)
 		var refresh:=tier!=_last_tier or _last_view.distance_squared_to(pos)>4.0
@@ -733,22 +825,37 @@ func _process(dt: float) -> void:
 				near.visible=use_near
 				far.visible=not use_near
 			elif near!=null:near.visible=distance<visible_radius+TILE_SIZE*.72
+			var foliage_near:=holder.get_node_or_null("foliage_near") as Node3D
+			var foliage_far:=holder.get_node_or_null("foliage_far") as Node3D
+			if foliage_near!=null and foliage_far!=null:
+				# LOD1 only within a short tile-centre budget; LOD2 silhouettes
+				# extend beyond the street, without a second shadow pass.
+				var tree_detail:float=[74.,96.,113.][tier]
+				var use_detail:=distance<tree_detail+(12.0 if foliage_near.visible else -12.0)
+				foliage_near.visible=use_detail
+				foliage_far.visible=not use_detail and distance<[140.,170.,195.][tier]+TILE_SIZE*.72
 	_pedestrian_timer+=dt
 	if _pedestrian_timer>=.5:
 		_pedestrian_timer=0.0
-		_refresh_pedestrian_population(player.global_position)
+		_refresh_pedestrian_population(viewer.global_position)
 	for ped in _pedestrians:
 		if int(ped.site)<0:continue
 		var node:Node3D=ped.node
-		node.visible=node.position.distance_to(player.global_position)<75.0
-		if not node.visible and (ped.a as Vector3).distance_to(player.global_position)>76.0:continue
-		ped.phase=fposmod(float(ped.phase)+dt*.18,2.0)
+		node.visible=node.position.distance_to(viewer.global_position)<75.0
+		if not node.visible and (ped.a as Vector3).distance_to(viewer.global_position)>76.0:continue
+		var shadow:=node.position.distance_squared_to(viewer.global_position)<24.*24.
+		if shadow!=bool(ped.shadow):
+			ped.shadow=shadow
+			for mi in node.find_children("*","MeshInstance3D",true,false):
+				mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ped.phase=fposmod(float(ped.phase)+dt*float(ped.pace)/maxf(1.5,(ped.a as Vector3).distance_to(ped.b)),2.0)
 		var t:=float(ped.phase)
 		var a:Vector3=ped.a
 		var b:Vector3=ped.b
 		var d:Vector3=(b-a).normalized()*(1.0 if t<=1.0 else -1.0)
 		node.position=a.lerp(b,t if t<=1.0 else 2.0-t)+Vector3.UP*.03
 		node.rotation.y=atan2(-d.x,-d.z)
+		if node.position.distance_squared_to(viewer.global_position)>42.0*42.0:continue
 		for j in ped.limbs.size():
 			var limb:Node3D=ped.limbs[j]
 			limb.rotation.x=sin(t*TAU*roundf(a.distance_to(b)/1.34)+PI*float(j%2))*(.33 if j>=2 else -.24)

@@ -56,12 +56,17 @@ class IOSReleaseReadinessTests(unittest.TestCase):
         self.assertEqual({f"data/{name}" for name in calls}, declared)
         self.assertNotIn("zones_manifest", loader, "Zone manifest is planning-only until runtime loader ships")
         files = list((ROOT / "data").glob("*.json"))
-        expected = declared | {"data/zones_manifest.json", "data/shop_catalog.json", "data/city_asset_catalog.json"}
+        expected = declared | {"data/zones_manifest.json", "data/shop_catalog.json", "data/city_asset_catalog.json", "data/qa150_greenery.json"}
         self.assertEqual({p.relative_to(ROOT).as_posix() for p in files}, expected)
         for path in files:
             doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=bake._unique_json,
                              parse_constant=bake._reject_json_constant, parse_float=bake._finite_json_float)
-            self.assertEqual(doc["schema_version"], 1)
+            if path.name == "qa150_greenery.json":
+                self.assertEqual(doc["schema"], 1)
+                self.assertTrue(doc["fictional_planting"])
+                self.assertGreaterEqual(len(doc["sites"]), 1472)
+            else:
+                self.assertEqual(doc["schema_version"], 1)
             if path.relative_to(ROOT).as_posix() in declared:
                 self.assertEqual(doc["currency"], "VND")
             else:

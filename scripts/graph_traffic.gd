@@ -2,6 +2,7 @@ extends Node3D
 ## OSM pilot traffic. Graph-directed paths, no legacy grid crossing or decorative pool.
 ## Signals here are gameplay simulations at explicitly selected graph junctions.
 const LegacyTraffic := preload("res://scripts/traffic.gd")
+const PopulationProfile := preload("res://scripts/population_profile.gd")
 const PropAssets := preload("res://scripts/prop_assets.gd")
 var graph: RefCounted
 var player: CharacterBody3D
@@ -24,7 +25,11 @@ const ROAD_ROOT := "res://assets/runtime_visuals/road_details/"
 var officers: Array[Dictionary] = []
 var _officer_nodes: Dictionary = {}
 var _visual_scenes: Dictionary = {}
-var _population_timer := 0.0
+var _population_timer := .5
+var _edge_widths:Dictionary={}
+var population_goal:=0
+var population_car_goal:=0
+var population_district:="alley"
 
 func _visual_model(name: String) -> Node3D:
 	var path := ROAD_ROOT+name+".glb"
@@ -300,16 +305,20 @@ func _walk_cycle(a:int,b:int)->PackedInt32Array:
 		ids.append(second[i])
 	return ids
 
-func _lane_path(ids:PackedInt32Array)->PackedVector3Array:
+func _lane_path(ids:PackedInt32Array,wide:bool=false)->PackedVector3Array:
 	var pts:=PackedVector3Array()
 	for i in ids.size():
-		var p:Vector3=graph.positions[ids[i]]
-		var prev:Vector3=graph.positions[ids[(i+ids.size()-1)%ids.size()]]
-		var nxt:Vector3=graph.positions[ids[(i+1)%ids.size()]]
-		var d1:Vector3=(p-prev).normalized()
-		var d2:Vector3=(nxt-p).normalized()
-		var right:Vector3=(Vector3(-d1.z,0,d1.x)+Vector3(-d2.z,0,d2.x))*0.45
-		pts.append(p+right)
+		var a:int=ids[i]
+		var b:int=ids[(i+1)%ids.size()]
+		var p:Vector3=graph.positions[a]
+		var next:Vector3=graph.positions[b]
+		var direction:Vector3=(next-p).normalized()
+		var width:float=_edge_widths.get(Vector2i(a,b),3.0)
+		var offset:=clampf(width*.25,.52,1.6 if wide else 1.25)
+		var right:=Vector3(-direction.z,0,direction.x)*offset
+		var margin:=minf(p.distance_to(next)*.22,1.3 if wide else .8)
+		for q in [p+direction*margin+right,next-direction*margin+right]:
+			if pts.is_empty() or (q as Vector3).distance_to(pts[-1])>.12:pts.append(q)
 	return pts
 
 ## Direction-preserving wide-road routes for cars and trucks. Narrow alleys
@@ -364,7 +373,10 @@ func _build_vehicles()->void:
 	var fallback:=meshes.get("AiBike") as Mesh
 	if fallback==null:return
 	# A wider city gets a modest moving population, not an unlimited spawn pool.
-	var bike_count:=16 if graph.bounds.size.x>500.0 else 6
+	for e in graph.edges:
+		_edge_widths[Vector2i(int(e.a),int(e.b))]=float(e.width_m)
+		_edge_widths[Vector2i(int(e.b),int(e.a))]=float(e.width_m)
+	var bike_count:=24 if graph.bounds.size.x>500.0 else 6
 	for i in bike_count:
 		var stops: int = graph.stops.size()
 		var a:=int(graph.stops[posmod(i*7,stops)].exit_node)
@@ -375,11 +387,12 @@ func _build_vehicles()->void:
 	var cars:=_wide_cycles()
 	var roles:=["ai_sedan_vietnam","ai_hatchback_kaykit_cc0","ai_delivery_truck_small","ai_sedan_vietnam"]
 	var dims:=[Vector3(1.96,1.42,4.39),Vector3(2.03,1.79,3.92),Vector3(2.1,2.35,4.83),Vector3(1.96,1.42,4.39)]
-	for i in cars.size():
-		_add_graph_vehicle(cars[i],roles[i],dims[i],bike_count+i,null)
+	if not cars.is_empty():
+		for i in (8 if graph.bounds.size.x>500.0 else cars.size()):
+			_add_graph_vehicle(cars[i%cars.size()],roles[i%roles.size()],dims[i%dims.size()],bike_count+i,null)
 
 func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fallback:Mesh)->void:
-	var path:=_lane_path(ids)
+	var path:=_lane_path(ids,dims.x>=1.)
 	if path.size()<5:return
 	var body:=AnimatableBody3D.new()
 	body.sync_to_physics=false
@@ -388,6 +401,7 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	shape.size=dims
 	var collider:=CollisionShape3D.new()
 	collider.shape=shape
+	collider.disabled=true
 	collider.position=Vector3.UP*(dims.y*.5+.025)
 	body.add_child(collider)
 	var anti2:={"ai_sedan_vietnam":"car_sedan_vios","ai_hatchback_kaykit_cc0":"car_hatch_i10","ai_delivery_truck_small":"truck_delivery_vn"}
@@ -419,8 +433,8 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 				visual.scale=Vector3(dims.x/bounds.size.x,dims.y/bounds.size.y,dims.z/bounds.size.z)
 				visual.position=-Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*visual.scale
 		for node in visual.find_children("*","MeshInstance3D",true,false):
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			node.visibility_range_end=94.0
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.visibility_range_end=106.0
 	elif fallback!=null:
 		var visual:=MeshInstance3D.new()
 		visual.mesh=fallback
@@ -433,6 +447,7 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 	body.position=path[start_idx]
 	var dir:Vector3=(path[(start_idx+1)%path.size()]-body.position).normalized()
 	body.rotation.y=atan2(-dir.x,-dir.z)
+	body.visible=false
 	add_child(body)
 	var wheels:=body.find_children("Wheel*","Node3D",true,false)
 	if anti2.has(kind):
@@ -440,7 +455,7 @@ func _add_graph_vehicle(ids:PackedInt32Array,kind:String,dims:Vector3,i:int,fall
 		for name in ["wheel_fl","wheel_fr","wheel_rl","wheel_rr"]:
 			var wheel:=body.find_child(name,true,false)
 			if wheel!=null:wheels.append(wheel)
-	vehicles.append({"wheels":wheels,"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i})
+	vehicles.append({"wheels":wheels,"radius":.29 if dims.x<1 else .34,"body":body,"shape":shape,"collider":collider,"half":Vector2(dims.x*.5+.08,dims.z*.5+.09),"path":path,"target":(start_idx+1)%path.size(),"speed":0.0,"started":false,"ordinal":i,"shadow":false})
 
 func _clear(veh:Dictionary,p:Vector3,yaw:float)->bool:
 	var body:Node3D=veh.body
@@ -466,42 +481,104 @@ func _legal_speed(p:Vector3,direction:Vector3,half_length:float=1.04)->float:
 			return minf(4.8,maxf(0.,(along-half_length-.12)*1.2))
 	return 4.8
 
-## Recycle only distant vehicles onto real directed routes near the rider.
-## No additional active bodies, and no visible teleport at the next intersection.
+# When walking around town, local ambience follows the controllable avatar,
+# while the parked bike remains a physical obstacle and the signal check
+# still concerns scooter riding only.
+func _active_actor()->CharacterBody3D:
+	if not is_instance_valid(player):return null
+	var world:=player.get_parent()
+	if world!=null and world.has_method("active_actor"):
+		var actor:CharacterBody3D=world.active_actor()
+		if is_instance_valid(actor):return actor
+	return player
+
+## Spawn outside the rider's immediate approach and outside parking bays.
+## Off-screen candidates are preferred; behind/side candidates can be recycled
+## at closer range, never in the path of a moving rider.
+func _spawn_safe(v:Dictionary,p:Vector3,yaw:float)->bool:
+	var actor:=_active_actor()
+	if actor==null:return true
+	var delta:=p-actor.position
+	var d:=delta.length()
+	if d<52.0 or d>124.0:return false
+	var forward:Vector3=-actor.basis.z
+	if d<114.0 and forward.dot(delta.normalized())>.10:return false
+	for s in graph.stops:
+		if p.distance_to(graph.point_xz(s.position_xz))<4.0 or p.distance_to(graph.point_xz(s.anchor_xz))<4.0:return false
+	return _clear(v,p,yaw)
+
+func _spawn_on_path(v:Dictionary,path:PackedVector3Array)->bool:
+	# Test the middle of each actual lane run, not the junction itself.
+	for j in mini(path.size(),150):
+		var i:int=posmod(j*13+int(v.ordinal)*7+floori(time),path.size())
+		var n:int=(i+1)%path.size()
+		var dir:Vector3=path[n]-path[i]
+		if dir.length()<6.0:continue
+		var p:=path[i].lerp(path[n],.5)
+		var yaw:=atan2(-dir.x,-dir.z)
+		if not _spawn_safe(v,p,yaw):continue
+		v.body.position=p
+		v.body.rotation.y=yaw
+		v.body.visible=true
+		v.path=path
+		v.target=n
+		v.speed=0.0
+		v.started=true
+		return true
+	return false
+
 func _populate_near_player() -> void:
-	if not is_instance_valid(player) or graph.bounds.size.x < 500.0:return
-	var p:Vector3=player.position
+	var actor:=_active_actor()
+	if actor==null:return
+	var p:Vector3=actor.position
+	var profile:=PopulationProfile.at(graph,p)
+	population_goal=int(profile.vehicles)
+	population_car_goal=int(profile.cars)
+	population_district=profile.district
 	var nearby:=0
 	var nearby_cars:=0
 	var distant:Array[Dictionary]=[]
 	for v in vehicles:
 		var pos:Vector3=v.body.position
-		if v.started and pos.distance_to(p)<125.0:
+		var d:=pos.distance_to(p)
+		var shadow:bool=v.started and d<36.0
+		if shadow!=bool(v.shadow):
+			v.shadow=shadow
+			for mi in v.body.find_children("*","MeshInstance3D",true,false):
+				mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if v.started and d<125.0:
 			nearby+=1
 			if float(v.half.x)>.7:nearby_cars+=1
-		elif not v.started or pos.distance_to(p)>175.0:distant.append(v)
-	if nearby>=8 and nearby_cars>=1:return
+		elif not v.started or d>160.0:
+			v.started=false
+			v.body.visible=false
+			v.collider.set_deferred("disabled",true)
+			distant.append(v)
+	if nearby>=population_goal:return
 	var local:Array=graph.edges_near(p,125.0)
 	if local.is_empty():return
 	var recycled:=0
-	var route_budget:=18
+	var route_budget:=20
 	distant.sort_custom(func(a:Dictionary,b:Dictionary):return float(a.half.x)>float(b.half.x))
 	for v in distant:
-		if recycled>=2 or route_budget<=0:break
+		if recycled>=5 or nearby>=population_goal:break
 		var wide:bool=float(v.half.x)>.7
-		if nearby+recycled>=8 and (not wide or nearby_cars>=1):continue
+		if wide and nearby_cars>=population_car_goal:continue
+		# Existing legal cycle first, then bounded, freshly chosen local cycle.
+		if _spawn_on_path(v,v.path):
+			recycled+=1;nearby+=1
+			if wide:nearby_cars+=1
+			continue
 		for k in mini(local.size(),36):
 			if route_budget<=0:break
-			var e:Dictionary=local[posmod(k*17+int(v.ordinal)*13+floori(time),local.size())]
+			var e:Dictionary=local[posmod(k*17+int(v.ordinal)*13+floori(time*2.0),local.size())]
 			if wide and float(e.width_m)<6.8:continue
 			var a:int=int(e.a)
-			var b:int=int(e.b)
 			var anchor:Vector3=graph.positions[a]
-			if anchor.distance_to(p)<45.0 or anchor.distance_to(p)>120.0:continue
+			if anchor.distance_to(p)<40.0 or anchor.distance_to(p)>145.0:continue
 			var ids:PackedInt32Array
-			# Adjacent nodes may form a tiny U-turn; choose an independent endpoint.
 			var other:Dictionary=local[posmod(k*23+int(v.ordinal)*5+9,local.size())]
-			b=int(other.b)
+			var b:=int(other.b)
 			if anchor.distance_to(graph.positions[b])<30.0:continue
 			if wide:
 				if float(other.width_m)<6.8:continue
@@ -515,18 +592,8 @@ func _populate_near_player() -> void:
 				route_budget-=1
 				ids=_walk_cycle(a,b)
 			if ids.size()<5:continue
-			var path:=_lane_path(ids)
-			var dir:Vector3=(path[1]-path[0]).normalized()
-			var yaw:=atan2(-dir.x,-dir.z)
-			if not _clear(v,path[0],yaw):continue
-			v.body.position=path[0]
-			v.body.rotation.y=yaw
-			v.body.visible=true
-			v.path=path
-			v.target=1
-			v.speed=0.0
-			v.started=true
-			recycled+=1
+			if not _spawn_on_path(v,_lane_path(ids,wide)):continue
+			recycled+=1;nearby+=1
 			if wide:nearby_cars+=1
 			break
 
@@ -541,30 +608,24 @@ func _physics_process(dt:float)->void:
 		return
 	time+=dt
 	_population_timer+=dt
-	if _population_timer>=1.0:
+	if _population_timer>=.5:
 		_population_timer=0.0
 		_populate_near_player()
 	_refresh_signals()
+	var actor:=_active_actor()
 	for o in officers:
 		var npc:Node3D=o.node
-		npc.visible=player==null or npc.position.distance_to(player.position)<90.0
+		npc.visible=actor==null or npc.position.distance_to(actor.position)<90.0
 	for veh in vehicles:
 		var body:Node3D=veh.body
 		var path:PackedVector3Array=veh.path
 		if not bool(veh.started):
 			body.visible=false
-			for attempt in path.size():
-				var idx: int=(int(veh.ordinal)+attempt)%path.size()
-				var p:Vector3=path[idx]
-				var direction:Vector3=(path[(idx+1)%path.size()]-p).normalized()
-				var yaw:=atan2(-direction.x,-direction.z)
-				if not _clear(veh,p,yaw):continue
-				body.position=p
-				body.rotation.y=yaw
-				body.visible=true
-				veh.started=true
-				veh.target=(idx+1)%path.size()
-				break
+			continue
+		if actor!=null and body.position.distance_to(actor.position)>160.0:
+			veh.started=false
+			body.visible=false
+			veh.collider.set_deferred("disabled",true)
 			continue
 		var target:Vector3=path[int(veh.target)]
 		var diff:=target-body.position
@@ -584,8 +645,9 @@ func _physics_process(dt:float)->void:
 			veh.speed=0.0
 		else:
 			var travel:=body.position.distance_to(next)
-			for wheel in veh.wheels:
-				wheel.rotate_x(-travel/float(veh.radius))
+			if actor==null or body.position.distance_squared_to(actor.position)<65.0*65.0:
+				for wheel in veh.wheels:
+					wheel.rotate_x(-travel/float(veh.radius))
 			body.position=next
 			body.rotation.y=yaw
 	if not GameState.running or GameState.phase!="work" or player==null:

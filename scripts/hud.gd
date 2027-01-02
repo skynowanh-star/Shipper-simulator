@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const MinimapScript := preload("res://scripts/minimap.gd")
 const TouchControlsScript := preload("res://scripts/touch_controls.gd")
+const TouchGlyphScript := preload("res://scripts/touch_glyph.gd")
 const PauseOverlayScript := preload("res://scripts/pause_overlay.gd")
 
 const COL_BG_DARK := Color(0.06, 0.13, 0.17, 0.92)
@@ -79,6 +80,8 @@ var pause_overlay: Control
 var _settings_btn: Button
 var _menu_settings_btn: Button
 var _steering_meter: Label
+var _phone_btn: Button
+var _last_phone_stage := ""
 var _touch_buttons: Array[Control] = []
 var _safe_poll := 0.0
 var _last_safe_rect := Rect2()
@@ -324,6 +327,25 @@ func _start_shift_now() -> void:
 	if GameState.start_shift_now() and GameState.order.is_empty():
 		orders.generate_offer()
 
+# Native rasterized SVG path icons are authored here, independent of platform fonts.
+func _hud_icon(kind: String) -> Texture2D:
+	var fragments := {
+		"map": '<path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16"/>',
+		"settings": '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2M5 19l2-2m10-10l2-2"/><circle cx="12" cy="12" r="7.3"/>',
+		"camera": '<rect x="3" y="6" width="13" height="12" rx="2"/><circle cx="9.5" cy="12" r="3"/><path d="M16 10l5-3v10l-5-3"/>',
+		"phone": '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10 5h4m-3 14h2"/>',
+		"mount": '<circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17l5-7h4l5 7m-9-7L8 17h7l-1-7 2-4h3"/>'
+	}
+	var data := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="#f5fbfb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+str(fragments.get(kind,""))+'</g></svg>'
+	var img := Image.new()
+	if img.load_svg_from_string(data)!=OK: return null
+	return ImageTexture.create_from_image(img)
+
+func _apply_hud_icon(button: Button,kind: String) -> void:
+	button.icon=_hud_icon(kind)
+	button.add_theme_constant_override("icon_max_width",17)
+	button.add_theme_constant_override("h_separation",6)
+
 func _build_minimap_card() -> void:
 	minimap_card = PanelContainer.new()
 	minimap_card.name = "MinimapCard"
@@ -343,7 +365,8 @@ func _build_minimap_card() -> void:
 	vbox.add_child(header)
 	var map_btn := Button.new()
 	map_btn.name = "ExpandMapButton"
-	map_btn.text = "BẢN ĐỒ +"
+	map_btn.text = "BẢN ĐỒ"
+	_apply_hud_icon(map_btn,"map")
 	_apply_button_theme(map_btn, COL_BG_ELEV, Color("#1f5a68"), 12)
 	map_btn.custom_minimum_size.y = 32
 	map_btn.pressed.connect(_open_map)
@@ -364,11 +387,14 @@ func _build_minimap_card() -> void:
 		if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed) or (event is InputEventScreenTouch and not event.pressed and not event.canceled):
 			_open_map())
 
-	nav_direction_label = _make_label(vbox, "Chờ đơn mới", 14, Color("#fde68a"), true)
+	nav_direction_label = _make_label(vbox, "Chờ đơn mới", 15, Color("#fde68a"), true)
 	nav_direction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nav_direction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nav_direction_label.custom_minimum_size.y = 36
 	_settings_btn = Button.new()
 	_settings_btn.name = "PauseSettingsButton"
-	_settings_btn.text = "⏸ CÀI ĐẶT"
+	_settings_btn.text = "CÀI ĐẶT"
+	_apply_hud_icon(_settings_btn,"settings")
 	_settings_btn.custom_minimum_size.y = 44
 	_apply_button_theme(_settings_btn, COL_BG_ELEV, Color("#1f5a68"), 14)
 	_settings_btn.pressed.connect(_open_settings)
@@ -378,6 +404,7 @@ func _build_minimap_card() -> void:
 	camera_view_btn=Button.new()
 	camera_view_btn.name="CameraViewButton"
 	camera_view_btn.text="GÓC 3"
+	_apply_hud_icon(camera_view_btn,"camera")
 	camera_view_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_apply_button_theme(camera_view_btn,COL_BG_ELEV,Color("#1f5a68"),12)
 	camera_view_btn.pressed.connect(func():
@@ -386,11 +413,21 @@ func _build_minimap_card() -> void:
 	vehicle_mount_btn=Button.new()
 	vehicle_mount_btn.name="MountBikeButton"
 	vehicle_mount_btn.text="XUỐNG"
+	_apply_hud_icon(vehicle_mount_btn,"mount")
 	vehicle_mount_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_apply_button_theme(vehicle_mount_btn,COL_BG_ELEV,Color("#1f5a68"),12)
 	vehicle_mount_btn.pressed.connect(func():
 		if player.get_parent().has_method("toggle_mount"):player.get_parent().toggle_mount())
 	view_actions.add_child(vehicle_mount_btn)
+	_phone_btn = Button.new()
+	_phone_btn.name = "PhoneOrdersButton"
+	_phone_btn.text = "ẨN ĐƠN"
+	_phone_btn.custom_minimum_size.y = 34
+	_apply_button_theme(_phone_btn,COL_BG_ELEV,Color("#1f5a68"),12)
+	_phone_btn.pressed.connect(func():
+		order_card.visible = not order_card.visible
+		_phone_btn.text = "ẨN ĐƠN" if order_card.visible else "HIỆN ĐƠN")
+	vbox.add_child(_phone_btn)
 
 func _open_map() -> void:
 	if is_instance_valid(pause_overlay) and work_ui.visible and not job_popup.visible:
@@ -402,6 +439,7 @@ func _open_settings() -> void:
 
 func _on_controls_settings_changed() -> void:
 	_release_touch()
+	if is_instance_valid(touch_controls): touch_controls.modulate.a = float(GameSettings.values.control_opacity)
 	_position_controls()
 
 func _build_speed_pill() -> void:
@@ -423,16 +461,17 @@ func _build_touch_controls() -> void:
 	touch_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	work_ui.add_child(touch_controls)
 	touch_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_make_touch("steer_left", "◀  TRÁI", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
-	_make_touch("steer_right", "PHẢI  ▶", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
-	_make_touch("brake", "PHANH", Vector2(160, 88), Color(0.24, 0.14, 0.14, 0.92), COL_CORAL)
-	_make_touch("gas", "GA  ▲", Vector2(160, 88), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
-	_make_touch("reverse", "LÙI  ▼", Vector2(160, 68), COL_BG_ELEV, Color("#1f5a68"))
-	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(160, 68), COL_AMBER, COL_AMBER_HI, true)
-	_steering_meter = _make_label(touch_controls, "TRƯỢT NGÓN ĐỂ LÁI", 12, Color("#c4e7e7"), true)
+	touch_controls.modulate.a = float(GameSettings.values.control_opacity)
+	_make_touch("steer_left", "", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
+	_make_touch("steer_right", "", Vector2(134, 88), COL_BG_ELEV, Color("#1f5a68"))
+	_make_touch("brake", "PHANH", Vector2(144, 82), Color(0.24, 0.14, 0.14, 0.92), COL_CORAL)
+	_make_touch("gas", "GA", Vector2(144, 82), Color(0.07, 0.38, 0.33, 0.94), COL_PRIMARY_HI)
+	_make_touch("reverse", "LÙI", Vector2(144, 60), COL_BG_ELEV, Color("#1f5a68"))
+	action_label = _make_touch("interact", "TÌM ĐƠN", Vector2(144, 60), COL_AMBER, COL_AMBER_HI, true)
+	_steering_meter = _make_label(touch_controls, "VUỐT ĐỂ LÁI", 12, Color("#c4e7e7"), true)
 	_steering_meter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	touch_controls.steering_changed.connect(func(value: float):
-		_steering_meter.text = ("TRÁI %d%%" % roundi(-value * 100.0)) if value < -0.001 else (("PHẢI %d%%" % roundi(value * 100.0)) if value > 0.001 else "TRƯỢT NGÓN ĐỂ LÁI"))
+		_steering_meter.text = ("TRÁI %d%%" % roundi(-value * 100.0)) if value < -0.001 else (("PHẢI %d%%" % roundi(value * 100.0)) if value > 0.001 else "VUỐT ĐỂ LÁI"))
 	touch_controls.set_enabled(false)
 	player.touch_controls = touch_controls
 
@@ -442,21 +481,34 @@ func _make_touch(action: String, caption: String, btn_size: Vector2, idle_col: C
 	card.size = btn_size
 	card.custom_minimum_size = btn_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var normal_style := _style_box(idle_col, 14, 2, idle_col.lightened(0.28), 8, 6)
-	var pressed_style := _style_box(active_col, 14, 2, Color.WHITE, 8, 6)
+	var steering_pad := action in ["steer_left","steer_right"]
+	var normal_style := _style_box(Color(idle_col.r,idle_col.g,idle_col.b,.58), 24, 1, Color(.76,.9,.94,.54), 8, 5)
+	var pressed_style := _style_box(Color(active_col.r,active_col.g,active_col.b,.88), 24, 2, Color.WHITE, 8, 5)
+	if steering_pad:
+		normal_style = _style_box(Color.TRANSPARENT, 0, 0, Color.TRANSPARENT, 0, 0)
+		pressed_style = normal_style
 	if is_action:
 		_action_rect_style = normal_style
 	card.add_theme_stylebox_override("panel", normal_style)
 	touch_controls.add_child(card)
-	var label := _make_label(card, caption, 18, Color.WHITE, true)
+	var label := _make_label(card, caption, 14 if not is_action else 16, Color.WHITE, true)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if action in ["gas","brake","reverse"] else VERTICAL_ALIGNMENT_CENTER
+	var glyph: Control
+	if action in ["gas","brake","reverse"]:
+		glyph = TouchGlyphScript.new()
+		glyph.name = "Glyph"
+		glyph.kind = action
+		card.add_child(glyph)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	touch_controls.register_pad(StringName(action), card)
 	touch_controls.action_changed.connect(func(changed: StringName, pressed: bool):
 		if changed == StringName(action):
-			card.add_theme_stylebox_override("panel", pressed_style if pressed else normal_style))
+			card.add_theme_stylebox_override("panel", pressed_style if pressed else normal_style)
+			if is_instance_valid(glyph):
+				glyph.pressed = pressed
+				glyph.queue_redraw())
 	_touch_buttons.append(card)
 	return label
 
@@ -780,27 +832,28 @@ func _position_controls() -> void:
 	var scale := float(GameSettings.values.button_size)
 	# Respect real screen bounds even at largest preference and narrower safe rect.
 	scale = minf(scale, maxf(0.6, (s.x - 2.0 * inset - 110.0) / 620.0))
-	var sizes := [Vector2(134, 88),Vector2(134, 88),Vector2(160, 88),Vector2(160, 88),Vector2(160, 68),Vector2(160, 68)]
+	var sizes := [Vector2(134, 88),Vector2(134, 88),Vector2(144, 82),Vector2(144, 82),Vector2(144, 60),Vector2(144, 60)]
 	for i in _touch_buttons.size():
 		var pad := _touch_buttons[i]
 		pad.custom_minimum_size = sizes[i] * scale
 		pad.size = sizes[i] * scale
-	var bottom_y := maxf(0.0, s.y - 108.0 * scale)
+		pad.get_child(0).add_theme_font_size_override("font_size",roundi((16.0 if i==5 else 14.0)*scale))
+	var bottom_y := maxf(0.0, s.y - (108.0 + float(GameSettings.values.control_lift)) * scale)
 	_touch_buttons[0].position = Vector2(inset, bottom_y)
 	_touch_buttons[1].position = Vector2(inset + 146.0 * scale, bottom_y)
-	_touch_buttons[2].position = Vector2(s.x - 332.0 * scale - inset, bottom_y)
-	_touch_buttons[3].position = Vector2(s.x - 160.0 * scale - inset, bottom_y)
-	_touch_buttons[4].position = Vector2(s.x - 332.0 * scale - inset, bottom_y - 80.0 * scale)
-	_touch_buttons[5].position = Vector2(s.x - 160.0 * scale - inset, bottom_y - 80.0 * scale)
+	_touch_buttons[2].position = Vector2(s.x - 300.0 * scale - inset, bottom_y)
+	_touch_buttons[3].position = Vector2(s.x - 144.0 * scale - inset, bottom_y)
+	_touch_buttons[4].position = Vector2(s.x - 300.0 * scale - inset, bottom_y - 72.0 * scale)
+	_touch_buttons[5].position = Vector2(s.x - 144.0 * scale - inset, bottom_y - 72.0 * scale)
 	if is_instance_valid(_steering_meter):
 		_steering_meter.position = Vector2(inset, bottom_y - 28.0)
 		_steering_meter.size = Vector2(280.0 * scale, 24.0)
 	# On a narrow safe rect, dock both banners above the pads. Otherwise use the
 	# center lane between pads and above the speed pill.
-	var available := s.x - 2.0 * (332.0 * scale + inset + 8.0)
+	var available := s.x - 2.0 * (300.0 * scale + inset + 8.0)
 	var wide := available >= 320.0
 	var width := minf(420.0, available) if wide else minf(420.0, s.x - 24.0)
-	var dock := -48.0 if wide else -194.0 * scale
+	var dock := -48.0 if wide else -(194.0+float(GameSettings.values.control_lift)) * scale
 	for panel: PanelContainer in [dialogue_panel, notification_panel]:
 		if not is_instance_valid(panel):
 			continue
@@ -809,9 +862,10 @@ func _position_controls() -> void:
 		panel.offset_top = dock
 		panel.offset_bottom = dock
 	if is_instance_valid(minimap_card):
-		minimap_card.offset_left = -176
+		minimap_card.offset_left = -204
 		minimap_card.offset_right = 0
 		minimap_card.offset_top = 0
+	touch_controls.queue_redraw()
 
 func _set_menu_dock_right(dock_right: bool, min_width: float = 480.0) -> void:
 	menu_left_spacer.visible = dock_right
@@ -897,11 +951,13 @@ func _start_screen() -> void:
 		], 15, COL_TEXT)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
-		var tip := _make_label(menu_box, "W/A/S/D lái, R lùi, E tương tác hoặc nút cảm ứng.\nCanh giờ giao nóng, tránh ổ gà và chốt ca lúc 17:00.", 14, COL_MUTED)
+		var intro_tip := "Vuốt tay lái bên trái • Ga / phanh / lùi bên phải.\nChạm nút tương tác khi đến nơi; ca kết thúc lúc 17:00."
+		if not OS.has_feature("mobile"): intro_tip += "\nBàn phím tùy chọn: W/A/S/D, R lùi, E tương tác."
+		var tip := _make_label(menu_box, intro_tip, 14, COL_MUTED)
 		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	if bool(ProjectSettings.get_setting("shipper/qa/osm_city_default",false)):
-		var credit := _make_label(menu_box,"MAP V2 • Hồ sơ QA riêng • © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright",12,COL_MUTED)
+		var credit := _make_label(menu_box,"ĐƯỜNG PHỐ SÀI GÒN • © OpenStreetMap contributors (ODbL)\nopenstreetmap.org/copyright",12,COL_MUTED)
 		credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	_button_in(menu_box, "TIẾP TỤC CA LÀM" if GameState.has_character() else "BẮT ĐẦU TẠO HỒ SƠ", func():
@@ -1228,6 +1284,12 @@ func _update_work() -> void:
 	speed_label.text = "%d km/h%s" % [kmh, " • Đường trơn" if GameState.rain else ""]
 
 	var order := GameState.order
+	var phone_stage := str(order.get("stage",GameState.phase))
+	if phone_stage != _last_phone_stage:
+		# New offers and work/morning transitions must never be hidden by a previous toggle.
+		order_card.show()
+		if is_instance_valid(_phone_btn): _phone_btn.text="ẨN ĐƠN"
+		_last_phone_stage=phone_stage
 	start_shift_button.visible = GameState.phase == "morning"
 	if GameState.phase == "morning":
 		quality_row.hide()
@@ -1249,7 +1311,7 @@ func _update_work() -> void:
 		action_label.text = "TÌM ĐƠN"
 		if minimap_ctrl.has_destination:
 			var delta: Vector3 = minimap_ctrl.destination - player.global_position
-			nav_direction_label.text = ("✓ ĐẾN NƠI" if delta.length() < 5.0 else "%s • %.0fm" % [minimap_ctrl.nav.label() if minimap_ctrl.route_valid else "VỀ ĐƯỜNG CHÍNH", delta.length()])
+			nav_direction_label.text = ("✓ ĐẾN NƠI" if delta.length() < 5.0 else minimap_ctrl.guidance_text())
 		else:
 			nav_direction_label.text = "Đang chờ đơn..."
 		order_card_style.border_color = COL_BORDER
@@ -1282,9 +1344,9 @@ func _update_work() -> void:
 		var dist := Vector2(difference.x, difference.z).length()
 		var in_range := Config.is_at_delivery_stop(index,player.position)
 		# Nhãn lấy từ NavHint (debounce) của minimap để đồng bộ với mũi tên trên bản đồ.
-		var dir_arrow: String = str(minimap_ctrl.nav.label()) if is_instance_valid(minimap_ctrl) else "↑ THẲNG"
+		var dir_arrow: String = minimap_ctrl.guidance_text() if is_instance_valid(minimap_ctrl) else "ĐANG TÌM ĐƯỜNG"
 		if is_instance_valid(minimap_ctrl) and not minimap_ctrl.route_valid:
-			dir_arrow = "VỀ ĐƯỜNG CHÍNH"
+			dir_arrow = "VỀ ĐƯỜNG ĐƯỢC PHÉP"
 
 		order_stage_badge.text = ("ĐẾN QUÁN LẤY MÓN" if GameState.job=="food_shipper" else "ĐẾN CỬA TIỆM LẤY HÀNG") if is_pickup else "ĐANG GIAO KHÁCH"
 		order_stage_badge.add_theme_color_override("font_color", Color("#fbbf24") if is_pickup else Color("#5eead4"))
@@ -1300,7 +1362,7 @@ func _update_work() -> void:
 			integrity_bar.value = float(order.integrity)
 			integrity_val.text = "%d%%" % roundi(float(order.integrity))
 
-		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else ("%s • %.0fm" % [dir_arrow, dist])
+		nav_direction_label.text = ("✓ ĐẾN NƠI (%.0fm)" % dist) if in_range else dir_arrow
 		var verb:="LẤY " if is_pickup else "GIAO "
 		action_label.text=("✓ " if in_range else "")+verb+("MÓN" if GameState.job=="food_shipper" else "HÀNG")
 		var city:Node=get_tree().current_scene.get_node_or_null("City") if get_tree().current_scene!=null else null
@@ -1335,10 +1397,16 @@ func _update_work() -> void:
 	var walking:bool=world.is_on_foot() if world.has_method("is_on_foot") else false
 	camera_view_btn.text="GÓC 1" if world.has_method("camera_is_first") and world.camera_is_first() else "GÓC 3"
 	vehicle_mount_btn.text="LÊN XE" if walking else ("LẤY XE" if GameState.phase=="morning" else "XUỐNG")
-	for pad_name in ["gas","brake"]:
+	if touch_controls.walking != walking:
+		touch_controls.set_walking(walking)
+	if touch_controls.action_strength(&"steer_left")==0 and touch_controls.action_strength(&"steer_right")==0:
+		_steering_meter.text="VUỐT ĐỂ ĐỔI HƯỚNG" if walking else "VUỐT ĐỂ LÁI"
+	for pad_name in ["gas","brake","reverse"]:
 		var pad:=touch_controls.get_node_or_null(pad_name)
 		if pad!=null and pad.get_child_count()>0:
-			pad.get_child(0).text=("ĐI TỚI ▲" if walking else "GA ▲") if pad_name=="gas" else ("DỪNG" if walking else "PHANH")
+			pad.get_child(0).text=("ĐI TỚI" if walking else "GA") if pad_name=="gas" else (("DỪNG" if walking else "PHANH") if pad_name=="brake" else ("LÙI BỘ" if walking else "LÙI"))
+			var glyph: Control=pad.get_node_or_null("Glyph")
+			if glyph!=null: glyph.update_mode(walking)
 	if walking:
 		start_shift_button.visible=false
 		var target:int=orders.target_index()

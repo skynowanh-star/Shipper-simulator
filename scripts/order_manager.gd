@@ -12,6 +12,31 @@ func _new_customer_name() -> String:
 func _cargo_word() -> String:
 	return "món" if GameState.job=="food_shipper" else "hàng"
 
+## Saved orders may predate item names. Default conservatively rather than
+## assuming liquid based on a shop ID or a new randomly selected product.
+func _item_label(order: Dictionary) -> String:
+	var item := str(order.get("item_name", "")).strip_edges()
+	return item if not item.is_empty() else ("Đơn món ăn" if GameState.job == "food_shipper" else "Kiện hàng")
+
+func _is_liquid(order: Dictionary) -> bool:
+	if GameState.job != "food_shipper":
+		return false
+	var item := _item_label(order).to_lower()
+	for term in ["bún bò", "bún riêu", "phở", "cháo", "súp", "canh", "cà phê", "bạc xỉu", "cold brew", "trà ", "nước ", "sinh tố"]:
+		if item.contains(term):
+			return true
+	return false
+
+func _damaged_line(order: Dictionary, refused: bool) -> String:
+	var item := _item_label(order)
+	if refused:
+		return "%s hư hỏng nặng, tôi không thể nhận. Nhờ báo hỗ trợ hủy giao, hoàn tiền nếu đã thanh toán." % item
+	if float(order.integrity) < Config.ORDER.damaged_integrity:
+		if _is_liquid(order) and bool(order.get("spill_reported", false)):
+			return "%s bị đổ một phần. Tôi vẫn nhận nhưng nhờ ghi nhận tình trạng đơn." % item
+		return "Bao gói %s bị hư hỏng. Tôi vẫn nhận nhưng nhờ ghi nhận tình trạng đơn." % item
+	return "%s không còn đủ chất lượng như lúc nhận. Tôi vẫn nhận nhưng sẽ phản hồi trên app." % item
+
 func _random_stop(kind: String) -> int:
 	var choices:=Config.delivery_stop_ids(kind)
 	if kind=="pickup" and Config.active_road_graph!=null and GameState.job=="food_shipper":
@@ -201,16 +226,13 @@ func interact_at(position: Vector3) -> void:
 		order.event_at = GameState.minute + Config.ORDER.address_change_delay
 		GameState.adjust_npc_relation("restaurant", 2)
 		var from_idx := int(order.from)
-		var pickup_ev := "restaurant_ready"
-		if GameState.job == "food_shipper" and from_idx in [1, 2]:
-			pickup_ev = "restaurant_liquid"
-		elif RpgData.is_peak_hour(GameState.minute):
-			pickup_ev = "restaurant_busy" if rng.randf() < 0.25 else "restaurant_rush"
-		var pickup_payload := GameState.emit_npc_dialogue(pickup_ev, "Điểm nhận • %s" % Config.stop_name(from_idx), 2)
-		var pickup_line := str(pickup_payload.get("line", RpgData.dialogue_line("restaurant_ready")))
+		var pickup_ev := "restaurant_liquid" if _is_liquid(order) else ("restaurant_rush" if RpgData.is_peak_hour(GameState.minute) else "restaurant_ready")
+		var pickup_line := "Đơn %s đã đóng gói và đối chiếu người nhận. %s" % [_item_label(order), "Giữ túi đứng để tránh đổ nhé." if _is_liquid(order) else "Kiểm tra đủ hàng rồi đi cẩn thận nhé."]
+		var pickup_payload := GameState.emit_npc_dialogue(pickup_ev, "Điểm nhận • %s" % Config.stop_name(from_idx), 2, "", pickup_line)
 		GameState.save_game()
 		GameState.changed.emit()
-		_message("Đã nhận %s → %s. %s" % [_cargo_word(),Config.order_destination_label(order),pickup_line])
+		_message("Đã nhận %s → %s. %s" % [_item_label(order), Config.order_destination_label(order), str(pickup_payload.get("line", pickup_line))])
+
 	elif order.stage == "delivery":
 		var cust_speaker := "Khách nhận • %s" % Config.order_destination_label(order)
 		if bool(order.get("boom", false)):
@@ -218,17 +240,29 @@ func interact_at(position: Vector3) -> void:
 			GameState.emit_npc_dialogue(boom_ev, cust_speaker, -4)
 			GameState.fail_order("Khách không nghe máy / boom đơn.")
 			return
-		var quality := clampf((float(order.hot) + float(order.integrity)) / 200.0, 0.0, 1.0)
+		# The order is failed atomically once: never award revenue, tip, career
+		# completion, or a second penalty if another tap reaches this door.
+		var integrity := clampf(float(order.integrity), 0.0, 100.0)
+		if integrity <= Config.ORDER.refusal_integrity:
+			var refusal_line := _damaged_line(order, true)
+			GameState.emit_npc_dialogue("customer_damage_refused", cust_speaker, -4, "", refusal_line)
+			GameState.fail_order("Khách từ chối vì hàng hư hỏng nặng; đơn đã hủy.", true, int(Config.ORDER.damage_refusal_penalty))
+			_message("Hủy đơn: không có phí giao/tip, phí xử lý game -%s. %s" % [Config.money_text(int(Config.ORDER.damage_refusal_penalty)), refusal_line])
+			return
+		var cold_chain := bool(Config.job_value(GameState.job, "cold_chain", true))
+		var quality := clampf((float(order.hot) + integrity) / 200.0 if cold_chain else integrity / 100.0, 0.0, 1.0)
+		var damaged := integrity < Config.ORDER.damaged_integrity or quality < Config.ORDER.quality_tip_threshold
+		if damaged:
+			quality = minf(quality, integrity / 100.0)
 		var pay := roundi(float(order.pay) * (Config.ORDER.minimum_pay_factor + (1.0 - Config.ORDER.minimum_pay_factor) * quality))
-		var tip := roundi(float(order.tip) * quality) if quality >= Config.ORDER.quality_tip_threshold else 0
+		var tip := roundi(float(order.tip) * quality) if not damaged else 0
 		if tip > 0 and GameState.npc_relation("customer") >= 70:
 			tip = roundi(float(tip) * 1.1)
-		var damaged := float(order.integrity) < 70.0 or quality < Config.ORDER.quality_tip_threshold
 		var cust_ev := "customer_damaged" if damaged else ("customer_tip" if tip > 0 else "customer_on_time")
+		var line := _damaged_line(order, false) if damaged else ("Đã nhận đủ %s, cảm ơn bạn. %s" % [_item_label(order), "Tôi gửi thêm tiền tip trên app nhé." if tip > 0 else "Đi đường cẩn thận nhé."])
 		GameState.complete_order(pay, tip, quality)
-		var cust_payload := GameState.emit_npc_dialogue(cust_ev, cust_speaker, -2 if damaged else 3)
-		var cust_line := str(cust_payload.get("line", RpgData.dialogue_line(cust_ev)))
-		_message("Đã giao! +%s (tip %s). %s" % [Config.money_text(pay + tip), Config.money_text(tip), cust_line])
+		var cust_payload := GameState.emit_npc_dialogue(cust_ev, cust_speaker, -2 if damaged else 3, "", line)
+		_message("%s +%s (tip %s). %s" % ["Đã giao, giảm phí do chất lượng." if damaged else "Đã giao!", Config.money_text(pay + tip), Config.money_text(tip), str(cust_payload.get("line", line))])
 
 func cargo_shock(strength: float) -> void:
 	var order := GameState.order
@@ -238,10 +272,10 @@ func cargo_shock(strength: float) -> void:
 	var box_factor := clampf(1.0 / box_mult, 1.0, 1.8)
 	var damage := float(Config.ORDER.rough_damage) * clampf(strength, 0.1, 2.0) * float(Config.VEHICLE.cargo_slosh) * damping * box_factor * float(Config.job_value(GameState.job, "damage_mult", 1.0))
 	order.integrity = maxf(0.0, float(order.integrity) - damage)
-	if not bool(order.spill_reported) and rng.randf() < Config.ORDER.spill_chance:
+	if _is_liquid(order) and not bool(order.get("spill_reported", false)) and rng.randf() < Config.ORDER.spill_chance:
 		order.spill_reported = true
 		order.integrity = maxf(0.0, float(order.integrity) - damage * Config.ORDER.spill_extra_damage_factor)
-		var brake_payload := GameState.emit_npc_dialogue("road_hard_brake", "Người đi đường")
+		var brake_payload := GameState.emit_npc_dialogue("road_hard_brake", "Cảnh báo hàng hóa", 0, "", "Xe vừa xóc mạnh, %s có thể bị đổ." % _item_label(order))
 		var brake_line := str(brake_payload.get("line", ""))
 		_message(brake_line if not brake_line.is_empty() else "Tin nhắn: chạy xóc làm đổ nước, hàng bị giảm chất lượng.")
 	GameState.save_game()

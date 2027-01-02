@@ -55,7 +55,7 @@ func _activate(title: String) -> bool:
 	_body.add_child(top)
 	var heading: Label = _hud._make_label(top, title, 24, Color.WHITE, true)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hud._make_label(top, "⏸  ĐÃ TẠM DỪNG", 14, Color("#fde68a"))
+	_hud._make_label(top, "II  ĐÃ TẠM DỪNG", 14, Color("#fde68a"))
 	var resume: Button = _hud._button_in(top, "TIẾP TỤC ▶", close, true)
 	resume.name = "Resume"
 	_hud.safe.move_child(self, _hud.safe.get_child_count() - 1)
@@ -91,16 +91,18 @@ func open_map() -> void:
 	_hud._button_in(tools, "+", func(): _map.zoom_by(1.35), false)
 	_hud._button_in(tools, "−", func(): _map.zoom_by(1.0 / 1.35), false)
 	_hud._button_in(tools, "TOÀN KHU", func(): _map.recenter(), false)
+	_hud._button_in(tools, "LỘ TRÌNH", func(): _map.fit_active_route(), false)
 	_hud._button_in(tools, "XÓA ĐÍCH", func():
 		_map.clear_destination()
 		_hud.minimap_ctrl.clear_destination()
 		_refresh_destination(), false)
-	var info: Label = _hud._make_label(tools, "Kéo bản đồ • Chụm/mở 2 ngón để zoom", 14, _hud.COL_MUTED)
+	var info: Label = _hud._make_label(tools, "Kéo / chụm để phóng", 14, _hud.COL_MUTED)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_map)
+	_map.fit_active_route.call_deferred()
 	_destination_text = _hud._make_label(_body, "", 16, Color("#7dd3fc"), true)
 	_refresh_destination()
 
@@ -134,6 +136,8 @@ func open_settings() -> void:
 	_hud._make_label(left, "ĐIỀU KHIỂN & HÌNH ẢNH", 17, Color("#5eead4"), true)
 	_add_slider(left, "steering", "Độ nhạy tay lái", 0.5, 1.5, 0.05)
 	_add_slider(left, "button_size", "Kích thước nút", 0.8, 1.15, 0.05)
+	_add_slider(left, "control_opacity", "Độ đậm nút", 0.65, 1.0, 0.05)
+	_add_slider(left, "control_lift", "Nâng nút lên", 0.0, 28.0, 4.0)
 	_add_slider(left, "camera", "Độ nhạy camera", 0.5, 1.5, 0.05)
 	_add_choice(left, "camera_view", "Góc nhìn", ["Thứ nhất • Qua mắt nhân vật", "Thứ ba • Sau nhân vật"], [1, 3])
 	_add_choice(left, "quality", "Đồ họa", ["Thấp • 65%", "Vừa • 85%", "Cao • 100%"], [0, 1, 2])

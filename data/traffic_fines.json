@@ -3,7 +3,7 @@
   "currency": "VND",
   "legal_as_of": "2026-12-31",
   "scope": "Xe mô tô/xe gắn máy tại Việt Nam. Trừ điểm chỉ cho GPLX thuộc trường hợp áp dụng. Mức phạt là khung luật, không phải kết luận xử phạt cá nhân.",
-  "balance_note": "Tiền bồi thường, phân độ và sao uy tín là giả lập; không suy ra trách nhiệm pháp lý chỉ từ mức va chạm.",
+  "balance_note": "Mức phạt tiền game, tiền bồi thường, phân độ và sao uy tín là giả lập; không đại diện mức phạt pháp luật thực tế. Không suy ra trách nhiệm pháp lý chỉ từ mức va chạm.",
   "police_policy": {
     "license_points_max": 12,
     "warning_event_id": "police_warning",

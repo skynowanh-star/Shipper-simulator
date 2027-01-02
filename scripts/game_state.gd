@@ -175,11 +175,11 @@ func close_shift() -> void:
 		emit_npc_dialogue("cod_reconcile", "Kho COD • Đối soát cuối ca")
 	_set_phase("summary")
 
-func fail_order(message: String, persist: bool = true) -> void:
+func fail_order(message: String, persist: bool = true, penalty_override: int = -1) -> void:
 	if order.is_empty() or str(order.get("stage")) not in ["pickup", "delivery"]:
 		return
 	var stage_before := str(order.get("stage", ""))
-	var penalty := roundi(float(Config.ORDER.late_penalty) * float(Config.job_value(job, "late_penalty_mult", 1.0)))
+	var penalty := penalty_override if penalty_override >= 0 else roundi(float(Config.ORDER.late_penalty) * float(Config.job_value(job, "late_penalty_mult", 1.0)))
 	money -= penalty
 	stars = maxf(0.0, stars - float(Config.ORDER.late_stars) * float(Config.job_value(job, "late_stars_mult", 1.0)))
 	morale = maxf(0.0, morale - Config.MORALE_PER_FAILED_ORDER)
@@ -209,8 +209,8 @@ func complete_order(pay: int, tip: int, quality: float) -> void:
 	career_deliveries += 1
 	career_income += pay + tip
 	_record_delivery(true, pay, tip, "")
-	var good := quality >= Config.ORDER.quality_tip_threshold
-	var damaged := float(order.get("integrity", 100.0)) < 70.0 or not good
+	var good := quality >= Config.ORDER.quality_tip_threshold and float(order.get("integrity", 100.0)) >= Config.ORDER.damaged_integrity
+	var damaged := not good
 	stars = clampf(stars + (Config.ORDER.success_stars if good else -Config.ORDER.poor_quality_stars), 0.0, 5.0)
 	adjust_npc_relation("customer", -2 if damaged else 3)
 	if not damaged: campaign.good += 1
@@ -308,7 +308,7 @@ func traffic_violation(witnessed: bool, violation_id: String = "red_light") -> D
 		var pts_txt := (" • -%dđ GPLX (%d/%d)" % [pts_deducted, license_points, RpgData.license_points_max()]) if pts_deducted > 0 else ""
 		var review_txt := " • Mở kiểm tra tái phạm" if repeat_review else ""
 		var cap_txt := " • Đã chạm giới hạn tiền game" if fine < requested else ""
-		var detail := "%s: -%s%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt, cap_txt]
+		var detail := "%s: phạt game -%s%s%s%s." % [label, Config.money_text(fine), pts_txt, review_txt, cap_txt]
 		if license_points == 0:
 			detail += " GPLX còn 0 điểm."
 		var police_ev := "police_impound_review" if repeat_review else str(game_v.get("event_id", "police_red_light"))
@@ -427,7 +427,7 @@ func handle_collision(impact_score: float, is_ai_vehicle: bool, witnessed: bool)
 
 	# Nếu tai nạn nặng làm hư sạch hàng (integrity == 0) -> hủy đơn đang giao.
 	if stop_delivery and not order.is_empty() and str(order.get("stage", "")) == "delivery" and float(order.integrity) <= 0.0:
-		fail_order("Tai nạn làm hỏng toàn bộ hàng.", false)
+		fail_order("Tai nạn làm hỏng toàn bộ hàng; đơn đã hủy.", false, int(Config.ORDER.damage_refusal_penalty))
 
 	save_game()
 	changed.emit()
@@ -611,9 +611,9 @@ func adjust_npc_relation(npc_id: String, delta: int) -> int:
 	npc_relations[npc_id] = clampi(int(npc_relations[npc_id]) + delta, 0, 100)
 	return int(npc_relations[npc_id])
 
-func emit_npc_dialogue(event_id: String, speaker_override: String = "", rep_delta: int = 0, extra_note: String = "") -> Dictionary:
+func emit_npc_dialogue(event_id: String, speaker_override: String = "", rep_delta: int = 0, extra_note: String = "", line_override: String = "") -> Dictionary:
 	var ev := RpgData.dialogue_event(event_id)
-	var line := RpgData.dialogue_line(event_id)
+	var line := line_override if not line_override.is_empty() else RpgData.dialogue_line(event_id)
 	if ev.is_empty() or line.is_empty():
 		return {}
 	var ctx := str(ev.get("context", "customer"))

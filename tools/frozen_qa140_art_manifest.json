@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "version": "qa1.4.0-9",
+  "url": "https://github.com/skynowanh-star/Shipper-simulator/releases/download/shipper-assets-qa1.4.0-9/ShipperSimulator-QA1.4.0-9-art.pck",
+  "bytes": 145252072,
+  "sha256": "25eb973fa42687c447bf1fce0051132463a046f140a29b50fb0944751d3de934",
+  "entry_count": 985,
+  "marker": "res://assets/shipper_art_pack_version.txt",
+  "required": [
+    "res://assets/visual_antigravity/characters/char_shipper_main.glb",
+    "res://assets/visual_antigravity/vehicles/moto_wave_underbone.glb",
+    "res://assets/antigravity_v1/animations/shared_humanoid_rig.glb",
+    "res://assets/zones/osm_city_v2/district_geometry.glb",
+    "res://assets/zones/osm_city_v2/district_water.glb"
+  ]
+}

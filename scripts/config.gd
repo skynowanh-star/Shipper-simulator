@@ -69,6 +69,7 @@ const ORDER := {
 	"late_penalty": 12000, "late_stars": 0.2,
 	"success_stars": 0.08, "poor_quality_stars": 0.10,
 	"quality_tip_threshold": 0.65, "minimum_pay_factor": 0.65,
+	"damaged_integrity": 70.0, "refusal_integrity": 25.0, "damage_refusal_penalty": 8000,
 	"address_change_delay": 8.0, "address_extension_factor": 0.35,
 	"spill_extra_damage_factor": 0.5,
 	"hot_loss_per_minute": 0.70,
@@ -288,7 +289,7 @@ const AI_ROUTES := [
 ## CSGT: chốt tại giao lộ lưới `grid`; thấy trong bán kính -> phạt ngay, không thấy -> tăng cảnh báo.
 const POLICE := {"posts": [{"grid": [-1, -1], "corner": [1, -1]}, {"grid": [1, 1], "corner": [-1, -1]}],
 	"witness_radius": 38.0, "radius_per_warning": 0.25, "warn_limit": 3,
-	"fine_red_light": 100000, "fine_stars": 0.15, "warning_decay_per_day": 1}
+	"fine_red_light": 25000, "fine_stars": 0.15, "warning_decay_per_day": 1}
 ## Giới hạn chi phí đường phố trong game (không đổi khung luật tham chiếu trong JSON).
 const ROAD_BALANCE := {"daily_cap": 200000, "debt_floor": -100000,
 	"collision_light": 25000, "collision_medium": 45000, "collision_severe": 80000,

@@ -80,6 +80,28 @@ func build(cooperative:bool=false)->void:
 		mi.visibility_range_end=330.0 if structural and not fence else (200.0 if fence else 130.0)
 		mi.visibility_range_end_margin=18.0
 		if not structural:mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Cheap opaque glass with deeper contrast than flat bright-blue panels.
+		# No screen-copy/reflection or transparency pass on the mobile renderer.
+		if kind=="DistrictGlass":
+			if not _materials.has(kind):
+				var glass:=StandardMaterial3D.new()
+				glass.albedo_color=Color("#30484b")
+				glass.roughness=.27
+				glass.metallic=.12
+				glass.metallic_specular=.35
+				_materials[kind]=glass
+			mi.material_override=_materials[kind]
+		elif kind=="DistrictTrim":
+			if not _materials.has(kind):
+				var trim:=StandardMaterial3D.new()
+				trim.albedo_color=Color("#77766d")
+				trim.albedo_texture=PLASTER
+				trim.uv1_triplanar=true
+				trim.uv1_world_triplanar=true
+				trim.uv1_scale=Vector3.ONE*.65
+				trim.roughness=.8
+				_materials[kind]=trim
+			mi.material_override=_materials[kind]
 		if structural:
 			if not _materials.has(kind):
 				var src:=mi.mesh.surface_get_material(0) as StandardMaterial3D

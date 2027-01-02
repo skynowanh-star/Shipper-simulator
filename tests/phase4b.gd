@@ -32,9 +32,9 @@ func _run() -> void:
 
 func _test_dialogue_catalog() -> void:
 	check(RpgData.is_loaded("npc_dialogues"), "data: npc_dialogues.json loaded")
-	check(RpgData.dialogue_event_count() == 39, "data: npc_dialogues has 39 events (%d)" % RpgData.dialogue_event_count())
-	check(RpgData.dialogue_line_count() == 68, "data: npc_dialogues has 68 lines (%d)" % RpgData.dialogue_line_count())
-	for eid: String in ["restaurant_ready", "customer_on_time", "customer_late", "customer_damaged", "customer_no_answer", "customer_refuse", "road_minor_collision", "police_red_light"]:
+	check(RpgData.dialogue_event_count() == 40, "data: npc_dialogues has 40 events (%d)" % RpgData.dialogue_event_count())
+	check(RpgData.dialogue_line_count() == 70, "data: npc_dialogues has 70 lines (%d)" % RpgData.dialogue_line_count())
+	for eid: String in ["restaurant_ready", "customer_on_time", "customer_late", "customer_damaged", "customer_damage_refused", "customer_no_answer", "customer_refuse", "road_minor_collision", "police_red_light"]:
 		check(not RpgData.dialogue_line(eid, 0).is_empty(), "data: event '%s' resolves valid Vietnamese line" % eid)
 
 func _test_phase4b_flow() -> void:
@@ -105,9 +105,43 @@ func _test_phase4b_flow() -> void:
 	orders.interact_at(Vector3.ZERO)
 	orders.interact_at(Config.stop_position(int(GameState.order.from)))
 	GameState.order.integrity = 40.0
+	GameState.order.item_name = "Cơm gà"
+	GameState.order.customer_name = "Đặng Thành Đạt"
+	GameState.order.tip = 10000
+	var tips_before_dmg := int(GameState.ledger.tips)
+	var stars_before_dmg := GameState.stars
+	var good_before_dmg := int(GameState.campaign.good)
 	var cust_before_dmg := GameState.npc_relation("customer")
 	orders.interact_at(Config.stop_position(int(GameState.order.to)))
 	check(str(GameState.last_dialogue.get("event_id", "")) == "customer_damaged" and GameState.npc_relation("customer") < cust_before_dmg, "npc: damaged cargo triggers customer_damaged dialogue & lowers relation")
+
+	check(str(GameState.last_dialogue.line).contains("Cơm gà") and not str(GameState.last_dialogue.line).contains("Nước đổ") and not str(GameState.last_dialogue.line).contains("chị"), "npc: food damage uses actual item and neutral pronouns")
+	check(int(GameState.ledger.tips) == tips_before_dmg and GameState.stars < stars_before_dmg and int(GameState.campaign.good) == good_before_dmg, "economy: damaged delivery cannot earn tips/good-quality stars or milestone credit")
+
+	# Regression from real iPhone replay: 3% integrity at customer door must
+	# refuse the cargo, with one failure entry, no payout and no stuck order.
+	orders.generate_offer()
+	GameState.order.boom = false
+	GameState.order.change_address = false
+	GameState.order.item_name = "Cơm gà"
+	orders.interact_at(Vector3.ZERO)
+	orders.interact_at(Config.stop_position(int(GameState.order.from)))
+	check(str(GameState.last_dialogue.line).contains("Cơm gà") and str(GameState.last_dialogue.event_id) in ["restaurant_ready", "restaurant_rush"], "npc: solid food pickup confirms actual packed item, not liquid or imaginary waiting")
+	GameState.order.integrity = 3.0
+	var fail_door := Config.stop_position(int(GameState.order.to))
+	var fail_money := GameState.money
+	var fail_completed := GameState.career_deliveries
+	var fail_count := GameState.career_failed
+	var fail_ledger := int(GameState.ledger.failed)
+	var fail_tip := int(GameState.ledger.tips)
+	var fail_income := GameState.career_income
+	orders.interact_at(fail_door)
+	check(GameState.order.is_empty() and str(GameState.last_dialogue.event_id) == "customer_damage_refused" and str(GameState.last_dialogue.line).contains("Cơm gà"), "npc: 3% damaged order refused, actual item named")
+	check(GameState.money == fail_money - int(Config.ORDER.damage_refusal_penalty) and GameState.career_deliveries == fail_completed and GameState.career_failed == fail_count+1 and int(GameState.ledger.failed)==fail_ledger+1, "economy: refusal charges one bounded penalty and records one failure only")
+	check(int(GameState.ledger.tips) == fail_tip and GameState.career_income == fail_income and not bool(GameState.delivery_history.back().success), "economy: refusal cannot produce payout/tip/career income")
+	orders.interact_at(fail_door)
+	check(GameState.money == fail_money-int(Config.ORDER.damage_refusal_penalty) and GameState.career_failed == fail_count+1, "economy: repeated tap cannot double charge refused order")
+	check(GameState.load_game() and GameState.order.is_empty() and GameState.career_failed == fail_count+1, "save: failed damaged order persists without becoming active again")
 
 	# 2c. Khách bom hàng (customer_no_answer / customer_refuse).
 	orders.generate_offer()

@@ -15,8 +15,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Xong rồi em, kiểm tra mã đơn nghen.",
-        "Món ra đủ rồi, chạy cẩn thận nha."
+        "Đơn đóng gói đủ rồi, kiểm tra mã đơn nhé.",
+        "Đã bàn giao đủ món, đi đường cẩn thận nhé."
       ],
       "source_ids": []
     },
@@ -31,8 +31,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Khách đang đợi á, giao giùm chị sớm nha. Đừng chạy ẩu đó.",
-        "Anh đóng gói rồi, em đi từ từ thôi."
+        "Khách đang đợi, giao sớm nhưng đừng chạy ẩu nhé.",
+        "Đơn đã đóng gói, xác nhận nhận hàng nhé."
       ],
       "source_ids": []
     },
@@ -47,8 +47,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Đông quá em ơi, chờ chị thêm chút nghen.",
-        "Bếp đang làm món cuối, anh báo khách giúp em nha."
+        "Hôm nay đông khách, vui lòng chờ thêm chút nhé.",
+        "Bếp đang làm món cuối, nhờ báo khách giúp nhé."
       ],
       "source_ids": [
         "grab_terms"
@@ -65,8 +65,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Có ly trà với hộp canh, để đứng giùm cô nha.",
-        "Nước chấm ở bên hông, đồ dễ đổ lắm em."
+        "Đây là đơn dễ đổ, giữ túi thẳng đứng nhé.",
+        "Kiểm tra nắp hộp, tránh xóc trên đường nhé."
       ],
       "source_ids": []
     },
@@ -81,8 +81,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Đúng giờ quá, cảm ơn anh nha.",
-        "Chị nhận đủ rồi em, đi đường cẩn thận."
+        "Đã nhận đủ, cảm ơn bạn nhé.",
+        "Cảm ơn bạn, đi đường cẩn thận."
       ],
       "source_ids": []
     },
@@ -97,8 +97,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Mưa mà giao tới được, em gửi thêm chút tiền cà phê nghen.",
-        "Cảm ơn anh nhiều, em tip trên app nha."
+        "Giao hàng tốt quá, tôi gửi thêm tiền tip nhé.",
+        "Cảm ơn bạn, tôi gửi thêm tiền trên app."
       ],
       "source_ids": [
         "tip_2026",
@@ -116,8 +116,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Ủa em, chị đợi lâu quá rồi nè.",
-        "Lần sau báo trước giúp anh nếu tới trễ nha."
+        "Tôi đợi hơi lâu rồi.",
+        "Lần sau nếu trễ nhớ báo tôi trước nhé."
       ],
       "source_ids": []
     },
@@ -132,8 +132,24 @@
       "cargo_damage_pct": 0,
       "stop_required": true,
       "lines": [
-        "Hộp đồ ăn bị móp rồi anh ơi, mình kiểm tra lại nha.",
-        "Nước đổ ra hết rồi, em nhờ hỗ trợ xử lý giúp chị."
+        "Bao gói có dấu hiệu hư hỏng, nhờ ghi nhận tình trạng đơn.",
+        "Chất lượng đơn không như mong đợi, tôi sẽ phản hồi trên app."
+      ],
+      "source_ids": []
+    },
+    {
+      "id": "customer_damage_refused",
+      "context": "customer",
+      "trigger_state": "delivery_severely_damaged",
+      "next_state": "cancel_damaged_order",
+      "probability": 1,
+      "delay_game_minutes": 0,
+      "speed_multiplier": 1,
+      "cargo_damage_pct": 0,
+      "stop_required": true,
+      "lines": [
+        "Hàng hư hỏng nặng, tôi không thể nhận. Nhờ báo hỗ trợ hủy giao.",
+        "Đơn không thể bàn giao, nhờ ghi nhận và hủy giao."
       ],
       "source_ids": []
     },
@@ -149,7 +165,7 @@
       "stop_required": false,
       "lines": [
         "Thuê bao hiện không liên lạc được.",
-        "Em bấm chuông mấy lần rồi, chắc mình báo hỗ trợ thôi."
+        "Không có phản hồi, cần báo hỗ trợ."
       ],
       "source_ids": [
         "boom_2025"
@@ -166,8 +182,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Thôi chị không nhận đơn này nữa em ơi.",
-        "Anh đặt nhầm, nhờ em báo bên hỗ trợ giúp anh."
+        "Tôi không nhận đơn này nữa, nhờ báo hỗ trợ.",
+        "Tôi đặt nhầm, nhờ báo bên hỗ trợ giúp."
       ],
       "source_ids": [
         "boom_2025"
@@ -184,8 +200,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Chị đi ra ngoài mất rồi, chiều quay lại được không em?",
-        "Anh chưa có nhà, nhờ app hẹn lại giùm anh nha."
+        "Tôi đang ở ngoài, nhờ hẹn lại giờ giao.",
+        "Tôi chưa có nhà, nhờ app hẹn lại giúp."
       ],
       "source_ids": []
     },
@@ -200,8 +216,8 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Em ơi chị đang ở đầu hẻm sau, nhờ cập nhật địa chỉ giúp chị.",
-        "Anh ghim nhầm chỗ rồi, để anh sửa lại trên app."
+        "Tôi đổi địa chỉ nhận, nhờ cập nhật trên app.",
+        "Tôi ghim nhầm vị trí, để tôi sửa lại trên app."
       ],
       "source_ids": [
         "boom_2025"
@@ -234,8 +250,8 @@
       "cargo_damage_pct": 8,
       "stop_required": false,
       "lines": [
-        "Thắng gấp quá, coi chừng ly nước đổ!",
-        "Từ từ em, giữ khoảng cách chút."
+        "Xe vừa xóc mạnh, kiểm tra lại hàng nhé.",
+        "Giữ khoảng cách và tránh phanh gấp nhé."
       ],
       "source_ids": []
     },
@@ -643,7 +659,7 @@
       "cargo_damage_pct": 0,
       "stop_required": false,
       "lines": [
-        "Alo, anh có mấy thùng hàng cần chở qua bên kia quận. Em xem tải trọng giúp anh.",
+        "Alo, tôi có mấy thùng hàng cần chở qua bên kia quận. Nhờ kiểm tra tải trọng giúp nhé.",
         "Mình chốt địa chỉ với giá trước rồi hãy nhận kèo nha."
       ],
       "source_ids": []

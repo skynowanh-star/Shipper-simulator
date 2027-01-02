@@ -3,7 +3,7 @@ extends Node
 signal changed
 signal write_failed
 const PATH := "user://settings.cfg"
-const DEFAULTS := {"steering": 1.0, "button_size": 1.0, "camera": 1.0,
+const DEFAULTS := {"steering": 1.0, "button_size": 1.0, "control_opacity": 1.0, "control_lift": 0.0, "camera": 1.0,
 	"camera_view": 3, "quality": 1, "fps": 60, "master": 0.85, "engine": 0.65, "ambience": 0.55, "effects": 0.8}
 const BUSES := {"master": "Master", "engine": "Engine", "ambience": "Ambience", "effects": "Effects"}
 var values: Dictionary = DEFAULTS.duplicate()
@@ -26,6 +26,8 @@ func _validated(key: String, raw: Variant) -> Variant:
 		"fps": return 30 if float(raw) < 45.0 else 60
 		"steering", "camera": return clampf(float(raw), 0.5, 1.5)
 		"button_size": return clampf(float(raw), 0.8, 1.15)
+		"control_opacity": return clampf(float(raw), 0.65, 1.0)
+		"control_lift": return clampf(float(raw), 0.0, 28.0)
 		_: return clampf(float(raw), 0.0, 1.0)
 
 func load_preferences() -> void:
@@ -80,7 +82,7 @@ func apply_city_quality(sun: DirectionalLight3D, env: Environment, in_city: bool
 	get_viewport().msaa_3d = Viewport.MSAA_2X if in_city and tier==2 else Viewport.MSAA_DISABLED
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_bias = .045
-	sun.shadow_normal_bias = .65
+	sun.shadow_normal_bias = .50
 	sun.shadow_enabled = in_city and tier > 0
 	sun.directional_shadow_max_distance = 30.0 if tier < 2 else 44.0
 	env.fog_enabled = in_city and tier > 0

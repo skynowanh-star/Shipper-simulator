@@ -10,6 +10,47 @@ var _pads: Dictionary = {}
 var _fingers: Dictionary = {}
 var _steer_fingers: Dictionary = {}
 var enabled := false
+var walking := false
+var _steering_visual := 0.0
+
+func set_walking(value: bool) -> void:
+	if value == walking: return
+	release_all()
+	walking = value
+	queue_redraw()
+
+func _ready() -> void:
+	steering_changed.connect(func(axis: float):
+		_steering_visual = axis
+		queue_redraw())
+
+func _draw() -> void:
+	if not _pads.has(&"steer_left") or not _pads.has(&"steer_right"): return
+	var left: Control = _pads[&"steer_left"]
+	var right: Control = _pads[&"steer_right"]
+	var rect := left.get_rect().merge(right.get_rect())
+	if not rect.has_area(): return
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.038, .085, .10, .58)
+	style.border_color = Color(.76, .90, .94, .52)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(roundi(rect.size.y*.45))
+	draw_style_box(style,rect)
+	var mid := rect.get_center()
+	var lc := left.get_rect().get_center()
+	var rc := right.get_rect().get_center()
+	draw_line(Vector2(lc.x,mid.y),Vector2(rc.x,mid.y),Color(.76,.9,.94,.48),3,true)
+	for pt: Vector2 in [lc, rc]:
+		draw_circle(pt, 3.5,Color(.9,.96,.99,.85))
+	var thumb := mid + Vector2(_steering_visual*(rc.x-lc.x)*.5,0)
+	var r := rect.size.y*.32
+	draw_circle(thumb,r+2,Color(.78,.95,.96,.86),true,-1,true)
+	draw_circle(thumb,r,Color(.10,.20,.24,.92),true,-1,true)
+	var chevron := r*.35
+	for d: float in [-1.0,1.0]:
+		var pos := thumb+Vector2(d*r*.40,0)
+		draw_polyline(PackedVector2Array([pos+Vector2(-d*chevron,-chevron),pos,pos+Vector2(-d*chevron,chevron)]),Color.WHITE,2.4,true)
+
 
 func register_pad(action: StringName, pad: Control) -> void:
 	_pads[action] = pad
