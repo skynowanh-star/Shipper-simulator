@@ -1,0 +1,4793 @@
+{
+  "pack": "visual_antigravity",
+  "target_engine": "Godot 4.8 Mobile (Vulkan/Metal)",
+  "style": "AAA Photorealistic Urban Vietnam (GTA V fidelity benchmark, original assets)",
+  "units": "meters",
+  "coordinate_system": "glTF Y-up (+Y up, -Z forward in Godot / +Y forward in Blender)",
+  "assets": {
+    "moto_wave_underbone": {
+      "id": "moto_wave_underbone",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_wave_underbone.glb",
+          "triangles": 7702,
+          "vertices": 4166,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_paint:#4a4e54",
+            "car_paint:#9e1c1a",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.87,
+            "height_z": 1.343
+          },
+          "size_kb": 291.6
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_wave_underbone_lod1.glb",
+          "triangles": 3693,
+          "vertices": 2077,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_paint:#4a4e54",
+            "car_paint:#9e1c1a",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.87,
+            "height_z": 1.343
+          },
+          "size_kb": 179.1
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_wave_underbone_lod2.glb",
+          "triangles": 934,
+          "vertices": 682,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_paint:#4a4e54",
+            "car_paint:#9e1c1a",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.856,
+            "height_z": 1.387
+          },
+          "size_kb": 80.8
+        }
+      },
+      "collision": "lod/vehicles/moto_wave_underbone_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "moto_scooter_sh": {
+      "id": "moto_scooter_sh",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_scooter_sh.glb",
+          "triangles": 7954,
+          "vertices": 4174,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#24272c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#e6e4de",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.915,
+            "height_z": 1.303
+          },
+          "size_kb": 299.1
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_scooter_sh_lod1.glb",
+          "triangles": 3815,
+          "vertices": 2085,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#24272c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#e6e4de",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.915,
+            "height_z": 1.303
+          },
+          "size_kb": 180.3
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_scooter_sh_lod2.glb",
+          "triangles": 908,
+          "vertices": 619,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#24272c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#e6e4de",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.749,
+            "length_y": 1.907,
+            "height_z": 1.297
+          },
+          "size_kb": 71.9
+        }
+      },
+      "collision": "lod/vehicles/moto_scooter_sh_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "moto_shipper_delivery": {
+      "id": "moto_shipper_delivery",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_shipper_delivery.glb",
+          "triangles": 8566,
+          "vertices": 4648,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_matte:#1e2024",
+            "car_paint:#233754",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "fabric:#df6b26",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#26292e",
+            "metal:#4a4f56",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 26,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.98,
+            "height_z": 1.33
+          },
+          "size_kb": 335.1
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_shipper_delivery_lod1.glb",
+          "triangles": 4108,
+          "vertices": 2336,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_matte:#1e2024",
+            "car_paint:#233754",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "fabric:#df6b26",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#26292e",
+            "metal:#4a4f56",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 26,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.98,
+            "height_z": 1.328
+          },
+          "size_kb": 202.6
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_shipper_delivery_lod2.glb",
+          "triangles": 1022,
+          "vertices": 779,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#1d1f23",
+            "car_matte:#1e2024",
+            "car_paint:#233754",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "fabric:#df6b26",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#26292e",
+            "metal:#4a4f56",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 26,
+          "size_m": {
+            "width_x": 0.751,
+            "length_y": 1.979,
+            "height_z": 1.393
+          },
+          "size_kb": 89.3
+        }
+      },
+      "collision": "lod/vehicles/moto_shipper_delivery_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "moto_sport_exciter": {
+      "id": "moto_sport_exciter",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_sport_exciter.glb",
+          "triangles": 7974,
+          "vertices": 4184,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#181a1f",
+            "car_paint:#174c9c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.96,
+            "height_z": 1.363
+          },
+          "size_kb": 300.6
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_sport_exciter_lod1.glb",
+          "triangles": 3825,
+          "vertices": 2088,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#181a1f",
+            "car_paint:#174c9c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.961,
+            "height_z": 1.363
+          },
+          "size_kb": 182.4
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_sport_exciter_lod2.glb",
+          "triangles": 911,
+          "vertices": 622,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#181a1f",
+            "car_paint:#174c9c",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.948,
+            "height_z": 1.369
+          },
+          "size_kb": 73.8
+        }
+      },
+      "collision": "lod/vehicles/moto_sport_exciter_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "moto_classic_cub": {
+      "id": "moto_classic_cub",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_classic_cub.glb",
+          "triangles": 7702,
+          "vertices": 4166,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#dfd8c8",
+            "car_paint:#4a4e54",
+            "car_paint:#4d6454",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#5a3420",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.83,
+            "height_z": 1.333
+          },
+          "size_kb": 291.9
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_classic_cub_lod1.glb",
+          "triangles": 3693,
+          "vertices": 2077,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#dfd8c8",
+            "car_paint:#4a4e54",
+            "car_paint:#4d6454",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#5a3420",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.831,
+            "height_z": 1.333
+          },
+          "size_kb": 181.0
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_classic_cub_lod2.glb",
+          "triangles": 934,
+          "vertices": 682,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#dfd8c8",
+            "car_paint:#4a4e54",
+            "car_paint:#4d6454",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#5a3420",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.799,
+            "height_z": 1.314
+          },
+          "size_kb": 82.1
+        }
+      },
+      "collision": "lod/vehicles/moto_classic_cub_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "moto_electric_vin": {
+      "id": "moto_electric_vin",
+      "group": "vehicles",
+      "category": "vehicle_motorbike",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/moto_electric_vin.glb",
+          "triangles": 7954,
+          "vertices": 4174,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#188fb0",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#cfd5dc",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.855,
+            "height_z": 1.293
+          },
+          "size_kb": 299.1
+        },
+        "LOD1": {
+          "file": "lod/vehicles/moto_electric_vin_lod1.glb",
+          "triangles": 3814,
+          "vertices": 2082,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#188fb0",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#cfd5dc",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.748,
+            "length_y": 1.855,
+            "height_z": 1.292
+          },
+          "size_kb": 180.0
+        },
+        "LOD2": {
+          "file": "lod/vehicles/moto_electric_vin_lod2.glb",
+          "triangles": 908,
+          "vertices": 619,
+          "materials": [
+            "car_matte:#151618",
+            "car_matte:#188fb0",
+            "car_paint:#4a4e54",
+            "car_paint:#b02820",
+            "car_paint:#cfd5dc",
+            "chrome",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1a1b1f",
+            "metal:#6c727a",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "metal:#d8dad6",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 22,
+          "size_m": {
+            "width_x": 0.747,
+            "length_y": 1.856,
+            "height_z": 1.287
+          },
+          "size_kb": 72.4
+        }
+      },
+      "collision": "lod/vehicles/moto_electric_vin_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_sedan_vios": {
+      "id": "car_sedan_vios",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_sedan_vios.glb",
+          "triangles": 12884,
+          "vertices": 6698,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#bcc2c8",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.082,
+            "length_y": 4.523,
+            "height_z": 1.54
+          },
+          "size_kb": 390.9
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_sedan_vios_lod1.glb",
+          "triangles": 6178,
+          "vertices": 3305,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#bcc2c8",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.083,
+            "length_y": 4.523,
+            "height_z": 1.539
+          },
+          "size_kb": 224.7
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_sedan_vios_lod2.glb",
+          "triangles": 1478,
+          "vertices": 915,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#bcc2c8",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.08,
+            "length_y": 4.523,
+            "height_z": 1.538
+          },
+          "size_kb": 77.3
+        }
+      },
+      "collision": "lod/vehicles/car_sedan_vios_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_hatch_i10": {
+      "id": "car_hatch_i10",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_hatch_i10.glb",
+          "triangles": 12116,
+          "vertices": 6314,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#9e2020",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.022,
+            "length_y": 3.901,
+            "height_z": 1.57
+          },
+          "size_kb": 372.7
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_hatch_i10_lod1.glb",
+          "triangles": 5810,
+          "vertices": 3117,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#9e2020",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.023,
+            "length_y": 3.901,
+            "height_z": 1.569
+          },
+          "size_kb": 212.4
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_hatch_i10_lod2.glb",
+          "triangles": 1390,
+          "vertices": 875,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#9e2020",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.02,
+            "length_y": 3.901,
+            "height_z": 1.564
+          },
+          "size_kb": 74.4
+        }
+      },
+      "collision": "lod/vehicles/car_hatch_i10_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_suv_fortuner": {
+      "id": "car_suv_fortuner",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_suv_fortuner.glb",
+          "triangles": 12540,
+          "vertices": 6530,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#222d3a",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.202,
+            "length_y": 4.844,
+            "height_z": 1.89
+          },
+          "size_kb": 384.8
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_suv_fortuner_lod1.glb",
+          "triangles": 6014,
+          "vertices": 3223,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#222d3a",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.203,
+            "length_y": 4.844,
+            "height_z": 1.89
+          },
+          "size_kb": 220.8
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_suv_fortuner_lod2.glb",
+          "triangles": 1436,
+          "vertices": 903,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#222d3a",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.2,
+            "length_y": 4.844,
+            "height_z": 1.895
+          },
+          "size_kb": 76.7
+        }
+      },
+      "collision": "lod/vehicles/car_suv_fortuner_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_taxi_saigon": {
+      "id": "car_taxi_saigon",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_taxi_saigon.glb",
+          "triangles": 13016,
+          "vertices": 6770,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#15783d",
+            "car_paint:#b02820",
+            "car_paint:#e9ecee",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "lamp_warm",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 25,
+          "size_m": {
+            "width_x": 2.082,
+            "length_y": 4.503,
+            "height_z": 1.635
+          },
+          "size_kb": 398.3
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_taxi_saigon_lod1.glb",
+          "triangles": 6246,
+          "vertices": 3339,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#15783d",
+            "car_paint:#b02820",
+            "car_paint:#e9ecee",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "lamp_warm",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 25,
+          "size_m": {
+            "width_x": 2.083,
+            "length_y": 4.503,
+            "height_z": 1.635
+          },
+          "size_kb": 228.8
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_taxi_saigon_lod2.glb",
+          "triangles": 1498,
+          "vertices": 937,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#15783d",
+            "car_paint:#b02820",
+            "car_paint:#e9ecee",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "lamp_warm",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 25,
+          "size_m": {
+            "width_x": 2.08,
+            "length_y": 4.503,
+            "height_z": 1.622
+          },
+          "size_kb": 80.3
+        }
+      },
+      "collision": "lod/vehicles/car_taxi_saigon_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_pickup_ranger": {
+      "id": "car_pickup_ranger",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_pickup_ranger.glb",
+          "triangles": 13528,
+          "vertices": 7026,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#5e5446",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.202,
+            "length_y": 5.366,
+            "height_z": 1.89
+          },
+          "size_kb": 413.7
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_pickup_ranger_lod1.glb",
+          "triangles": 6488,
+          "vertices": 3466,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#5e5446",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.203,
+            "length_y": 5.366,
+            "height_z": 1.89
+          },
+          "size_kb": 236.6
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_pickup_ranger_lod2.glb",
+          "triangles": 1548,
+          "vertices": 962,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#5e5446",
+            "car_paint:#b02820",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.201,
+            "length_y": 5.366,
+            "height_z": 1.889
+          },
+          "size_kb": 81.1
+        }
+      },
+      "collision": "lod/vehicles/car_pickup_ranger_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "car_mpv_xpander": {
+      "id": "car_mpv_xpander",
+      "group": "vehicles",
+      "category": "vehicle_car",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/car_mpv_xpander.glb",
+          "triangles": 12924,
+          "vertices": 6722,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#e2e4e6",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.122,
+            "length_y": 4.684,
+            "height_z": 1.81
+          },
+          "size_kb": 394.5
+        },
+        "LOD1": {
+          "file": "lod/vehicles/car_mpv_xpander_lod1.glb",
+          "triangles": 6202,
+          "vertices": 3323,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#e2e4e6",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.123,
+            "length_y": 4.684,
+            "height_z": 1.81
+          },
+          "size_kb": 228.3
+        },
+        "LOD2": {
+          "file": "lod/vehicles/car_mpv_xpander_lod2.glb",
+          "triangles": 1486,
+          "vertices": 929,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#b02820",
+            "car_paint:#e2e4e6",
+            "chrome",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.12,
+            "length_y": 4.684,
+            "height_z": 1.809
+          },
+          "size_kb": 79.7
+        }
+      },
+      "collision": "lod/vehicles/car_mpv_xpander_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "truck_delivery_vn": {
+      "id": "truck_delivery_vn",
+      "group": "vehicles",
+      "category": "vehicle_truck",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/truck_delivery_vn.glb",
+          "triangles": 5580,
+          "vertices": 3034,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#1e5694",
+            "car_paint:#b02820",
+            "chrome",
+            "corrugated:#e2e5e8",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 24,
+          "size_m": {
+            "width_x": 2.46,
+            "length_y": 6.31,
+            "height_z": 3.11
+          },
+          "size_kb": 204.1
+        },
+        "LOD1": {
+          "file": "lod/vehicles/truck_delivery_vn_lod1.glb",
+          "triangles": 2675,
+          "vertices": 1539,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#1e5694",
+            "car_paint:#b02820",
+            "chrome",
+            "corrugated:#e2e5e8",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 24,
+          "size_m": {
+            "width_x": 2.457,
+            "length_y": 6.306,
+            "height_z": 3.111
+          },
+          "size_kb": 132.5
+        },
+        "LOD2": {
+          "file": "lod/vehicles/truck_delivery_vn_lod2.glb",
+          "triangles": 638,
+          "vertices": 486,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#1e5694",
+            "car_paint:#b02820",
+            "chrome",
+            "corrugated:#e2e5e8",
+            "glass_auto",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "signs_vn",
+            "tire_rubber"
+          ],
+          "draw_calls": 24,
+          "size_m": {
+            "width_x": 2.425,
+            "length_y": 6.306,
+            "height_z": 3.1
+          },
+          "size_kb": 47.9
+        }
+      },
+      "collision": "lod/vehicles/truck_delivery_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "xe_ba_gac_vn": {
+      "id": "xe_ba_gac_vn",
+      "group": "vehicles",
+      "category": "vehicle_tricycle",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/xe_ba_gac_vn.glb",
+          "triangles": 3756,
+          "vertices": 2132,
+          "materials": [
+            "car_paint:#1f5da8",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1c1d21",
+            "metal:#364252",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber",
+            "wood:#9e784c"
+          ],
+          "draw_calls": 19,
+          "size_m": {
+            "width_x": 1.657,
+            "length_y": 3.72,
+            "height_z": 1.265
+          },
+          "size_kb": 159.6
+        },
+        "LOD1": {
+          "file": "lod/vehicles/xe_ba_gac_vn_lod1.glb",
+          "triangles": 1850,
+          "vertices": 1117,
+          "materials": [
+            "car_paint:#1f5da8",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1c1d21",
+            "metal:#364252",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber",
+            "wood:#9e784c"
+          ],
+          "draw_calls": 19,
+          "size_m": {
+            "width_x": 1.657,
+            "length_y": 3.719,
+            "height_z": 1.262
+          },
+          "size_kb": 98.9
+        },
+        "LOD2": {
+          "file": "lod/vehicles/xe_ba_gac_vn_lod2.glb",
+          "triangles": 538,
+          "vertices": 432,
+          "materials": [
+            "car_paint:#1f5da8",
+            "car_paint:#b02820",
+            "chrome",
+            "lamp_head",
+            "lamp_tail",
+            "leather:#1c1d21",
+            "metal:#364252",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber",
+            "wood:#9e784c"
+          ],
+          "draw_calls": 19,
+          "size_m": {
+            "width_x": 1.66,
+            "length_y": 3.751,
+            "height_z": 1.256
+          },
+          "size_kb": 44.1
+        }
+      },
+      "collision": "lod/vehicles/xe_ba_gac_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "bus_saigon_city": {
+      "id": "bus_saigon_city",
+      "group": "vehicles",
+      "category": "vehicle_bus",
+      "lods": {
+        "LOD0": {
+          "file": "vehicles/bus_saigon_city.glb",
+          "triangles": 4264,
+          "vertices": 2384,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#187544",
+            "car_paint:#b02820",
+            "car_paint:#e4e0d2",
+            "glass_auto",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.53,
+            "length_y": 10.62,
+            "height_z": 3.36
+          },
+          "size_kb": 163.2
+        },
+        "LOD1": {
+          "file": "lod/vehicles/bus_saigon_city_lod1.glb",
+          "triangles": 2043,
+          "vertices": 1233,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#187544",
+            "car_paint:#b02820",
+            "car_paint:#e4e0d2",
+            "glass_auto",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.518,
+            "length_y": 10.62,
+            "height_z": 3.358
+          },
+          "size_kb": 104.3
+        },
+        "LOD2": {
+          "file": "lod/vehicles/bus_saigon_city_lod2.glb",
+          "triangles": 507,
+          "vertices": 428,
+          "materials": [
+            "car_matte:#181a1e",
+            "car_paint:#187544",
+            "car_paint:#b02820",
+            "car_paint:#e4e0d2",
+            "glass_auto",
+            "lamp_amber",
+            "lamp_head",
+            "lamp_tail",
+            "metal:#888e96",
+            "metal:#d2d6dc",
+            "tire_rubber"
+          ],
+          "draw_calls": 23,
+          "size_m": {
+            "width_x": 2.74,
+            "length_y": 11.941,
+            "height_z": 3.388
+          },
+          "size_kb": 38.7
+        }
+      },
+      "collision": "lod/vehicles/bus_saigon_city_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          28
+        ],
+        "LOD1": [
+          28,
+          75
+        ],
+        "LOD2": [
+          75,
+          220
+        ]
+      },
+      "license": "CC0-1.0 (original procedural AAA asset, reference-guided)"
+    },
+    "char_shipper_main": {
+      "id": "char_shipper_main",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "shipper",
+      "height_m": 1.73,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/char_shipper_main.glb",
+          "triangles": 21440,
+          "vertices": 10868,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#181a1d",
+            "car_matte:#1b1d20",
+            "car_matte:#323539",
+            "car_paint:#e6e8ea",
+            "chrome",
+            "fabric:#2b3038",
+            "fabric:#35393f",
+            "fabric:#d46024",
+            "glass_clear",
+            "skin:#c9956e"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 0.627,
+            "length_y": 0.958,
+            "height_z": 1.771
+          },
+          "size_kb": 966.2
+        },
+        "LOD1": {
+          "file": "lod/characters/char_shipper_main_lod1.glb",
+          "triangles": 9648,
+          "vertices": 4972,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#181a1d",
+            "car_matte:#1b1d20",
+            "car_matte:#323539",
+            "car_paint:#e6e8ea",
+            "chrome",
+            "fabric:#2b3038",
+            "fabric:#35393f",
+            "fabric:#d46024",
+            "glass_clear",
+            "skin:#c9956e"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 0.664,
+            "length_y": 0.65,
+            "height_z": 1.772
+          },
+          "size_kb": 542.6
+        },
+        "LOD2": {
+          "file": "lod/characters/char_shipper_main_lod2.glb",
+          "triangles": 2122,
+          "vertices": 1179,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#181a1d",
+            "car_matte:#1b1d20",
+            "car_matte:#323539",
+            "car_paint:#e6e8ea",
+            "chrome",
+            "fabric:#2b3038",
+            "fabric:#35393f",
+            "fabric:#d46024",
+            "glass_clear",
+            "skin:#c9956e"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 0.666,
+            "length_y": 0.646,
+            "height_z": 1.771
+          },
+          "size_kb": 243.2
+        }
+      },
+      "collision": "lod/characters/char_shipper_main_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_driver_m": {
+      "id": "npc_driver_m",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "driver",
+      "height_m": 1.69,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_driver_m.glb",
+          "triangles": 21244,
+          "vertices": 10682,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141517",
+            "car_matte:#1d1b18",
+            "car_matte:#1e1c1a",
+            "fabric:#232830",
+            "fabric:#2a2f38",
+            "fabric:#9ab4ca",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.584,
+            "length_y": 0.657,
+            "height_z": 1.699
+          },
+          "size_kb": 934.7
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_driver_m_lod1.glb",
+          "triangles": 9558,
+          "vertices": 4839,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141517",
+            "car_matte:#1d1b18",
+            "car_matte:#1e1c1a",
+            "fabric:#232830",
+            "fabric:#2a2f38",
+            "fabric:#9ab4ca",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.651,
+            "length_y": 0.358,
+            "height_z": 1.701
+          },
+          "size_kb": 514.7
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_driver_m_lod2.glb",
+          "triangles": 2102,
+          "vertices": 1111,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141517",
+            "car_matte:#1d1b18",
+            "car_matte:#1e1c1a",
+            "fabric:#232830",
+            "fabric:#2a2f38",
+            "fabric:#9ab4ca",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.654,
+            "length_y": 0.357,
+            "height_z": 1.7
+          },
+          "size_kb": 226.5
+        }
+      },
+      "collision": "lod/characters/npc_driver_m_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_shopkeeper_f": {
+      "id": "npc_shopkeeper_f",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "shopkeeper",
+      "height_m": 1.59,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_shopkeeper_f.glb",
+          "triangles": 21548,
+          "vertices": 10834,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#181310",
+            "car_matte:#2a2624",
+            "fabric:#2c3138",
+            "fabric:#8e3b4c",
+            "fabric:#ded7c6",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.499,
+            "length_y": 0.612,
+            "height_z": 1.596
+          },
+          "size_kb": 943.2
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_shopkeeper_f_lod1.glb",
+          "triangles": 9696,
+          "vertices": 4908,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#181310",
+            "car_matte:#2a2624",
+            "fabric:#2c3138",
+            "fabric:#8e3b4c",
+            "fabric:#ded7c6",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.562,
+            "length_y": 0.368,
+            "height_z": 1.597
+          },
+          "size_kb": 516.4
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_shopkeeper_f_lod2.glb",
+          "triangles": 2132,
+          "vertices": 1126,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#181310",
+            "car_matte:#2a2624",
+            "fabric:#2c3138",
+            "fabric:#8e3b4c",
+            "fabric:#ded7c6",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.564,
+            "length_y": 0.368,
+            "height_z": 1.596
+          },
+          "size_kb": 226.4
+        }
+      },
+      "collision": "lod/characters/npc_shopkeeper_f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_customer_m": {
+      "id": "npc_customer_m",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "customer",
+      "height_m": 1.76,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_customer_m.glb",
+          "triangles": 20848,
+          "vertices": 10484,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#191512",
+            "car_matte:#d8dad6",
+            "fabric:#265f7a",
+            "fabric:#6d6150",
+            "skin:#b6805a"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.612,
+            "length_y": 0.673,
+            "height_z": 1.766
+          },
+          "size_kb": 920.8
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_customer_m_lod1.glb",
+          "triangles": 9380,
+          "vertices": 4750,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#191512",
+            "car_matte:#d8dad6",
+            "fabric:#265f7a",
+            "fabric:#6d6150",
+            "skin:#b6805a"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.682,
+            "length_y": 0.368,
+            "height_z": 1.767
+          },
+          "size_kb": 506.4
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_customer_m_lod2.glb",
+          "triangles": 2062,
+          "vertices": 1091,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#191512",
+            "car_matte:#d8dad6",
+            "fabric:#265f7a",
+            "fabric:#6d6150",
+            "skin:#b6805a"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.683,
+            "length_y": 0.368,
+            "height_z": 1.767
+          },
+          "size_kb": 223.1
+        }
+      },
+      "collision": "lod/characters/npc_customer_m_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_customer_f": {
+      "id": "npc_customer_f",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "customer",
+      "height_m": 1.64,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_customer_f.glb",
+          "triangles": 21056,
+          "vertices": 10586,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#17120e",
+            "car_matte:#e4e0d8",
+            "fabric:#36537c",
+            "fabric:#dfd1b2",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.511,
+            "length_y": 0.627,
+            "height_z": 1.646
+          },
+          "size_kb": 924.2
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_customer_f_lod1.glb",
+          "triangles": 9474,
+          "vertices": 4795,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#17120e",
+            "car_matte:#e4e0d8",
+            "fabric:#36537c",
+            "fabric:#dfd1b2",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.576,
+            "length_y": 0.349,
+            "height_z": 1.647
+          },
+          "size_kb": 508.4
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_customer_f_lod2.glb",
+          "triangles": 2084,
+          "vertices": 1100,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#17120e",
+            "car_matte:#e4e0d8",
+            "fabric:#36537c",
+            "fabric:#dfd1b2",
+            "skin:#dfae8b"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 0.576,
+            "length_y": 0.348,
+            "height_z": 1.646
+          },
+          "size_kb": 221.8
+        }
+      },
+      "collision": "lod/characters/npc_customer_f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_csgt_vn": {
+      "id": "npc_csgt_vn",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "police",
+      "height_m": 1.75,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_csgt_vn.glb",
+          "triangles": 19852,
+          "vertices": 10006,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#141517",
+            "car_matte:#151517",
+            "fabric:#8c894b",
+            "fabric:#9d9a54",
+            "leather:#e8e8e2",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.644,
+            "length_y": 0.676,
+            "height_z": 1.76
+          },
+          "size_kb": 881.8
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_csgt_vn_lod1.glb",
+          "triangles": 8932,
+          "vertices": 4546,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#141517",
+            "car_matte:#151517",
+            "fabric:#8c894b",
+            "fabric:#9d9a54",
+            "leather:#e8e8e2",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.69,
+            "length_y": 0.368,
+            "height_z": 1.761
+          },
+          "size_kb": 489.2
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_csgt_vn_lod2.glb",
+          "triangles": 1964,
+          "vertices": 1052,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#141414",
+            "car_matte:#141517",
+            "car_matte:#151517",
+            "fabric:#8c894b",
+            "fabric:#9d9a54",
+            "leather:#e8e8e2",
+            "skin:#d8a884"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 0.692,
+            "length_y": 0.368,
+            "height_z": 1.759
+          },
+          "size_kb": 219.3
+        }
+      },
+      "collision": "lod/characters/npc_csgt_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_elder_nonla": {
+      "id": "npc_elder_nonla",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "elder",
+      "height_m": 1.56,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_elder_nonla.glb",
+          "triangles": 20118,
+          "vertices": 10126,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#292420",
+            "car_matte:#9f9e98",
+            "fabric:#1d1e22",
+            "fabric:#4c3e33",
+            "skin:#b6805a",
+            "wood:#d1bc82"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.655,
+            "length_y": 0.786,
+            "height_z": 1.643
+          },
+          "size_kb": 884.9
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_elder_nonla_lod1.glb",
+          "triangles": 9052,
+          "vertices": 4593,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#292420",
+            "car_matte:#9f9e98",
+            "fabric:#1d1e22",
+            "fabric:#4c3e33",
+            "skin:#b6805a",
+            "wood:#d1bc82"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.655,
+            "length_y": 0.655,
+            "height_z": 1.644
+          },
+          "size_kb": 488.5
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_elder_nonla_lod2.glb",
+          "triangles": 1990,
+          "vertices": 1062,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#292420",
+            "car_matte:#9f9e98",
+            "fabric:#1d1e22",
+            "fabric:#4c3e33",
+            "skin:#b6805a",
+            "wood:#d1bc82"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.655,
+            "length_y": 0.655,
+            "height_z": 1.645
+          },
+          "size_kb": 217.8
+        }
+      },
+      "collision": "lod/characters/npc_elder_nonla_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "npc_vendor_m": {
+      "id": "npc_vendor_m",
+      "group": "characters",
+      "category": "character_humanoid",
+      "role": "vendor",
+      "height_m": 1.67,
+      "bones": 18,
+      "animations": [
+        "idle",
+        "walk",
+        "sit_drive_bike",
+        "sit_drive_car",
+        "give_parcel",
+        "receive_parcel"
+      ],
+      "lods": {
+        "LOD0": {
+          "file": "characters/npc_vendor_m.glb",
+          "triangles": 20924,
+          "vertices": 10524,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#161616",
+            "car_matte:#2e2620",
+            "fabric:#314e78",
+            "fabric:#344239",
+            "fabric:#cfc9bc",
+            "skin:#a5704c"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.616,
+            "length_y": 0.663,
+            "height_z": 1.676
+          },
+          "size_kb": 921.7
+        },
+        "LOD1": {
+          "file": "lod/characters/npc_vendor_m_lod1.glb",
+          "triangles": 9414,
+          "vertices": 4769,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#161616",
+            "car_matte:#2e2620",
+            "fabric:#314e78",
+            "fabric:#344239",
+            "fabric:#cfc9bc",
+            "skin:#a5704c"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.682,
+            "length_y": 0.367,
+            "height_z": 1.677
+          },
+          "size_kb": 507.7
+        },
+        "LOD2": {
+          "file": "lod/characters/npc_vendor_m_lod2.glb",
+          "triangles": 2070,
+          "vertices": 1097,
+          "materials": [
+            "car_matte:#120f0d",
+            "car_matte:#161616",
+            "car_matte:#2e2620",
+            "fabric:#314e78",
+            "fabric:#344239",
+            "fabric:#cfc9bc",
+            "skin:#a5704c"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 0.683,
+            "length_y": 0.366,
+            "height_z": 1.676
+          },
+          "size_kb": 223.0
+        }
+      },
+      "collision": "lod/characters/npc_vendor_m_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          22
+        ],
+        "LOD1": [
+          22,
+          55
+        ],
+        "LOD2": [
+          55,
+          140
+        ]
+      },
+      "license": "CC0-1.0 (original anatomical AAA asset, reference-guided)"
+    },
+    "bldg_tubehouse_old_4f": {
+      "id": "bldg_tubehouse_old_4f",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_tubehouse_old_4f.glb",
+          "triangles": 4410,
+          "vertices": 2848,
+          "materials": [
+            "chrome",
+            "concrete:#b8b2a6",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#3a5e4a"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.603,
+            "length_y": 13.168,
+            "height_z": 15.9
+          },
+          "size_kb": 286.6
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_tubehouse_old_4f_lod1.glb",
+          "triangles": 2204,
+          "vertices": 1745,
+          "materials": [
+            "chrome",
+            "concrete:#b8b2a6",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#3a5e4a"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.603,
+            "length_y": 13.168,
+            "height_z": 15.9
+          },
+          "size_kb": 126.1
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_tubehouse_old_4f_lod2.glb",
+          "triangles": 448,
+          "vertices": 871,
+          "materials": [
+            "chrome",
+            "concrete:#b8b2a6",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#3a5e4a"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.5,
+            "length_y": 13.166,
+            "height_z": 15.9
+          },
+          "size_kb": 33.5
+        }
+      },
+      "collision": "lod/buildings/bldg_tubehouse_old_4f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_tubehouse_modern_4f": {
+      "id": "bldg_tubehouse_modern_4f",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_tubehouse_modern_4f.glb",
+          "triangles": 2640,
+          "vertices": 1813,
+          "materials": [
+            "concrete:#a4a6a2",
+            "concrete_weathered",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "signs_vn",
+            "wood:#8c5432"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 5.003,
+            "length_y": 14.156,
+            "height_z": 15.905
+          },
+          "size_kb": 191.2
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_tubehouse_modern_4f_lod1.glb",
+          "triangles": 1320,
+          "vertices": 1153,
+          "materials": [
+            "concrete:#a4a6a2",
+            "concrete_weathered",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "signs_vn",
+            "wood:#8c5432"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 5.003,
+            "length_y": 14.156,
+            "height_z": 15.905
+          },
+          "size_kb": 96.0
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_tubehouse_modern_4f_lod2.glb",
+          "triangles": 296,
+          "vertices": 645,
+          "materials": [
+            "concrete:#a4a6a2",
+            "concrete_weathered",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "signs_vn",
+            "wood:#8c5432"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 4.9,
+            "length_y": 14.156,
+            "height_z": 15.905
+          },
+          "size_kb": 26.0
+        }
+      },
+      "collision": "lod/buildings/bldg_tubehouse_modern_4f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_tubehouse_colonial_3f": {
+      "id": "bldg_tubehouse_colonial_3f",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_tubehouse_colonial_3f.glb",
+          "triangles": 3296,
+          "vertices": 2121,
+          "materials": [
+            "chrome",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster:plaster_old_ochre:#edd89a",
+            "plaster_modern_cream",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#2e5442"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 6.35,
+            "length_y": 14.04,
+            "height_z": 11.853
+          },
+          "size_kb": 225.7
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_tubehouse_colonial_3f_lod1.glb",
+          "triangles": 1648,
+          "vertices": 1297,
+          "materials": [
+            "chrome",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster:plaster_old_ochre:#edd89a",
+            "plaster_modern_cream",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#2e5442"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 6.35,
+            "length_y": 14.04,
+            "height_z": 11.853
+          },
+          "size_kb": 109.6
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_tubehouse_colonial_3f_lod2.glb",
+          "triangles": 350,
+          "vertices": 658,
+          "materials": [
+            "chrome",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster:plaster_old_ochre:#edd89a",
+            "plaster_modern_cream",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#2e5442"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 6.313,
+            "length_y": 14.04,
+            "height_z": 11.818
+          },
+          "size_kb": 31.4
+        }
+      },
+      "collision": "lod/buildings/bldg_tubehouse_colonial_3f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_tubehouse_mint_3f": {
+      "id": "bldg_tubehouse_mint_3f",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_tubehouse_mint_3f.glb",
+          "triangles": 2666,
+          "vertices": 1752,
+          "materials": [
+            "concrete:#cdc7bc",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#4a382b"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 4.7,
+            "length_y": 12.881,
+            "height_z": 10.893
+          },
+          "size_kb": 184.3
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_tubehouse_mint_3f_lod1.glb",
+          "triangles": 1332,
+          "vertices": 1085,
+          "materials": [
+            "concrete:#cdc7bc",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#4a382b"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 4.7,
+            "length_y": 12.881,
+            "height_z": 10.893
+          },
+          "size_kb": 83.6
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_tubehouse_mint_3f_lod2.glb",
+          "triangles": 268,
+          "vertices": 556,
+          "materials": [
+            "concrete:#cdc7bc",
+            "corrugated:#b9bdc2",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#262a2e",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#4a382b"
+          ],
+          "draw_calls": 8,
+          "size_m": {
+            "width_x": 4.7,
+            "length_y": 12.88,
+            "height_z": 10.873
+          },
+          "size_kb": 22.1
+        }
+      },
+      "collision": "lod/buildings/bldg_tubehouse_mint_3f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_tubehouse_narrow_5f": {
+      "id": "bldg_tubehouse_narrow_5f",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_tubehouse_narrow_5f.glb",
+          "triangles": 3380,
+          "vertices": 2130,
+          "materials": [
+            "chrome",
+            "concrete:#b0b2b6",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.103,
+            "length_y": 14.59,
+            "height_z": 19.15
+          },
+          "size_kb": 214.0
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_tubehouse_narrow_5f_lod1.glb",
+          "triangles": 1690,
+          "vertices": 1285,
+          "materials": [
+            "chrome",
+            "concrete:#b0b2b6",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.104,
+            "length_y": 14.59,
+            "height_z": 19.15
+          },
+          "size_kb": 113.1
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_tubehouse_narrow_5f_lod2.glb",
+          "triangles": 384,
+          "vertices": 643,
+          "materials": [
+            "chrome",
+            "concrete:#b0b2b6",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 4.0,
+            "length_y": 14.59,
+            "height_z": 19.15
+          },
+          "size_kb": 29.7
+        }
+      },
+      "collision": "lod/buildings/bldg_tubehouse_narrow_5f_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_comtam": {
+      "id": "bldg_shop_comtam",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_comtam.glb",
+          "triangles": 2068,
+          "vertices": 1336,
+          "materials": [
+            "chrome",
+            "concrete:#bdb6a8",
+            "corrugated:#b9bdc2",
+            "fabric:#9e2620",
+            "fabric:#ebe2ce",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#583c28"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.9,
+            "length_y": 13.745,
+            "height_z": 7.658
+          },
+          "size_kb": 148.6
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_comtam_lod1.glb",
+          "triangles": 1034,
+          "vertices": 819,
+          "materials": [
+            "chrome",
+            "concrete:#bdb6a8",
+            "corrugated:#b9bdc2",
+            "fabric:#9e2620",
+            "fabric:#ebe2ce",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#583c28"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.9,
+            "length_y": 13.742,
+            "height_z": 7.658
+          },
+          "size_kb": 72.3
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_comtam_lod2.glb",
+          "triangles": 212,
+          "vertices": 441,
+          "materials": [
+            "chrome",
+            "concrete:#bdb6a8",
+            "corrugated:#b9bdc2",
+            "fabric:#9e2620",
+            "fabric:#ebe2ce",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_old_ochre",
+            "signs_vn",
+            "wood:#583c28"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.9,
+            "length_y": 13.741,
+            "height_z": 7.638
+          },
+          "size_kb": 27.1
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_comtam_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_cafe": {
+      "id": "bldg_shop_cafe",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_cafe.glb",
+          "triangles": 2794,
+          "vertices": 1787,
+          "materials": [
+            "chrome",
+            "concrete:#c8beb0",
+            "fabric:#382820",
+            "fabric:#7d5b3e",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_terracotta",
+            "signs_vn",
+            "wood:#6b4428"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.202,
+            "length_y": 13.954,
+            "height_z": 12.655
+          },
+          "size_kb": 193.8
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_cafe_lod1.glb",
+          "triangles": 1396,
+          "vertices": 1088,
+          "materials": [
+            "chrome",
+            "concrete:#c8beb0",
+            "fabric:#382820",
+            "fabric:#7d5b3e",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_terracotta",
+            "signs_vn",
+            "wood:#6b4428"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.203,
+            "length_y": 13.951,
+            "height_z": 12.655
+          },
+          "size_kb": 101.1
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_cafe_lod2.glb",
+          "triangles": 317,
+          "vertices": 574,
+          "materials": [
+            "chrome",
+            "concrete:#c8beb0",
+            "fabric:#382820",
+            "fabric:#7d5b3e",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_terracotta",
+            "signs_vn",
+            "wood:#6b4428"
+          ],
+          "draw_calls": 13,
+          "size_m": {
+            "width_x": 5.1,
+            "length_y": 13.951,
+            "height_z": 12.655
+          },
+          "size_kb": 33.0
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_cafe_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_milktea": {
+      "id": "bldg_shop_milktea",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_milktea.glb",
+          "triangles": 1662,
+          "vertices": 1039,
+          "materials": [
+            "chrome",
+            "concrete:#e2dcd6",
+            "fabric:#c85a78",
+            "fabric:#f4f2f0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_modern_cream:#f0dce0",
+            "signs_vn"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 4.003,
+            "length_y": 11.454,
+            "height_z": 9.4
+          },
+          "size_kb": 109.7
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_milktea_lod1.glb",
+          "triangles": 830,
+          "vertices": 623,
+          "materials": [
+            "chrome",
+            "concrete:#e2dcd6",
+            "fabric:#c85a78",
+            "fabric:#f4f2f0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_modern_cream:#f0dce0",
+            "signs_vn"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 4.004,
+            "length_y": 11.451,
+            "height_z": 9.4
+          },
+          "size_kb": 62.3
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_milktea_lod2.glb",
+          "triangles": 188,
+          "vertices": 320,
+          "materials": [
+            "chrome",
+            "concrete:#e2dcd6",
+            "fabric:#c85a78",
+            "fabric:#f4f2f0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_modern_cream:#f0dce0",
+            "signs_vn"
+          ],
+          "draw_calls": 12,
+          "size_m": {
+            "width_x": 3.9,
+            "length_y": 11.451,
+            "height_z": 9.4
+          },
+          "size_kb": 25.3
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_milktea_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_convenience_24h": {
+      "id": "bldg_shop_convenience_24h",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_convenience_24h.glb",
+          "triangles": 1864,
+          "vertices": 1156,
+          "materials": [
+            "chrome",
+            "concrete:#c6cec8",
+            "fabric:#1a7a4a",
+            "fabric:#f0f2f0",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 11,
+          "size_m": {
+            "width_x": 6.002,
+            "length_y": 14.454,
+            "height_z": 9.4
+          },
+          "size_kb": 121.4
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_convenience_24h_lod1.glb",
+          "triangles": 932,
+          "vertices": 690,
+          "materials": [
+            "chrome",
+            "concrete:#c6cec8",
+            "fabric:#1a7a4a",
+            "fabric:#f0f2f0",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 11,
+          "size_m": {
+            "width_x": 6.003,
+            "length_y": 14.451,
+            "height_z": 9.4
+          },
+          "size_kb": 66.2
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_convenience_24h_lod2.glb",
+          "triangles": 207,
+          "vertices": 357,
+          "materials": [
+            "chrome",
+            "concrete:#c6cec8",
+            "fabric:#1a7a4a",
+            "fabric:#f0f2f0",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 11,
+          "size_m": {
+            "width_x": 5.9,
+            "length_y": 14.451,
+            "height_z": 9.4
+          },
+          "size_kb": 24.9
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_convenience_24h_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_motorbike_repair": {
+      "id": "bldg_shop_motorbike_repair",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_motorbike_repair.glb",
+          "triangles": 1826,
+          "vertices": 1199,
+          "materials": [
+            "car_paint:#a8241e",
+            "concrete:#aeb4ba",
+            "corrugated:#b9bdc2",
+            "fabric:#1e468a",
+            "fabric:#e2ba28",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#3a4c5e"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.3,
+            "length_y": 13.745,
+            "height_z": 7.658
+          },
+          "size_kb": 134.7
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_motorbike_repair_lod1.glb",
+          "triangles": 912,
+          "vertices": 742,
+          "materials": [
+            "car_paint:#a8241e",
+            "concrete:#aeb4ba",
+            "corrugated:#b9bdc2",
+            "fabric:#1e468a",
+            "fabric:#e2ba28",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#3a4c5e"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.3,
+            "length_y": 13.745,
+            "height_z": 7.658
+          },
+          "size_kb": 68.6
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_motorbike_repair_lod2.glb",
+          "triangles": 188,
+          "vertices": 391,
+          "materials": [
+            "car_paint:#a8241e",
+            "concrete:#aeb4ba",
+            "corrugated:#b9bdc2",
+            "fabric:#1e468a",
+            "fabric:#e2ba28",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#3a4c5e"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.3,
+            "length_y": 13.741,
+            "height_z": 7.638
+          },
+          "size_kb": 26.1
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_motorbike_repair_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_shop_pho": {
+      "id": "bldg_shop_pho",
+      "group": "buildings",
+      "category": "building_shophouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_shop_pho.glb",
+          "triangles": 3188,
+          "vertices": 2078,
+          "materials": [
+            "chrome",
+            "concrete:#c2b8a4",
+            "fabric:#8a1e18",
+            "fabric:#efe6d0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_old_ochre:#e2be76",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#4f3524"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.742,
+            "length_y": 13.904,
+            "height_z": 11.852
+          },
+          "size_kb": 223.0
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_shop_pho_lod1.glb",
+          "triangles": 1594,
+          "vertices": 1281,
+          "materials": [
+            "chrome",
+            "concrete:#c2b8a4",
+            "fabric:#8a1e18",
+            "fabric:#efe6d0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_old_ochre:#e2be76",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#4f3524"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.742,
+            "length_y": 13.904,
+            "height_z": 11.852
+          },
+          "size_kb": 105.8
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_shop_pho_lod2.glb",
+          "triangles": 326,
+          "vertices": 666,
+          "materials": [
+            "chrome",
+            "concrete:#c2b8a4",
+            "fabric:#8a1e18",
+            "fabric:#efe6d0",
+            "foliage_tropical",
+            "glass_arch",
+            "lamp_warm",
+            "metal:#262a2e",
+            "metal:#2c3036",
+            "metal:#3c4148",
+            "plaster:plaster_old_ochre:#e2be76",
+            "signs_vn",
+            "terracotta_tiles",
+            "wood:#4f3524"
+          ],
+          "draw_calls": 14,
+          "size_m": {
+            "width_x": 5.702,
+            "length_y": 13.901,
+            "height_z": 11.817
+          },
+          "size_kb": 33.5
+        }
+      },
+      "collision": "lod/buildings/bldg_shop_pho_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_gas_station": {
+      "id": "bldg_gas_station",
+      "group": "buildings",
+      "category": "building_gas_station",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_gas_station.glb",
+          "triangles": 1374,
+          "vertices": 844,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#154c96",
+            "car_paint:#d96c18",
+            "car_paint:#e0b21a",
+            "chrome",
+            "concrete_weathered",
+            "glass_arch",
+            "lamp_cool",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 10,
+          "size_m": {
+            "width_x": 16.5,
+            "length_y": 12.5,
+            "height_z": 5.54
+          },
+          "size_kb": 96.0
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_gas_station_lod1.glb",
+          "triangles": 686,
+          "vertices": 500,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#154c96",
+            "car_paint:#d96c18",
+            "car_paint:#e0b21a",
+            "chrome",
+            "concrete_weathered",
+            "glass_arch",
+            "lamp_cool",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 10,
+          "size_m": {
+            "width_x": 16.5,
+            "length_y": 12.5,
+            "height_z": 5.54
+          },
+          "size_kb": 52.5
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_gas_station_lod2.glb",
+          "triangles": 151,
+          "vertices": 253,
+          "materials": [
+            "car_matte:#1b1d20",
+            "car_paint:#154c96",
+            "car_paint:#d96c18",
+            "car_paint:#e0b21a",
+            "concrete_weathered",
+            "glass_arch",
+            "lamp_cool",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 9,
+          "size_m": {
+            "width_x": 16.5,
+            "length_y": 12.5,
+            "height_z": 5.473
+          },
+          "size_kb": 18.3
+        }
+      },
+      "collision": "lod/buildings/bldg_gas_station_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_warehouse_logistics": {
+      "id": "bldg_warehouse_logistics",
+      "group": "buildings",
+      "category": "building_warehouse",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_warehouse_logistics.glb",
+          "triangles": 370,
+          "vertices": 244,
+          "materials": [
+            "concrete_weathered",
+            "corrugated:#c8d0d6",
+            "corrugated:#d46218",
+            "lamp_cool",
+            "metal:#2c3036",
+            "signs_vn",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 17.013,
+            "length_y": 22.5,
+            "height_z": 7.724
+          },
+          "size_kb": 33.7
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_warehouse_logistics_lod1.glb",
+          "triangles": 184,
+          "vertices": 151,
+          "materials": [
+            "concrete_weathered",
+            "corrugated:#c8d0d6",
+            "corrugated:#d46218",
+            "lamp_cool",
+            "metal:#2c3036",
+            "signs_vn",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 17.0,
+            "length_y": 22.5,
+            "height_z": 7.684
+          },
+          "size_kb": 19.4
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_warehouse_logistics_lod2.glb",
+          "triangles": 37,
+          "vertices": 84,
+          "materials": [
+            "concrete_weathered",
+            "corrugated:#c8d0d6",
+            "corrugated:#d46218",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 4,
+          "size_m": {
+            "width_x": 17.0,
+            "length_y": 22.5,
+            "height_z": 8.832
+          },
+          "size_kb": 7.5
+        }
+      },
+      "collision": "lod/buildings/bldg_warehouse_logistics_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_bank_branch": {
+      "id": "bldg_bank_branch",
+      "group": "buildings",
+      "category": "building_bank",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_bank_branch.glb",
+          "triangles": 482,
+          "vertices": 300,
+          "materials": [
+            "car_matte:#1b222a",
+            "chrome",
+            "glass_arch",
+            "lamp_cool",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 11.14,
+            "length_y": 15.684,
+            "height_z": 14.53
+          },
+          "size_kb": 39.5
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_bank_branch_lod1.glb",
+          "triangles": 240,
+          "vertices": 179,
+          "materials": [
+            "car_matte:#1b222a",
+            "chrome",
+            "glass_arch",
+            "lamp_cool",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 7,
+          "size_m": {
+            "width_x": 11.14,
+            "length_y": 15.684,
+            "height_z": 14.53
+          },
+          "size_kb": 23.5
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_bank_branch_lod2.glb",
+          "triangles": 54,
+          "vertices": 89,
+          "materials": [
+            "car_matte:#1b222a",
+            "glass_arch",
+            "lamp_cool",
+            "metal:#2c3036",
+            "plaster_modern_cream",
+            "signs_vn"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 11.14,
+            "length_y": 15.684,
+            "height_z": 14.444
+          },
+          "size_kb": 10.1
+        }
+      },
+      "collision": "lod/buildings/bldg_bank_branch_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "bldg_boarding_alley": {
+      "id": "bldg_boarding_alley",
+      "group": "buildings",
+      "category": "building_boarding_house",
+      "lods": {
+        "LOD0": {
+          "file": "buildings/bldg_boarding_alley.glb",
+          "triangles": 7488,
+          "vertices": 4809,
+          "materials": [
+            "chrome",
+            "concrete_weathered",
+            "corrugated:#b2b8bc",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#2c3036",
+            "metal:#2c3236",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#5a4230"
+          ],
+          "draw_calls": 10,
+          "size_m": {
+            "width_x": 10.8,
+            "length_y": 13.883,
+            "height_z": 15.42
+          },
+          "size_kb": 485.4
+        },
+        "LOD1": {
+          "file": "lod/buildings/bldg_boarding_alley_lod1.glb",
+          "triangles": 3744,
+          "vertices": 2937,
+          "materials": [
+            "chrome",
+            "concrete_weathered",
+            "corrugated:#b2b8bc",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#2c3036",
+            "metal:#2c3236",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#5a4230"
+          ],
+          "draw_calls": 10,
+          "size_m": {
+            "width_x": 10.8,
+            "length_y": 13.883,
+            "height_z": 15.42
+          },
+          "size_kb": 218.0
+        },
+        "LOD2": {
+          "file": "lod/buildings/bldg_boarding_alley_lod2.glb",
+          "triangles": 781,
+          "vertices": 1466,
+          "materials": [
+            "chrome",
+            "concrete_weathered",
+            "corrugated:#b2b8bc",
+            "foliage_tropical",
+            "glass_arch",
+            "metal:#2c3036",
+            "metal:#2c3236",
+            "plaster_mint_teal",
+            "signs_vn",
+            "wood:#5a4230"
+          ],
+          "draw_calls": 10,
+          "size_m": {
+            "width_x": 10.8,
+            "length_y": 13.879,
+            "height_z": 15.42
+          },
+          "size_kb": 51.3
+        }
+      },
+      "collision": "lod/buildings/bldg_boarding_alley_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          45
+        ],
+        "LOD1": [
+          45,
+          110
+        ],
+        "LOD2": [
+          110,
+          260
+        ]
+      },
+      "license": "CC0-1.0 (original AAA architectural asset, reference-guided)"
+    },
+    "tree_saigon_tamarind": {
+      "id": "tree_saigon_tamarind",
+      "group": "props",
+      "category": "prop_vegetation",
+      "lods": {
+        "LOD0": {
+          "file": "props/tree_saigon_tamarind.glb",
+          "triangles": 1296,
+          "vertices": 1204,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 7.665,
+            "length_y": 8.929,
+            "height_z": 9.296
+          },
+          "size_kb": 68.3
+        },
+        "LOD1": {
+          "file": "lod/props/tree_saigon_tamarind_lod1.glb",
+          "triangles": 648,
+          "vertices": 880,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 7.665,
+            "length_y": 8.929,
+            "height_z": 9.315
+          },
+          "size_kb": 39.5
+        },
+        "LOD2": {
+          "file": "lod/props/tree_saigon_tamarind_lod2.glb",
+          "triangles": 156,
+          "vertices": 451,
+          "materials": [
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 7.846,
+            "length_y": 9.069,
+            "height_z": 9.472
+          },
+          "size_kb": 13.2
+        }
+      },
+      "collision": "lod/props/tree_saigon_tamarind_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "tree_saigon_broadleaf": {
+      "id": "tree_saigon_broadleaf",
+      "group": "props",
+      "category": "prop_vegetation",
+      "lods": {
+        "LOD0": {
+          "file": "props/tree_saigon_broadleaf.glb",
+          "triangles": 1296,
+          "vertices": 1204,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 9.612,
+            "length_y": 9.966,
+            "height_z": 10.888
+          },
+          "size_kb": 68.7
+        },
+        "LOD1": {
+          "file": "lod/props/tree_saigon_broadleaf_lod1.glb",
+          "triangles": 648,
+          "vertices": 880,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 9.612,
+            "length_y": 9.966,
+            "height_z": 10.907
+          },
+          "size_kb": 39.4
+        },
+        "LOD2": {
+          "file": "lod/props/tree_saigon_broadleaf_lod2.glb",
+          "triangles": 156,
+          "vertices": 451,
+          "materials": [
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 11.669,
+            "length_y": 10.886,
+            "height_z": 11.028
+          },
+          "size_kb": 13.2
+        }
+      },
+      "collision": "lod/props/tree_saigon_broadleaf_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "tree_street_small": {
+      "id": "tree_street_small",
+      "group": "props",
+      "category": "prop_vegetation",
+      "lods": {
+        "LOD0": {
+          "file": "props/tree_street_small.glb",
+          "triangles": 968,
+          "vertices": 868,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 5.755,
+            "length_y": 5.136,
+            "height_z": 5.507
+          },
+          "size_kb": 52.0
+        },
+        "LOD1": {
+          "file": "lod/props/tree_street_small_lod1.glb",
+          "triangles": 484,
+          "vertices": 626,
+          "materials": [
+            "concrete_weathered",
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 5.755,
+            "length_y": 5.136,
+            "height_z": 5.516
+          },
+          "size_kb": 31.0
+        },
+        "LOD2": {
+          "file": "lod/props/tree_street_small_lod2.glb",
+          "triangles": 117,
+          "vertices": 320,
+          "materials": [
+            "foliage_tropical",
+            "wood:#4f3c2d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 6.166,
+            "length_y": 5.508,
+            "height_z": 5.646
+          },
+          "size_kb": 10.6
+        }
+      },
+      "collision": "lod/props/tree_street_small_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_utility_pole_vn": {
+      "id": "prop_utility_pole_vn",
+      "group": "props",
+      "category": "prop_utility",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_utility_pole_vn.glb",
+          "triangles": 1706,
+          "vertices": 917,
+          "materials": [
+            "car_matte:#121315",
+            "concrete_weathered",
+            "metal:#586068",
+            "plaster_modern_cream"
+          ],
+          "draw_calls": 4,
+          "size_m": {
+            "width_x": 12.018,
+            "length_y": 0.57,
+            "height_z": 9.0
+          },
+          "size_kb": 77.9
+        },
+        "LOD1": {
+          "file": "lod/props/prop_utility_pole_vn_lod1.glb",
+          "triangles": 852,
+          "vertices": 490,
+          "materials": [
+            "car_matte:#121315",
+            "concrete_weathered",
+            "metal:#586068",
+            "plaster_modern_cream"
+          ],
+          "draw_calls": 4,
+          "size_m": {
+            "width_x": 12.019,
+            "length_y": 0.571,
+            "height_z": 9.0
+          },
+          "size_kb": 47.5
+        },
+        "LOD2": {
+          "file": "lod/props/prop_utility_pole_vn_lod2.glb",
+          "triangles": 211,
+          "vertices": 170,
+          "materials": [
+            "car_matte:#121315",
+            "concrete_weathered",
+            "metal:#586068",
+            "plaster_modern_cream"
+          ],
+          "draw_calls": 4,
+          "size_m": {
+            "width_x": 12.006,
+            "length_y": 0.56,
+            "height_z": 9.0
+          },
+          "size_kb": 16.5
+        }
+      },
+      "collision": "lod/props/prop_utility_pole_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_streetlight_vn": {
+      "id": "prop_streetlight_vn",
+      "group": "props",
+      "category": "prop_utility",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_streetlight_vn.glb",
+          "triangles": 256,
+          "vertices": 138,
+          "materials": [
+            "lamp_warm",
+            "metal:#4a535d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 0.42,
+            "length_y": 2.6,
+            "height_z": 7.493
+          },
+          "size_kb": 13.8
+        },
+        "LOD1": {
+          "file": "lod/props/prop_streetlight_vn_lod1.glb",
+          "triangles": 128,
+          "vertices": 74,
+          "materials": [
+            "lamp_warm",
+            "metal:#4a535d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 0.416,
+            "length_y": 2.6,
+            "height_z": 7.493
+          },
+          "size_kb": 9.5
+        },
+        "LOD2": {
+          "file": "lod/props/prop_streetlight_vn_lod2.glb",
+          "triangles": 32,
+          "vertices": 26,
+          "materials": [
+            "lamp_warm",
+            "metal:#4a535d"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 0.421,
+            "length_y": 2.619,
+            "height_z": 7.482
+          },
+          "size_kb": 5.0
+        }
+      },
+      "collision": "lod/props/prop_streetlight_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_traffic_light_vn": {
+      "id": "prop_traffic_light_vn",
+      "group": "props",
+      "category": "prop_utility",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_traffic_light_vn.glb",
+          "triangles": 1520,
+          "vertices": 868,
+          "materials": [
+            "car_matte:#181a1d",
+            "lamp_amber",
+            "lamp_green",
+            "lamp_tail",
+            "metal:#cdd2d6"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 0.7,
+            "length_y": 3.6,
+            "height_z": 5.809
+          },
+          "size_kb": 58.0
+        },
+        "LOD1": {
+          "file": "lod/props/prop_traffic_light_vn_lod1.glb",
+          "triangles": 760,
+          "vertices": 487,
+          "materials": [
+            "car_matte:#181a1d",
+            "lamp_amber",
+            "lamp_green",
+            "lamp_tail",
+            "metal:#cdd2d6"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 0.7,
+            "length_y": 3.6,
+            "height_z": 5.809
+          },
+          "size_kb": 36.8
+        },
+        "LOD2": {
+          "file": "lod/props/prop_traffic_light_vn_lod2.glb",
+          "triangles": 189,
+          "vertices": 144,
+          "materials": [
+            "car_matte:#181a1d",
+            "lamp_amber",
+            "lamp_green",
+            "lamp_tail",
+            "metal:#cdd2d6"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 0.7,
+            "length_y": 3.6,
+            "height_z": 5.816
+          },
+          "size_kb": 17.1
+        }
+      },
+      "collision": "lod/props/prop_traffic_light_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_cart_banhmi_vn": {
+      "id": "prop_cart_banhmi_vn",
+      "group": "props",
+      "category": "prop_street_life",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_cart_banhmi_vn.glb",
+          "triangles": 1134,
+          "vertices": 616,
+          "materials": [
+            "car_paint:#b52820",
+            "chrome",
+            "glass_clear",
+            "signs_vn",
+            "tire_rubber",
+            "wood:#c88e44"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 1.44,
+            "length_y": 1.343,
+            "height_z": 1.716
+          },
+          "size_kb": 49.5
+        },
+        "LOD1": {
+          "file": "lod/props/prop_cart_banhmi_vn_lod1.glb",
+          "triangles": 566,
+          "vertices": 332,
+          "materials": [
+            "car_paint:#b52820",
+            "chrome",
+            "glass_clear",
+            "signs_vn",
+            "tire_rubber",
+            "wood:#c88e44"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 1.44,
+            "length_y": 1.342,
+            "height_z": 1.71
+          },
+          "size_kb": 32.1
+        },
+        "LOD2": {
+          "file": "lod/props/prop_cart_banhmi_vn_lod2.glb",
+          "triangles": 138,
+          "vertices": 122,
+          "materials": [
+            "car_paint:#b52820",
+            "chrome",
+            "glass_clear",
+            "signs_vn",
+            "tire_rubber",
+            "wood:#c88e44"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 1.44,
+            "length_y": 1.342,
+            "height_z": 1.738
+          },
+          "size_kb": 15.7
+        }
+      },
+      "collision": "lod/props/prop_cart_banhmi_vn_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_plastic_table_set": {
+      "id": "prop_plastic_table_set",
+      "group": "props",
+      "category": "prop_street_life",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_plastic_table_set.glb",
+          "triangles": 3148,
+          "vertices": 1624,
+          "materials": [
+            "chrome",
+            "plastic:#2056a8",
+            "plastic:#b82a22"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 1.442,
+            "length_y": 1.323,
+            "height_z": 0.547
+          },
+          "size_kb": 108.9
+        },
+        "LOD1": {
+          "file": "lod/props/prop_plastic_table_set_lod1.glb",
+          "triangles": 1574,
+          "vertices": 837,
+          "materials": [
+            "chrome",
+            "plastic:#2056a8",
+            "plastic:#b82a22"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 1.442,
+            "length_y": 1.322,
+            "height_z": 0.548
+          },
+          "size_kb": 63.7
+        },
+        "LOD2": {
+          "file": "lod/props/prop_plastic_table_set_lod2.glb",
+          "triangles": 392,
+          "vertices": 246,
+          "materials": [
+            "chrome",
+            "plastic:#2056a8",
+            "plastic:#b82a22"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 1.442,
+            "length_y": 1.321,
+            "height_z": 0.546
+          },
+          "size_kb": 27.5
+        }
+      },
+      "collision": "lod/props/prop_plastic_table_set_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "prop_parcel_stack": {
+      "id": "prop_parcel_stack",
+      "group": "props",
+      "category": "prop_delivery",
+      "lods": {
+        "LOD0": {
+          "file": "props/prop_parcel_stack.glb",
+          "triangles": 168,
+          "vertices": 96,
+          "materials": [
+            "plastic:#d8c494",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 0.995,
+            "length_y": 0.445,
+            "height_z": 0.646
+          },
+          "size_kb": 14.8
+        },
+        "LOD1": {
+          "file": "lod/props/prop_parcel_stack_lod1.glb",
+          "triangles": 84,
+          "vertices": 54,
+          "materials": [
+            "plastic:#d8c494",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 0.991,
+            "length_y": 0.442,
+            "height_z": 0.646
+          },
+          "size_kb": 8.7
+        },
+        "LOD2": {
+          "file": "lod/props/prop_parcel_stack_lod2.glb",
+          "triangles": 20,
+          "vertices": 22,
+          "materials": [
+            "plastic:#d8c494",
+            "wood:#b8925a"
+          ],
+          "draw_calls": 2,
+          "size_m": {
+            "width_x": 1.008,
+            "length_y": 0.499,
+            "height_z": 0.663
+          },
+          "size_kb": 3.9
+        }
+      },
+      "collision": "lod/props/prop_parcel_stack_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "road_main_2lane": {
+      "id": "road_main_2lane",
+      "group": "props",
+      "category": "prop_road",
+      "lods": {
+        "LOD0": {
+          "file": "props/road_main_2lane.glb",
+          "triangles": 144,
+          "vertices": 96,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#34383e",
+            "plaster_modern_cream",
+            "plastic:#e0b422",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 12.0,
+            "height_z": 0.27
+          },
+          "size_kb": 16.2
+        },
+        "LOD1": {
+          "file": "lod/props/road_main_2lane_lod1.glb",
+          "triangles": 72,
+          "vertices": 60,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#34383e",
+            "plaster_modern_cream",
+            "plastic:#e0b422",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 12.0,
+            "height_z": 0.237
+          },
+          "size_kb": 11.2
+        },
+        "LOD2": {
+          "file": "lod/props/road_main_2lane_lod2.glb",
+          "triangles": 56,
+          "vertices": 60,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#34383e",
+            "plaster_modern_cream",
+            "plastic:#e0b422",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 6,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 12.0,
+            "height_z": 0.237
+          },
+          "size_kb": 11.2
+        }
+      },
+      "collision": "lod/props/road_main_2lane_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "road_alley_hem": {
+      "id": "road_alley_hem",
+      "group": "props",
+      "category": "prop_road",
+      "lods": {
+        "LOD0": {
+          "file": "props/road_alley_hem.glb",
+          "triangles": 128,
+          "vertices": 76,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 4.32,
+            "length_y": 10.0,
+            "height_z": 0.18
+          },
+          "size_kb": 11.0
+        },
+        "LOD1": {
+          "file": "lod/props/road_alley_hem_lod1.glb",
+          "triangles": 64,
+          "vertices": 44,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 4.32,
+            "length_y": 10.0,
+            "height_z": 0.18
+          },
+          "size_kb": 7.4
+        },
+        "LOD2": {
+          "file": "lod/props/road_alley_hem_lod2.glb",
+          "triangles": 60,
+          "vertices": 44,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40"
+          ],
+          "draw_calls": 3,
+          "size_m": {
+            "width_x": 4.32,
+            "length_y": 10.0,
+            "height_z": 0.18
+          },
+          "size_kb": 7.4
+        }
+      },
+      "collision": "lod/props/road_alley_hem_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    },
+    "road_intersection_4way": {
+      "id": "road_intersection_4way",
+      "group": "props",
+      "category": "prop_road",
+      "lods": {
+        "LOD0": {
+          "file": "props/road_intersection_4way.glb",
+          "triangles": 568,
+          "vertices": 368,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40",
+            "plaster_modern_cream",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 13.6,
+            "height_z": 0.276
+          },
+          "size_kb": 43.3
+        },
+        "LOD1": {
+          "file": "lod/props/road_intersection_4way_lod1.glb",
+          "triangles": 284,
+          "vertices": 226,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40",
+            "plaster_modern_cream",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 13.6,
+            "height_z": 0.276
+          },
+          "size_kb": 21.4
+        },
+        "LOD2": {
+          "file": "lod/props/road_intersection_4way_lod2.glb",
+          "triangles": 55,
+          "vertices": 121,
+          "materials": [
+            "asphalt_vn",
+            "concrete_weathered",
+            "metal:#363a40",
+            "plaster_modern_cream",
+            "sidewalk_terrazzo"
+          ],
+          "draw_calls": 5,
+          "size_m": {
+            "width_x": 13.6,
+            "length_y": 13.6,
+            "height_z": 0.359
+          },
+          "size_kb": 9.9
+        }
+      },
+      "collision": "lod/props/road_intersection_4way_col.glb",
+      "lod_distances_m": {
+        "LOD0": [
+          0,
+          30
+        ],
+        "LOD1": [
+          30,
+          80
+        ],
+        "LOD2": [
+          80,
+          200
+        ]
+      },
+      "license": "CC0-1.0 (original AAA street prop/road/tree asset)"
+    }
+  },
+  "godot48_verification": {
+    "animations_verified": 48,
+    "errors": [],
+    "glbs_failed": 0,
+    "glbs_verified_ok": 200,
+    "godot_version": "4.8-stable (official)",
+    "rigged_skeletons_verified": 8
+  },
+  "previews": [
+    "previews/catalog_overview.png",
+    "previews/scene_alley_day.png",
+    "previews/scene_alley_night.png",
+    "previews/scene_delivery_shop_day.png",
+    "previews/scene_delivery_shop_night.png",
+    "previews/scene_main_street_day.png",
+    "previews/scene_main_street_night.png"
+  ],
+  "materials": [
+    "asphalt_vn_albedo.png",
+    "asphalt_vn_normal.png",
+    "asphalt_vn_orm.png",
+    "concrete_weathered_albedo.png",
+    "concrete_weathered_normal.png",
+    "concrete_weathered_orm.png",
+    "corrugated_metal_albedo.png",
+    "corrugated_metal_normal.png",
+    "corrugated_metal_orm.png",
+    "fabric_technical_albedo.png",
+    "fabric_technical_normal.png",
+    "fabric_technical_orm.png",
+    "foliage_tropical_albedo.png",
+    "foliage_tropical_normal.png",
+    "foliage_tropical_orm.png",
+    "metal_chrome_albedo.png",
+    "metal_chrome_normal.png",
+    "metal_chrome_orm.png",
+    "plaster_mint_teal_albedo.png",
+    "plaster_mint_teal_normal.png",
+    "plaster_mint_teal_orm.png",
+    "plaster_modern_cream_albedo.png",
+    "plaster_modern_cream_normal.png",
+    "plaster_modern_cream_orm.png",
+    "plaster_old_ochre_albedo.png",
+    "plaster_old_ochre_normal.png",
+    "plaster_old_ochre_orm.png",
+    "plaster_terracotta_albedo.png",
+    "plaster_terracotta_normal.png",
+    "plaster_terracotta_orm.png",
+    "sidewalk_terrazzo_albedo.png",
+    "sidewalk_terrazzo_normal.png",
+    "sidewalk_terrazzo_orm.png",
+    "signs_vn_albedo.png",
+    "signs_vn_emissive.png",
+    "skin_realistic_albedo.png",
+    "skin_realistic_normal.png",
+    "skin_realistic_orm.png",
+    "terracotta_tiles_albedo.png",
+    "terracotta_tiles_normal.png",
+    "terracotta_tiles_orm.png",
+    "tire_rubber_albedo.png",
+    "tire_rubber_normal.png",
+    "tire_rubber_orm.png",
+    "wood_timber_albedo.png",
+    "wood_timber_normal.png",
+    "wood_timber_orm.png"
+  ],
+  "ai_concept_images_included": false,
+  "branch": "assets/antigravity-v2"
+}

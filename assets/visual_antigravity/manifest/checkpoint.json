@@ -1,0 +1,52 @@
+{
+  "updated_utc": "2027-01-02T00:33:40Z",
+  "status": "completed",
+  "groups": {
+    "materials": {
+      "status": "done",
+      "files": 47,
+      "notes": "16 PBR sets (1024px-2048px albedo/normal/ORM + RGBA tropical foliage + weathered Vietnamese signs)"
+    },
+    "vehicles": {
+      "status": "done",
+      "count": 15,
+      "notes": "6 motorbikes, 6 cars, delivery truck, xe ba gac, Saigon city bus; Subsurf curved hulls, alloy/wire wheels, brake rotors, LOD0/1/2 + collision"
+    },
+    "characters": {
+      "status": "done",
+      "count": 8,
+      "notes": "Shipper main + 7 Vietnamese NPCs; seamless sculpted anatomy, 19-bone Armature, 6 animations each (48 total), LOD0/1/2 + collision"
+    },
+    "buildings": {
+      "status": "done",
+      "count": 15,
+      "notes": "Old/modern/colonial/mint/narrow tube houses, 6 shops, gas station, logistics warehouse, bank, alley boarding house; sidewalk interact_door anchors, LOD0/1/2 + collision"
+    },
+    "props": {
+      "status": "done",
+      "count": 12,
+      "notes": "3 branching tropical trees with RGBA leaf cards, utility pole, streetlight, traffic light, banh mi cart, plastic table set, parcels, 3 modular road/alley/intersection tiles"
+    },
+    "godot48_import": {
+      "status": "verified",
+      "glbs_verified_ok": 200,
+      "glbs_failed": 0,
+      "godot_version": "4.8-stable (official)"
+    },
+    "previews_and_scenes": {
+      "status": "done",
+      "count": 7,
+      "files": [
+        "previews/catalog_overview.png",
+        "previews/scene_alley_day.png",
+        "previews/scene_alley_night.png",
+        "previews/scene_delivery_shop_day.png",
+        "previews/scene_delivery_shop_night.png",
+        "previews/scene_main_street_day.png",
+        "previews/scene_main_street_night.png"
+      ],
+      "notes": "catalog_overview.png + 6 real Day/Night Cycles renders (Main Street, Narrow Alley, Shopfront Delivery); zero AI concept images committed"
+    }
+  },
+  "branch": "assets/antigravity-v2"
+}
